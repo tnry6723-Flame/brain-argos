@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>한 점의 균형 | 브레인 아르고스</title>
+  <style>
+    :root { --bg: #0b0e14; --card: #171d2b; --border: #252f45; --text: #e6ecf5; --muted: #93a1b8; --accent: #60a5fa; --teal: #2dd4bf; --gold: #f59e0b; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { width: 100%; max-width: 680px; margin: 0 auto; padding: 0 20px; }
+    header { border-bottom: 1px solid var(--border); background: rgba(11,14,20,.85); }
+    .nav { display: flex; justify-content: space-between; align-items: center; height: 60px; font-size: .9rem; }
+    .back { color: var(--muted); font-weight: 600; }
+    .panel { margin: 36px 0 24px; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 36px 24px; text-align: center; }
+    h1 { font-size: 1.8rem; margin-bottom: 8px; }
+    .sub { color: var(--muted); font-size: .95rem; margin-bottom: 32px; }
+    .track { position: relative; height: 22px; background: #0f1522; border: 1px solid var(--border); border-radius: 999px; margin: 28px 0; overflow: visible; }
+    .center-line { position: absolute; left: 50%; top: -10px; bottom: -10px; width: 4px; transform: translateX(-50%); background: var(--gold); border-radius: 2px; box-shadow: 0 0 12px rgba(245,158,11,.6); }
+    .dot { position: absolute; top: 50%; left: 50%; width: 28px; height: 28px; border-radius: 50%; background: var(--teal); transform: translate(-50%, -50%); box-shadow: 0 0 18px rgba(45,212,191,.6); }
+    .score { font-size: 1.5rem; font-weight: 800; min-height: 36px; margin-bottom: 16px; color: var(--gold); font-variant-numeric: tabular-nums; }
+    .btn { padding: 14px 32px; border: none; border-radius: 12px; background: var(--accent); color: #0b0e14; font-size: 1rem; font-weight: 800; cursor: pointer; }
+    .best { margin-top: 16px; font-size: .88rem; color: var(--muted); }
+    .info { background: #131823; border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 40px; }
+    .info h2 { font-size: 1rem; margin-bottom: 6px; }
+    .info p { font-size: .88rem; color: var(--muted); line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <header><div class="container nav"><a href="../../index.html" class="back">← 브레인 아르고스 홈</a><strong>한 점의 균형</strong></div></header>
+  <main class="container">
+    <div class="panel">
+      <h1>한 점의 균형</h1>
+      <p class="sub">좌우로 왕복하는 점을 정중앙 금빛 선에 정확히 멈추세요.</p>
+      <div class="track">
+        <div class="center-line"></div>
+        <div class="dot" id="dot"></div>
+      </div>
+      <div class="score" id="score">-</div>
+      <button class="btn" id="btn">시작하기</button>
+      <div class="best">최고 점수: <strong id="best">-</strong></div>
+    </div>
+    <section class="info">
+      <h2>게임 방법 및 팁</h2>
+      <p>중앙(50.0%)에 가까울수록 100.0점에 가까운 점수를 얻습니다. 스페이스바(Space)로도 멈출 수 있으며, 점이 중앙을 지나칠 때의 리듬을 한 번 관찰한 뒤 누르면 정확도가 높아집니다.</p>
+    </section>
+  </main>
+  <script>
+    const dot = document.getElementById('dot');
+    const scoreEl = document.getElementById('score');
+    const bestEl = document.getElementById('best');
+    const btn = document.getElementById('btn');
+    const BEST_KEY = 'ba_point_balance_best';
+
+    let pos = 50;
+    let dir = 1;
+    let running = false;
+    let raf = null;
+    let speed = 1.6;
+
+    function loadBest() {
+      const b = localStorage.getItem(BEST_KEY);
+      if (b) bestEl.textContent = `${Number(b).toFixed(1)}점`;
+    }
+
+    function loop() {
+      if (!running) return;
+      pos += dir * speed;
+      if (pos >= 100) { pos = 100; dir = -1; }
+      if (pos <= 0) { pos = 0; dir = 1; }
+      dot.style.left = `${pos}%`;
+      raf = requestAnimationFrame(loop);
+    }
+
+    function toggle() {
+      if (!running) {
+        running = true;
+        pos = 0;
+        dir = 1;
+        speed = 1.5 + Math.random() * 0.7;
+        scoreEl.textContent = '멈추세요!';
+        btn.textContent = '지금 멈추기!';
+        loop();
+      } else {
+        running = false;
+        cancelAnimationFrame(raf);
+        const error = Math.abs(pos - 50);
+        const score = Math.max(0, 100 - error * 2);
+        scoreEl.textContent = `${score.toFixed(1)}점 (오차 ${error.toFixed(1)}%)`;
+        btn.textContent = '다시 도전하기';
+        const prev = Number(localStorage.getItem(BEST_KEY) || '0');
+        if (score > prev) {
+          localStorage.setItem(BEST_KEY, score.toFixed(1));
+          loadBest();
+        }
+      }
+    }
+
+    btn.addEventListener('click', toggle);
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !e.repeat) {
+        e.preventDefault();
+        toggle();
+      }
+    });
+    loadBest();
+  </script>
+</body>
+</html>

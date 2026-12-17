@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>금빛 섬광 | 브레인 아르고스</title>
+  <style>
+    :root { --bg: #0b0e14; --card: #171d2b; --border: #252f45; --text: #e6ecf5; --muted: #93a1b8; --gold: #f59e0b; --danger: #ef4444; --teal: #2dd4bf; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    a { color: inherit; text-decoration: none; }
+    .container { width: 100%; max-width: 780px; margin: 0 auto; padding: 0 20px; }
+    header { border-bottom: 1px solid var(--border); background: rgba(11,14,20,.85); }
+    .nav { display: flex; justify-content: space-between; align-items: center; height: 60px; font-size: .9rem; }
+    .back { color: var(--muted); font-weight: 600; }
+    .stage { margin: 36px 0 24px; border-radius: 20px; border: 1px solid var(--border); padding: 48px 24px; text-align: center; cursor: pointer; user-select: none; transition: background .1s ease, border-color .1s ease; background: var(--card); min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .stage.waiting { background: #2c1418; border-color: var(--danger); }
+    .stage.go { background: #4a3307; border-color: var(--gold); box-shadow: 0 0 40px rgba(245,158,11,.35); }
+    .stage h1 { font-size: 2rem; font-weight: 800; margin-bottom: 10px; }
+    .stage p { color: var(--muted); font-size: 1rem; }
+    .stage.go h1 { color: #fde68a; }
+    .stage.go p { color: #fef3c7; }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
+    .stat-label { font-size: .78rem; color: var(--muted); }
+    .stat-val { font-size: 1.25rem; font-weight: 800; margin-top: 4px; color: var(--gold); font-variant-numeric: tabular-nums; }
+    .info { background: #131823; border: 1px solid var(--border); border-radius: 16px; padding: 22px; margin-bottom: 40px; }
+    .info h2 { font-size: 1.05rem; margin-bottom: 8px; }
+    .info p { font-size: .9rem; color: var(--muted); line-height: 1.65; }
+  </style>
+</head>
+<body>
+  <header><div class="container nav"><a href="../../index.html" class="back">← 브레인 아르고스 홈</a><strong>금빛 섬광</strong></div></header>
+  <main class="container">
+    <div class="stage" id="stage">
+      <h1 id="title">금빛 섬광</h1>
+      <p id="desc">화면을 클릭해 시작하세요. 어두운 붉은빛이 <strong>금빛</strong>으로 변하는 순간 최대한 빠르게 클릭합니다.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">내 최고 기록</div><div class="stat-val" id="best">-</div></div>
+      <div class="stat"><div class="stat-label">최근 기록</div><div class="stat-val" id="last">-</div></div>
+    </div>
+    <section class="info">
+      <h2>게임 방법 및 팁</h2>
+      <p>시각 자극에 대한 반응 속도를 밀리초(ms) 단위로 측정합니다. 성인 평균은 보통 220~270ms 수준이며, 200ms 미만이면 매우 뛰어난 반사신경입니다. 신호가 바뀌기 전에 미리 누르면 부정 출발로 처리됩니다.</p>
+    </section>
+  </main>
+  <script>
+    const stage = document.getElementById('stage');
+    const title = document.getElementById('title');
+    const desc = document.getElementById('desc');
+    const bestEl = document.getElementById('best');
+    const lastEl = document.getElementById('last');
+    const BEST_KEY = 'ba_gold_flash_best';
+
+    let state = 'idle'; // idle | waiting | go | result
+    let timer = null;
+    let startTime = 0;
+
+    function loadBest() {
+      const b = localStorage.getItem(BEST_KEY);
+      if (b) bestEl.textContent = `${b} ms`;
+    }
+
+    stage.addEventListener('pointerdown', () => {
+      if (state === 'idle' || state === 'result') {
+        state = 'waiting';
+        stage.className = 'stage waiting';
+        title.textContent = '기다리세요...';
+        desc.textContent = '금빛으로 변하는 순간 클릭!';
+        const delay = 1500 + Math.random() * 3500;
+        timer = setTimeout(() => {
+          state = 'go';
+          startTime = performance.now();
+          stage.className = 'stage go';
+          title.textContent = '지금 클릭!';
+          desc.textContent = '최대한 빠르게 누르세요!';
+        }, delay);
+      } else if (state === 'waiting') {
+        clearTimeout(timer);
+        state = 'result';
+        stage.className = 'stage';
+        title.textContent = '너무 빨랐습니다!';
+        desc.textContent = '금빛 섬광을 보고 눌러야 합니다. 다시 클릭해 재도전하세요.';
+      } else if (state === 'go') {
+        const ms = Math.round(performance.now() - startTime);
+        state = 'result';
+        stage.className = 'stage';
+        title.textContent = `${ms} ms`;
+        desc.textContent = ms < 200 ? '놀라운 반사신경입니다! 다시 클릭해 도전하세요.' : '다시 클릭하면 바로 재도전할 수 있습니다.';
+        lastEl.textContent = `${ms} ms`;
+        const prev = localStorage.getItem(BEST_KEY);
+        if (!prev || ms < Number(prev)) {
+          localStorage.setItem(BEST_KEY, String(ms));
+          loadBest();
+        }
+      }
+    });
+    loadBest();
+  </script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>어긋난 색조 | 브레인 아르고스</title>
+  <style>
+    :root { --bg: #0b0e14; --card: #171d2b; --border: #252f45; --text: #e6ecf5; --muted: #93a1b8; --accent: #60a5fa; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { width: 100%; max-width: 560px; margin: 0 auto; padding: 0 20px; }
+    header { border-bottom: 1px solid var(--border); background: rgba(11,14,20,.85); }
+    .nav { display: flex; justify-content: space-between; align-items: center; height: 60px; font-size: .9rem; }
+    .back { color: var(--muted); font-weight: 600; }
+    .panel { margin: 28px 0; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px; text-align: center; }
+    .top { display: flex; justify-content: space-between; margin-bottom: 14px; font-size: .95rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .top strong { color: var(--accent); }
+    .grid { display: grid; gap: 8px; max-width: 380px; aspect-ratio: 1; margin: 16px auto; }
+    .swatch { border: none; border-radius: 10px; cursor: pointer; transition: transform .08s ease; }
+    .swatch:active { transform: scale(0.96); }
+    .btn { padding: 12px 24px; border: none; border-radius: 10px; background: var(--accent); color: #0b0e14; font-weight: 800; cursor: pointer; font-size: .95rem; margin-top: 8px; }
+    .info { background: #131823; border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 40px; }
+    .info h2 { font-size: 1rem; margin-bottom: 6px; }
+    .info p { font-size: .88rem; color: var(--muted); line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <header><div class="container nav"><a href="../../index.html" class="back">← 브레인 아르고스 홈</a><strong>어긋난 색조</strong></div></header>
+  <main class="container">
+    <div class="panel">
+      <div class="top">
+        <div>단계: <strong id="level">1</strong></div>
+        <div>남은 시간: <strong id="timeLeft">30</strong>초</div>
+        <div>최고: <strong id="best">0</strong></div>
+      </div>
+      <div class="grid" id="grid"></div>
+      <button class="btn" id="startBtn">시작하기</button>
+    </div>
+    <section class="info">
+      <h2>게임 방법 및 팁</h2>
+      <p>30초 안에 다른 타일들과 색이 미세하게 다른 <strong>1개의 타일</strong>을 찾아 누르세요. 단계가 올라갈수록 타일 수가 늘어나고 색 차이가 점점 줄어듭니다. 화면 밝기를 적당히 높이면 훨씬 잘 보입니다.</p>
+    </section>
+  </main>
+  <script>
+    const grid = document.getElementById('grid');
+    const levelEl = document.getElementById('level');
+    const timeEl = document.getElementById('timeLeft');
+    const bestEl = document.getElementById('best');
+    const startBtn = document.getElementById('startBtn');
+    const BEST_KEY = 'ba_odd_hue_best';
+
+    let level = 1;
+    let timeLeft = 30;
+    let timer = null;
+    let playing = false;
+
+    function loadBest() {
+      bestEl.textContent = localStorage.getItem(BEST_KEY) || '0';
+    }
+
+    function render() {
+      const size = Math.min(6, Math.floor((level + 1) / 2) + 1);
+      const total = size * size;
+      const oddIdx = Math.floor(Math.random() * total);
+      const hue = Math.floor(Math.random() * 360);
+      const sat = 60 + Math.floor(Math.random() * 25);
+      const light = 45 + Math.floor(Math.random() * 15);
+      const diff = Math.max(3, 24 - level * 1.4);
+
+      grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+      grid.innerHTML = '';
+
+      for (let i = 0; i < total; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'swatch';
+        const l = i === oddIdx ? (light > 52 ? light - diff : light + diff) : light;
+        btn.style.background = `hsl(${hue}, ${sat}%, ${l}%)`;
+        btn.addEventListener('pointerdown', () => {
+          if (!playing) return;
+          if (i === oddIdx) {
+            level++;
+            levelEl.textContent = String(level);
+            render();
+          } else {
+            timeLeft = Math.max(0, timeLeft - 2);
+            timeEl.textContent = String(timeLeft);
+          }
+        });
+        grid.appendChild(btn);
+      }
+    }
+
+    function start() {
+      level = 1;
+      timeLeft = 30;
+      playing = true;
+      levelEl.textContent = '1';
+      timeEl.textContent = '30';
+      startBtn.style.display = 'none';
+      render();
+      clearInterval(timer);
+      timer = setInterval(() => {
+        timeLeft--;
+        timeEl.textContent = String(timeLeft);
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          playing = false;
+          const score = level - 1;
+          const prev = Number(localStorage.getItem(BEST_KEY) || '0');
+          if (score > prev) {
+            localStorage.setItem(BEST_KEY, String(score));
+            loadBest();
+          }
+          startBtn.style.display = 'inline-block';
+          startBtn.textContent = `종료! (${score}단계 성공) 다시 하기`;
+        }
+      }, 1000);
+    }
+
+    startBtn.addEventListener('click', start);
+    loadBest();
+  </script>
+</body>
+</html>
