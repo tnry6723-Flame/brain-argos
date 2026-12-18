@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>제로 섬 (Zero Sum) | Brain Argos</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131b2b;
+      --surface-2: #1a2438;
+      --border: #26344f;
+      --text: #e8eefc;
+      --muted: #8ea0c0;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --pos: #f87171;
+      --neg: #60a5fa;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.14);
+      --gold: #f59e0b;
+      --gold-bg: rgba(245, 158, 11, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at top, #131e33 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* 공통 카드 */
+    .panel {
+      background: rgba(19, 27, 43, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+    }
+
+    /* 토큰 배지 */
+    .token-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fde68a;
+      background: var(--gold-bg);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* 출석 토스트 알림 */
+    .toast {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translate(-50%, -20px);
+      background: rgba(19, 27, 43, 0.96);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* 인트로(난이도 선택) 화면 */
+    .intro-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 10px;
+    }
+    .brand {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--accent);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .title {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .desc {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    .diff-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .diff-card {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+      text-align: left;
+    }
+    .diff-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      background: #1f2b44;
+    }
+    .diff-name {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .diff-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .diff-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    .diff-card.normal .diff-badge {
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+    .diff-card.hard .diff-badge {
+      background: var(--gold-bg);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    /* 게임 화면 상단 */
+    .game-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .back-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .back-btn:hover { color: var(--text); border-color: var(--accent); }
+    .mode-pill {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* 세련된 타이머 */
+    .timer-box {
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+      font-weight: 700;
+      color: #dbeafe;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 6px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    /* 상태 바 */
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 16px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .stats strong { color: var(--text); font-variant-numeric: tabular-nums; }
+    .stats strong.match { color: var(--ok); }
+    .stats strong.over { color: var(--pos); }
+
+    /* 보드 */
+    .grid {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .cell, .sum-cell, .corner-cell {
+      aspect-ratio: 1.25 / 1;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      user-select: none;
+    }
+    .cell {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 18px;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .cell:hover { border-color: #4b638f; transform: translateY(-1px); }
+    .cell.pos { color: var(--pos); }
+    .cell.neg { color: var(--neg); }
+    .cell.removed {
+      opacity: 0.25;
+      background: #0d1320;
+      text-decoration: line-through;
+      border-style: dashed;
+      transform: none;
+    }
+    .cell.hinted {
+      animation: pulseHint 0.8s ease;
+    }
+    @keyframes pulseHint {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+      100% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+    }
+
+    .sum-cell {
+      background: #0e1523;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      transition: all 0.2s ease;
+    }
+    .sum-cell.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+    .corner-cell {
+      font-size: 11px;
+      color: #556685;
+      letter-spacing: 0.08em;
+    }
+
+    /* 하단 버튼 */
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); background: #202d47; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.hint-btn {
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .btn.hint-btn:hover:not(:disabled) {
+      border-color: var(--gold);
+      background: rgba(245, 158, 11, 0.16);
+    }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    /* 중앙 클리어 모달 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .modal-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: linear-gradient(180deg, #162033 0%, #101726 100%);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      border-radius: 22px;
+      padding: 30px 24px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      transform: scale(0.92);
+      transition: transform 0.25s ease;
+    }
+    .modal-overlay.show .modal-card { transform: scale(1); }
+
+    .modal-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: var(--ok-bg);
+      border: 2px solid var(--ok);
+      color: var(--ok);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 800;
+    }
+    .modal-title {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .modal-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .modal-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .stat-box {
+      background: rgba(11, 15, 23, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 10px;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .stat-value {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .perfect-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fde68a;
+      background: var(--gold-bg);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .modal-actions .btn { width: 100%; padding: 12px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="app">
+    <!-- 1. 난이도 선택 화면 -->
+    <section id="introView" class="panel">
+      <div class="intro-top">
+        <div class="brand">Brain Argos · Deduction</div>
+        <div class="token-pill">◈ <span class="token-value">0</span></div>
+      </div>
+      <h1 class="title">제로 섬 (Zero Sum)</h1>
+      <p class="desc">
+        정해진 개수의 칸만 지워서 남아 있는 숫자들의 <strong>모든 가로·세로 합을 0</strong>으로 맞추세요.<br />
+        힌트 1회 사용 시 <strong>아르고스 토큰 1개</strong>가 차감됩니다. (매일 출석 시 +1개)
+      </p>
+      <div class="diff-list">
+        <button class="diff-card easy" data-size="4" data-label="4×4 입문" data-remove="4">
+          <div>
+            <div class="diff-name">4×4 입문</div>
+            <div class="diff-sub">4칸 지우기</div>
+          </div>
+          <span class="diff-badge">입문</span>
+        </button>
+        <button class="diff-card normal" data-size="5" data-label="5×5 보통" data-remove="6">
+          <div>
+            <div class="diff-name">5×5 보통</div>
+            <div class="diff-sub">6칸 지우기</div>
+          </div>
+          <span class="diff-badge">보통</span>
+        </button>
+        <button class="diff-card hard" data-size="6" data-label="6×6 도전" data-remove="7">
+          <div>
+            <div class="diff-name">6×6 도전</div>
+            <div class="diff-sub">7칸 지우기 · 무힌트 시 토큰 +1 (일 1회)</div>
+          </div>
+          <span class="diff-badge">도전</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. 게임 플레이 화면 -->
+    <section id="gameView" class="panel hidden">
+      <div class="game-header">
+        <div class="header-left">
+          <button id="backBtn" class="back-btn">← 난이도</button>
+          <span id="modePill" class="mode-pill">4×4 입문</span>
+        </div>
+        <div class="header-right">
+          <div class="token-pill">◈ <span class="token-value">0</span></div>
+          <div id="timerEl" class="timer-box">0분 00초</div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <span>지운 칸: <strong id="removedCount">0</strong> / <strong id="targetRemove">4</strong></span>
+        <span>완료된 줄: <strong id="solvedLines">0</strong> / <strong id="totalLines">8</strong></span>
+      </div>
+
+      <div id="grid" class="grid"></div>
+
+      <div class="actions">
+        <button id="resetBtn" class="btn">초기화</button>
+        <button id="hintBtn" class="btn hint-btn">힌트 (◈1)</button>
+        <button id="newBtn" class="btn">새 문제</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 3. 중앙 클리어 모달 -->
+  <div id="clearModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-icon">✓</div>
+      <div class="modal-title">클리어!</div>
+      <div id="modalSub" class="modal-sub">4×4 입문 퍼즐을 완료했습니다.</div>
+      <div id="perfectTag" class="perfect-tag hidden">★ 무힌트 클리어</div>
+      <div class="modal-stats">
+        <div class="stat-box">
+          <div class="stat-label">소요 기록</div>
+          <div id="modalTime" class="stat-value">0분 00초</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">사용한 힌트</div>
+          <div id="modalHints" class="stat-value">0회</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="nextBtn" class="btn primary">다음 문제 도전하기</button>
+        <button id="modalBackBtn" class="btn">난이도 선택으로</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== 공통 토큰 & 출석 관리 (추후 assets/tokens.js 분리 가능) ======
+    const TOKEN_KEY = 'brain_argos_tokens';
+    const CHECKIN_KEY = 'brain_argos_last_checkin';
+    const DAILY_CHALLENGE_KEY = 'brain_argos_zs_6x6_reward_date'; 
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getTokens() {
+      const raw = localStorage.getItem(TOKEN_KEY);
+      return raw === null ? 0 : Math.max(0, Number(raw));
+    }
+
+    function setTokens(n) {
+      localStorage.setItem(TOKEN_KEY, String(Math.max(0, n)));
+      updateTokenUI();
+    }
+
+    function updateTokenUI() {
+      const count = getTokens();
+      document.querySelectorAll('.token-value').forEach(el => {
+        el.textContent = count;
+      });
+      if (hintBtn) {
+        hintBtn.disabled = cleared || count <= 0;
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
+    function checkDailyToken() {
+      const today = getTodayStr();
+      const last = localStorage.getItem(CHECKIN_KEY);
+
+      if (localStorage.getItem(TOKEN_KEY) === null) {
+        setTokens(3);
+        localStorage.setItem(CHECKIN_KEY, today);
+        showToast('환영합니다! 기본 토큰 ◈3개가 지급되었습니다.');
+        return;
+      }
+
+      if (last !== today) {
+        setTokens(getTokens() + 1);
+        localStorage.setItem(CHECKIN_KEY, today);
+        showToast('오늘의 출석 보상! 토큰 ◈1개가 지급되었습니다.');
+      } else {
+        updateTokenUI();
+      }
+    }
+
+    // ====== 게임 상태 & DOM ======
+    let size = 4;
+    let modeLabel = '4×4 입문';
+    let targetRemoveCount = 4;
+    let hintsUsed = 0;
+
+    let board = [];
+    let removed = [];
+    let solutionRemove = [];
+    let cleared = false;
+    let startTime = 0;
+    let timerInterval = null;
+    let lastHintCell = null;
+
+    const introView = document.getElementById('introView');
+    const gameView = document.getElementById('gameView');
+    const modePill = document.getElementById('modePill');
+    const timerEl = document.getElementById('timerEl');
+    const gridEl = document.getElementById('grid');
+    const removedCountEl = document.getElementById('removedCount');
+    const targetRemoveEl = document.getElementById('targetRemove');
+    const solvedLinesEl = document.getElementById('solvedLines');
+    const totalLinesEl = document.getElementById('totalLines');
+    const hintBtn = document.getElementById('hintBtn');
+
+    const clearModal = document.getElementById('clearModal');
+    const modalSub = document.getElementById('modalSub');
+    const modalTime = document.getElementById('modalTime');
+    const modalHints = document.getElementById('modalHints');
+    const perfectTag = document.getElementById('perfectTag');
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function nonZeroRand(limit = 4) {
+      let n = 0;
+      while (n === 0) n = randInt(-limit, limit);
+      return n;
+    }
+
+    function formatTime(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const min = Math.floor(totalSec / 60);
+      const sec = totalSec % 60;
+      return `${min}분 ${String(sec).padStart(2, '0')}초`;
+    }
+
+    function updateTimer() {
+      if (cleared) return;
+      timerEl.textContent = formatTime(performance.now() - startTime);
+    }
+
+    function showIntro() {
+      clearInterval(timerInterval);
+      clearModal.classList.remove('show');
+      gameView.classList.add('hidden');
+      introView.classList.remove('hidden');
+      updateTokenUI();
+    }
+
+    function selectDifficulty(card) {
+      size = Number(card.dataset.size);
+      modeLabel = card.dataset.label;
+      targetRemoveCount = Number(card.dataset.remove);
+
+      modePill.textContent = modeLabel;
+      introView.classList.add('hidden');
+      gameView.classList.remove('hidden');
+      startNewGame();
+    }
+
+    function startNewGame() {
+      clearInterval(timerInterval);
+      cleared = false;
+      hintsUsed = 0;
+      lastHintCell = null;
+      clearModal.classList.remove('show');
+
+      // 1. 지울 칸(mask) 선정
+      const mask = Array.from({ length: size }, () => Array(size).fill(false));
+      let count = 0;
+      while (count < targetRemoveCount) {
+        const r = randInt(0, size - 1);
+        const c = randInt(0, size - 1);
+        if (mask[r][c]) continue;
+        const rowLeft = mask[r].filter(x => !x).length;
+        let colLeft = 0;
+        for (let i = 0; i < size; i++) if (!mask[i][c]) colLeft++;
+        if (rowLeft <= 2 || colLeft <= 2) continue;
+        mask[r][c] = true;
+        count++;
+      }
+
+      // 2. 남은 칸들의 가로·세로 합이 0이 되는 행렬 즉시 생성 (2×2 균형 블록 방식 — 끊김 없음)
+      const validBoard = Array.from({ length: size }, () => Array(size).fill(0));
+      const activeCells = [];
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (!mask[r][c]) activeCells.push([r, c]);
+        }
+      }
+
+      // 활성화된 칸 중 2행×2열 직사각형(4칸 모두 mask가 아닌 곳)을 찾아 +k / -k 균형 더하기
+      for (let step = 0; step < size * 20; step++) {
+        const r1 = randInt(0, size - 1);
+        const r2 = randInt(0, size - 1);
+        const c1 = randInt(0, size - 1);
+        const c2 = randInt(0, size - 1);
+        if (r1 === r2 || c1 === c2) continue;
+        if (mask[r1][c1] || mask[r1][c2] || mask[r2][c1] || mask[r2][c2]) continue;
+
+        const k = nonZeroRand(2); // 한 번에 ±1~±2씩 조정
+        const next11 = validBoard[r1][c1] + k;
+        const next12 = validBoard[r1][c2] - k;
+        const next21 = validBoard[r2][c1] - k;
+        const next22 = validBoard[r2][c2] + k;
+
+        // 숫자가 너무 커지지 않도록 -4 ~ +4 범위 유지
+        if (
+          Math.abs(next11) <= 4 &&
+          Math.abs(next12) <= 4 &&
+          Math.abs(next21) <= 4 &&
+          Math.abs(next22) <= 4
+        ) {
+          validBoard[r1][c1] = next11;
+          validBoard[r1][c2] = next12;
+          validBoard[r2][c1] = next21;
+          validBoard[r2][c2] = next22;
+        }
+      }
+
+      // 혹시 0으로 남은 칸이 있다면 방해 숫자로 채워질 때 헷갈리지 않게 0 그대로 두거나 작은 균형 한 번 더 보정
+      for (const [r, c] of activeCells) {
+        if (validBoard[r][c] === 0) {
+          for (let r2 = 0; r2 < size; r2++) {
+            if (r2 === r || mask[r2][c]) continue;
+            for (let c2 = 0; c2 < size; c2++) {
+              if (c2 === c || mask[r][c2] || mask[r2][c2]) continue;
+              const k = Math.random() < 0.5 ? 1 : -1;
+              if (
+                Math.abs(validBoard[r][c2] - k) <= 5 &&
+                Math.abs(validBoard[r2][c] - k) <= 5 &&
+                Math.abs(validBoard[r2][c2] + k) <= 5
+              ) {
+                validBoard[r][c] += k;
+                validBoard[r][c2] -= k;
+                validBoard[r2][c] -= k;
+                validBoard[r2][c2] += k;
+                break;
+              }
+            }
+            if (validBoard[r][c] !== 0) break;
+          }
+        }
+      }
+
+      // 3. 지울 칸에 방해 숫자 채우기
+      solutionRemove = mask;
+      removed = Array.from({ length: size }, () => Array(size).fill(false));
+      board = validBoard.map((row, r) =>
+        row.map((val, c) => (mask[r][c] ? nonZeroRand(4) : val))
+      );
+
+      targetRemoveEl.textContent = targetRemoveCount;
+      totalLinesEl.textContent = size * 2;
+      updateTokenUI();
+
+      timerEl.textContent = '0분 00초';
+      startTime = performance.now();
+      timerInterval = setInterval(updateTimer, 250);
+      render();
+    }
+
+    function render() {
+      gridEl.innerHTML = '';
+      gridEl.style.gridTemplateColumns = `repeat(${size + 1}, 1fr)`;
+
+      let removedCount = 0;
+      let solvedCount = 0;
+      const colSums = Array(size).fill(0);
+
+      for (let r = 0; r < size; r++) {
+        let rowSum = 0;
+        for (let c = 0; c < size; c++) {
+          const val = board[r][c];
+          if (removed[r][c]) removedCount++;
+          else {
+            rowSum += val;
+            colSums[c] += val;
+          }
+
+          const cell = document.createElement('button');
+          cell.className = 'cell ' + (val > 0 ? 'pos' : 'neg');
+          if (removed[r][c]) cell.classList.add('removed');
+          if (lastHintCell && lastHintCell.r === r && lastHintCell.c === c) {
+            cell.classList.add('hinted');
+          }
+          cell.textContent = val > 0 ? `+${val}` : `${val}`;
+          cell.addEventListener('click', () => {
+            if (cleared) return;
+            lastHintCell = null;
+            removed[r][c] = !removed[r][c];
+            render();
+          });
+          gridEl.appendChild(cell);
+        }
+
+        const rSumEl = document.createElement('div');
+        rSumEl.className = 'sum-cell' + (rowSum === 0 ? ' ok' : '');
+        rSumEl.textContent = rowSum > 0 ? `+${rowSum}` : `${rowSum}`;
+        if (rowSum === 0) solvedCount++;
+        gridEl.appendChild(rSumEl);
+      }
+
+      for (let c = 0; c < size; c++) {
+        const cSumEl = document.createElement('div');
+        cSumEl.className = 'sum-cell' + (colSums[c] === 0 ? ' ok' : '');
+        cSumEl.textContent = colSums[c] > 0 ? `+${colSums[c]}` : `${colSums[c]}`;
+        if (colSums[c] === 0) solvedCount++;
+        gridEl.appendChild(cSumEl);
+      }
+
+      const corner = document.createElement('div');
+      corner.className = 'corner-cell';
+      corner.textContent = 'SUM';
+      gridEl.appendChild(corner);
+
+      removedCountEl.textContent = removedCount;
+      removedCountEl.className =
+        removedCount === targetRemoveCount ? 'match' : removedCount > targetRemoveCount ? 'over' : '';
+      solvedLinesEl.textContent = solvedCount;
+
+      if (
+        solvedCount === size * 2 &&
+        removedCount === targetRemoveCount &&
+        !cleared
+      ) {
+        cleared = true;
+        clearInterval(timerInterval);
+        const elapsed = formatTime(performance.now() - startTime);
+        timerEl.textContent = elapsed;
+        updateTokenUI();
+
+        let rewardMsg = '';
+        if (size === 6 && hintsUsed === 0) {
+          const today = getTodayStr();
+          if (localStorage.getItem(DAILY_CHALLENGE_KEY) !== today) {
+            setTokens(getTokens() + 1);
+            localStorage.setItem(DAILY_CHALLENGE_KEY, today);
+            rewardMsg = ' (+토큰 ◈1 획득!)';
+            showToast('6×6 무힌트 클리어 보상! 토큰 ◈1개가 지급되었습니다.');
+          }
+        }
+        modalSub.textContent = `${modeLabel} 퍼즐을 완료했습니다.${rewardMsg}`;
+        modalTime.textContent = elapsed;
+        modalHints.textContent = `${hintsUsed}회`;
+        perfectTag.classList.toggle('hidden', hintsUsed > 0);
+        clearModal.classList.add('show');
+      }
+    }
+
+    document.querySelectorAll('.diff-card').forEach(card => {
+      card.addEventListener('click', () => selectDifficulty(card));
+    });
+
+    document.getElementById('backBtn').addEventListener('click', showIntro);
+    document.getElementById('modalBackBtn').addEventListener('click', showIntro);
+    document.getElementById('newBtn').addEventListener('click', startNewGame);
+    document.getElementById('nextBtn').addEventListener('click', startNewGame);
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (cleared) return;
+      lastHintCell = null;
+      removed = Array.from({ length: size }, () => Array(size).fill(false));
+      render();
+    });
+
+    hintBtn.addEventListener('click', () => {
+      if (cleared) return;
+      const currentTokens = getTokens();
+      if (currentTokens <= 0) {
+        showToast('토큰이 부족합니다. 매일 출석하면 ◈1개가 지급됩니다.');
+        return;
+      }
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (solutionRemove[r][c] && !removed[r][c]) {
+            removed[r][c] = true;
+            hintsUsed++;
+            lastHintCell = { r, c };
+            setTokens(currentTokens - 1);
+            render();
+            return;
+          }
+        }
+      }
+    });
+
+    // 페이지 진입 시 출석 체크 및 토큰 UI 초기화
+    checkDailyToken();
+  </script>
+</body>
+</html>

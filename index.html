@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -173,15 +174,18 @@
     .seal-card.empty {
       padding: 16px 24px;
     }
+
     .seal-card.empty .seal-head {
       margin-bottom: 4px;
     }
+
     .seal-card.empty .seal-body,
     .seal-card.empty .progress-wrap,
     .seal-card.empty #scoreGrid,
     .seal-card.empty #resetBtn {
       display: none !important;
     }
+
     .seal-card.empty .seal-empty-msg {
       display: block;
     }
@@ -543,13 +547,56 @@
         gap: 14px;
         font-size: 0.85rem;
       }
+
       .brand span {
         display: none;
       }
     }
+  /* 상단 토큰 배지 */
+.header-token-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 출석 토스트 알림 */
+.ba-toast {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translate(-50%, -20px);
+  background: rgba(19, 27, 43, 0.96);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 1000;
+  white-space: nowrap;
+}
+.ba-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}  
   </style>
 </head>
+
 <body>
+  <div id="baToast" class="ba-toast"></div>
   <header>
     <div class="container nav-inner">
       <a href="#" class="brand">
@@ -561,6 +608,7 @@
         <a href="#games">게임 목록</a>
         <a href="#notes">개발 노트</a>
         <a href="#about">소개</a>
+        
       </nav>
     </div>
   </header>
@@ -580,7 +628,10 @@
       <div class="seal-card" id="sealCard">
         <div class="seal-head">
           <div class="seal-label">나의 추적 인장</div>
-          <button class="reset-btn" id="resetBtn">기록 초기화</button>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="header-token-pill">◈ <span id="mainTokenValue">0</span></div>
+            <button class="reset-btn" id="resetBtn">기록 초기화</button>
+          </div>
         </div>
         <p class="seal-empty-msg">첫 게임을 플레이하면 나만의 추적 인장이 각성합니다.</p>
 
@@ -637,66 +688,90 @@
 
         <!-- 금빛 섬광 -->
         <article class="card" data-category="sense">
-          <div class="card-thumb" style="background: radial-gradient(circle at 30% 25%, #4a3307, #0f172a); color: #f59e0b;">
-            
+          <div class="card-thumb"
+            style="background: radial-gradient(circle at 30% 25%, #4a3307, #0f172a); color: #f59e0b;">
+
             ⚡
           </div>
           <div class="card-body">
             <h3 class="card-title">금빛 섬광</h3>
             <p class="card-desc">화면이 금빛으로 변하는 순간을 포착하세요. 밀리초(ms) 단위로 측정하는 반응 속도 테스트입니다.</p>
-            <div class="card-meta"><span>1인 · 반사신경</span><a href="games/gold-flash/index.html" class="play-btn">플레이 →</a></div>
+            <div class="card-meta"><span>1인 · 반사신경</span><a href="games/gold-flash/index.html" class="play-btn">플레이
+                →</a></div>
           </div>
         </article>
 
         <!-- 순서의 질주 -->
         <article class="card" data-category="sense">
-          <div class="card-thumb" style="background: radial-gradient(circle at 30% 25%, #1e3a5f, #0f172a); color: #60a5fa;">
-            
+          <div class="card-thumb"
+            style="background: radial-gradient(circle at 30% 25%, #1e3a5f, #0f172a); color: #60a5fa;">
+
             1→16
           </div>
           <div class="card-body">
             <h3 class="card-title">순서의 질주</h3>
             <p class="card-desc">1부터 16까지의 숫자를 순서대로 최대한 빠르게 찾아 누르는 시각 탐색 스피드 게임입니다.</p>
-            <div class="card-meta"><span>1인 · 순발력</span><a href="games/number-sprint/index.html" class="play-btn">플레이 →</a></div>
+            <div class="card-meta"><span>1인 · 순발력</span><a href="games/number-sprint/index.html" class="play-btn">플레이
+                →</a></div>
           </div>
         </article>
 
         <!-- 잔상의 기억 -->
         <article class="card" data-category="sense">
-          <div class="card-thumb" style="background: radial-gradient(circle at 30% 25%, #11403b, #0f172a); color: #2dd4bf;">
-            
+          <div class="card-thumb"
+            style="background: radial-gradient(circle at 30% 25%, #11403b, #0f172a); color: #2dd4bf;">
+
             ◈
           </div>
           <div class="card-body">
             <h3 class="card-title">잔상의 기억</h3>
             <p class="card-desc">깜빡이는 빛의 순서를 기억해 그대로 따라 누르며 단계를 높여가는 단기 기억 챌린지입니다.</p>
-            <div class="card-meta"><span>1인 · 기억력</span><a href="games/afterimage/index.html" class="play-btn">플레이 →</a></div>
+            <div class="card-meta"><span>1인 · 기억력</span><a href="games/afterimage/index.html" class="play-btn">플레이 →</a>
+            </div>
           </div>
         </article>
 
         <!-- 어긋난 색조 -->
         <article class="card" data-category="sense">
-          <div class="card-thumb" style="background: radial-gradient(circle at 30% 25%, #3b235a, #0f172a); color: #c084fc;">
-            
+          <div class="card-thumb"
+            style="background: radial-gradient(circle at 30% 25%, #3b235a, #0f172a); color: #c084fc;">
+
             ◐
           </div>
           <div class="card-body">
             <h3 class="card-title">어긋난 색조</h3>
             <p class="card-desc">30초 안에 미세하게 색이 다른 단 하나의 타일을 찾아내는 색채 감각 테스트입니다.</p>
-            <div class="card-meta"><span>1인 · 색채 감각</span><a href="games/odd-hue/index.html" class="play-btn">플레이 →</a></div>
+            <div class="card-meta"><span>1인 · 색채 감각</span><a href="games/odd-hue/index.html" class="play-btn">플레이 →</a>
+            </div>
           </div>
         </article>
 
         <!-- 한 점의 균형 -->
         <article class="card" data-category="sense">
-          <div class="card-thumb" style="background: radial-gradient(circle at 30% 25%, #163042, #0f172a); color: #38bdf8;">
-            
+          <div class="card-thumb"
+            style="background: radial-gradient(circle at 30% 25%, #163042, #0f172a); color: #38bdf8;">
+
             •|•
           </div>
           <div class="card-body">
             <h3 class="card-title">한 점의 균형</h3>
             <p class="card-desc">좌우로 왕복하는 점을 정중앙 금빛 선에 정확히 멈추는 타이밍·집중력 게임입니다.</p>
-            <div class="card-meta"><span>1인 · 타이밍</span><a href="games/point-balance/index.html" class="play-btn">플레이 →</a></div>
+            <div class="card-meta"><span>1인 · 타이밍</span><a href="games/point-balance/index.html" class="play-btn">플레이
+                →</a></div>
+          </div>
+        </article>
+
+        <!-- 제로 섬 -->
+        <article class="card" data-category="deduction">
+          <div class="card-thumb"
+            style="background: radial-gradient(circle at 30% 25%, #1e293b, #0f172a); color: #f59e0b; font-weight: 800; letter-spacing: 0.08em;">
+            + - 0
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">제로 섬</h3>
+            <p class="card-desc">정해진 개수의 칸만 지워 모든 가로·세로 합을 0으로 만드는 수리 추리 퍼즐입니다.</p>
+            <div class="card-meta"><span>1인 · 수리 추리</span><a href="games/zero_sum/zero_sum.html" class="play-btn">플레이
+                →</a></div>
           </div>
         </article>
       </div>
@@ -888,6 +963,62 @@
     });
 
     renderSeal();
+    // ====== 메인 페이지 토큰 & 출석 연동 ======
+const BA_TOKEN_KEY = 'brain_argos_tokens';
+const BA_CHECKIN_KEY = 'brain_argos_last_checkin';
+
+function baTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function baGetTokens() {
+  const raw = localStorage.getItem(BA_TOKEN_KEY);
+  return raw === null ? 0 : Math.max(0, Number(raw));
+}
+
+function baSetTokens(n) {
+  localStorage.setItem(BA_TOKEN_KEY, String(Math.max(0, n)));
+  baUpdateTokenUI();
+}
+
+function baUpdateTokenUI() {
+  const el = document.getElementById('mainTokenValue');
+  if (el) el.textContent = baGetTokens();
+}
+
+function baShowToast(msg) {
+  const toast = document.getElementById('baToast');
+  if (!toast) return;
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2800);
+}
+
+function baCheckDailyToken() {
+  const today = baTodayStr();
+  const last = localStorage.getItem(BA_CHECKIN_KEY);
+
+  if (localStorage.getItem(BA_TOKEN_KEY) === null) {
+    baSetTokens(3);
+    localStorage.setItem(BA_CHECKIN_KEY, today);
+    baShowToast('환영합니다! 기본 토큰 ◈3개가 지급되었습니다.');
+    return;
+  }
+
+  if (last !== today) {
+    baSetTokens(baGetTokens() + 1);
+    localStorage.setItem(BA_CHECKIN_KEY, today);
+    baShowToast('오늘의 출석 보상! 토큰 ◈1개가 지급되었습니다.');
+  } else {
+    baUpdateTokenUI();
+  }
+}
+
+// 첫 진입 및 게임에서 뒤로가기 복귀 시 토큰 자동 동기화
+baCheckDailyToken();
+window.addEventListener('pageshow', baUpdateTokenUI);
   </script>
 </body>
+
 </html>
