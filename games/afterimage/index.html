@@ -13,6 +13,8 @@
     header { border-bottom: 1px solid var(--border); background: rgba(11,14,20,.85); }
     .nav { display: flex; justify-content: space-between; align-items: center; height: 60px; font-size: .9rem; }
     .back { color: var(--muted); font-weight: 600; }
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .sound-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 5px 10px; border-radius: 8px; font-size: .78rem; cursor: pointer; }
     .panel { margin: 28px 0; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px; text-align: center; }
     .top { display: flex; justify-content: space-between; margin-bottom: 16px; color: var(--muted); font-size: .95rem; }
     .top strong { color: var(--accent); }
@@ -29,7 +31,15 @@
   </style>
 </head>
 <body>
-  <header><div class="container nav"><a href="../../index.html" class="back">← 브레인 아르고스 홈</a><strong>잔상의 기억</strong></div></header>
+  <header>
+    <div class="container nav">
+      <a href="../../index.html" class="back">← 브레인 아르고스 홈</a>
+      <div class="nav-right">
+        <button class="sound-btn" id="soundToggle">소리 ON</button>
+        <strong>잔상의 기억</strong>
+      </div>
+    </div>
+  </header>
   <main class="container">
     <div class="panel">
       <div class="top">
@@ -42,7 +52,7 @@
     </div>
     <section class="info">
       <h2>게임 방법 및 팁</h2>
-      <p>차례대로 깜빡이는 타일의 순서를 기억한 뒤 똑같이 눌러보세요. 단계가 올라갈수록 기억해야 할 잔상이 1개씩 늘어납니다. 칸에 번호를 붙이거나 도형처럼 연결해 기억하면 오래 유지됩니다.</p>
+      <p>차례대로 깜빡이는 타일의 순서와 <strong>멜로디</strong>를 기억한 뒤 똑같이 눌러보세요. 단계가 올라갈수록 기억해야 할 잔상이 1개씩 늘어납니다. 소리와 함께 외우면 훨씬 오래 기억됩니다.</p>
     </section>
   </main>
   <script>
@@ -51,12 +61,46 @@
     const bestEl = document.getElementById('best');
     const statusEl = document.getElementById('status');
     const startBtn = document.getElementById('startBtn');
+    const soundToggle = document.getElementById('soundToggle');
     const BEST_KEY = 'ba_afterimage_best';
 
+    // 9개 칸별 펜타토닉 음계 (듣기 편하고 조화로운 톤)
+    const NOTES = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
+
+    let soundOn = true;
+    let audioCtx = null;
     const cells = [];
     let sequence = [];
     let userIndex = 0;
     let accepting = false;
+
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.25, type = 'triangle', gainVal = 0.14) {
+      if (!soundOn) return;
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(gainVal, ctx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration + 0.02);
+    }
+
+    function playFail() {
+      if (!soundOn) return;
+      playTone(185, 0.25, 'sawtooth', 0.09);
+      setTimeout(() => playTone(140, 0.3, 'sawtooth', 0.08), 110);
+    }
 
     for (let i = 0; i < 9; i++) {
       const c = document.createElement('button');
@@ -72,13 +116,14 @@
 
     function flash(idx, ms = 380) {
       cells[idx].classList.add('lit');
+      playTone(NOTES[idx], ms / 1000 + 0.08, 'triangle', 0.15);
       setTimeout(() => cells[idx].classList.remove('lit'), ms);
     }
 
     function playSequence() {
       accepting = false;
       userIndex = 0;
-      statusEl.textContent = '패턴을 잘 보세요...';
+      statusEl.textContent = '패턴을 잘 보고 들어보세요...';
       sequence.forEach((idx, i) => {
         setTimeout(() => flash(idx), 500 + i * 550);
       });
@@ -111,6 +156,7 @@
         }
       } else {
         accepting = false;
+        playFail();
         cells[idx].classList.add('wrong');
         setTimeout(() => cells[idx].classList.remove('wrong'), 400);
         statusEl.textContent = `틀렸습니다! (${sequence.length - 1}단계 성공)`;
@@ -119,7 +165,13 @@
       }
     }
 
+    soundToggle.addEventListener('click', () => {
+      soundOn = !soundOn;
+      soundToggle.textContent = soundOn ? '소리 ON' : '소리 OFF';
+    });
+
     startBtn.addEventListener('click', () => {
+      getAudioCtx();
       sequence = [];
       startBtn.style.display = 'none';
       nextRound();

@@ -13,6 +13,8 @@
     header { border-bottom: 1px solid var(--border); background: rgba(11,14,20,.85); }
     .nav { display: flex; justify-content: space-between; align-items: center; height: 60px; font-size: .9rem; }
     .back { color: var(--muted); font-weight: 600; }
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .sound-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 5px 10px; border-radius: 8px; font-size: .78rem; cursor: pointer; }
     .panel { margin: 28px 0; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px; text-align: center; }
     .top { display: flex; justify-content: space-between; margin-bottom: 14px; font-size: .95rem; color: var(--muted); font-variant-numeric: tabular-nums; }
     .top strong { color: var(--accent); }
@@ -26,7 +28,15 @@
   </style>
 </head>
 <body>
-  <header><div class="container nav"><a href="../../index.html" class="back">← 브레인 아르고스 홈</a><strong>어긋난 색조</strong></div></header>
+  <header>
+    <div class="container nav">
+      <a href="../../index.html" class="back">← 브레인 아르고스 홈</a>
+      <div class="nav-right">
+        <button class="sound-btn" id="soundToggle">소리 ON</button>
+        <strong>어긋난 색조</strong>
+      </div>
+    </div>
+  </header>
   <main class="container">
     <div class="panel">
       <div class="top">
@@ -48,12 +58,37 @@
     const timeEl = document.getElementById('timeLeft');
     const bestEl = document.getElementById('best');
     const startBtn = document.getElementById('startBtn');
+    const soundToggle = document.getElementById('soundToggle');
     const BEST_KEY = 'ba_odd_hue_best';
 
+    let soundOn = true;
+    let audioCtx = null;
     let level = 1;
     let timeLeft = 30;
     let timer = null;
     let playing = false;
+
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.1, type = 'triangle', delay = 0, gainVal = 0.12) {
+      if (!soundOn) return;
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+      gain.gain.setValueAtTime(0.001, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(gainVal, ctx.currentTime + delay + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + duration + 0.02);
+    }
 
     function loadBest() {
       bestEl.textContent = localStorage.getItem(BEST_KEY) || '0';
@@ -63,10 +98,28 @@
       const size = Math.min(6, Math.floor((level + 1) / 2) + 1);
       const total = size * size;
       const oddIdx = Math.floor(Math.random() * total);
-      const hue = Math.floor(Math.random() * 360);
-      const sat = 60 + Math.floor(Math.random() * 25);
-      const light = 45 + Math.floor(Math.random() * 15);
-      const diff = Math.max(3, 24 - level * 1.4);
+      let hue, sat, light, diff;
+
+      if (level < 15) {
+        // 1~14단계: 전체 색상 랜덤
+        hue = Math.floor(Math.random() * 360);
+        sat = 60 + Math.floor(Math.random() * 25);
+        light = 45 + Math.floor(Math.random() * 15);
+        diff = Math.max(5, 24 - level * 1.2);
+      } else {
+        // 15단계 이상: 구분이 까다로운 색대 풀에서만 출제
+        const hardZones = [
+          { hMin: 100, hMax: 150, sMin: 60, sMax: 85, lMin: 40, lMax: 58 }, // 녹색~청록 고채도
+          { hMin: 225, hMax: 295, sMin: 35, sMax: 65, lMin: 28, lMax: 45 }, // 어두운 블루~보라
+          { hMin: 170, hMax: 210, sMin: 18, sMax: 35, lMin: 35, lMax: 52 }  // 탁한 저채도 시안·슬레이트
+        ];
+        const zone = hardZones[Math.floor(Math.random() * hardZones.length)];
+
+        hue = zone.hMin + Math.floor(Math.random() * (zone.hMax - zone.hMin));
+        sat = zone.sMin + Math.floor(Math.random() * (zone.sMax - zone.sMin));
+        light = zone.lMin + Math.floor(Math.random() * (zone.lMax - zone.lMin));
+        diff = Math.max(2.5, 4.8 - (level - 15) * 0.25);
+      }
 
       grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
       grid.innerHTML = '';
@@ -78,11 +131,14 @@
         btn.style.background = `hsl(${hue}, ${sat}%, ${l}%)`;
         btn.addEventListener('pointerdown', () => {
           if (!playing) return;
+          getAudioCtx();
           if (i === oddIdx) {
+            playTone(587.33 + Math.min(level * 20, 300), 0.1, 'triangle', 0, 0.13);
             level++;
             levelEl.textContent = String(level);
             render();
           } else {
+            playTone(180, 0.14, 'sawtooth', 0, 0.09);
             timeLeft = Math.max(0, timeLeft - 2);
             timeEl.textContent = String(timeLeft);
           }
@@ -92,6 +148,7 @@
     }
 
     function start() {
+      getAudioCtx();
       level = 1;
       timeLeft = 30;
       playing = true;
@@ -103,9 +160,14 @@
       timer = setInterval(() => {
         timeLeft--;
         timeEl.textContent = String(timeLeft);
+        if (timeLeft > 0 && timeLeft <= 5) {
+          playTone(740, 0.06, 'sine', 0, 0.08);
+        }
         if (timeLeft <= 0) {
           clearInterval(timer);
           playing = false;
+          playTone(523.25, 0.2, 'triangle', 0, 0.12);
+          playTone(392.00, 0.3, 'triangle', 0.1, 0.12);
           const score = level - 1;
           const prev = Number(localStorage.getItem(BEST_KEY) || '0');
           if (score > prev) {
@@ -117,6 +179,11 @@
         }
       }, 1000);
     }
+
+    soundToggle.addEventListener('click', () => {
+      soundOn = !soundOn;
+      soundToggle.textContent = soundOn ? '소리 ON' : '소리 OFF';
+    });
 
     startBtn.addEventListener('click', start);
     loadBest();

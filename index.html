@@ -17,6 +17,7 @@
       --accent-glow: rgba(96, 165, 250, 0.16);
       --gold: #f59e0b;
       --teal: #2dd4bf;
+      --danger: #ef4444;
     }
 
     * {
@@ -100,7 +101,7 @@
 
     /* Hero */
     .hero {
-      padding: 56px 0 36px;
+      padding: 56px 0 28px;
       text-align: center;
     }
 
@@ -130,13 +131,194 @@
       margin: 0 auto;
     }
 
+    /* 나의 추적 인장 섹션 (소개말 아래, 게임 목록 위) */
+    .seal-section {
+      margin: 0 0 28px;
+    }
+
+    .seal-card {
+      background: linear-gradient(145deg, #161d2e 0%, #101522 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .seal-card.unlocked {
+      border-color: rgba(245, 158, 11, 0.45);
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.1);
+    }
+
+    .seal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .seal-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+    }
+
+    .seal-empty-msg {
+      display: none;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    /* 기록 0개일 때 슬림 모드 */
+    .seal-card.empty {
+      padding: 16px 24px;
+    }
+    .seal-card.empty .seal-head {
+      margin-bottom: 4px;
+    }
+    .seal-card.empty .seal-body,
+    .seal-card.empty .progress-wrap,
+    .seal-card.empty #scoreGrid,
+    .seal-card.empty #resetBtn {
+      display: none !important;
+    }
+    .seal-card.empty .seal-empty-msg {
+      display: block;
+    }
+
+    .reset-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .reset-btn:hover {
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    .seal-body {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .seal-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      background: #1d263b;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      flex-shrink: 0;
+    }
+
+    .seal-card.unlocked .seal-icon {
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.22) 0%, rgba(29, 38, 59, 1) 80%);
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+
+    .seal-info {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .seal-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .seal-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .progress-wrap {
+      margin-top: 16px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-bg {
+      height: 8px;
+      background: #0d111a;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #1f273a;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--teal));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px 20px;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .score-item-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      margin-bottom: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-name {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .score-val {
+      color: var(--teal);
+      font-weight: 700;
+    }
+
+    .score-bar-bg {
+      height: 6px;
+      background: #0d111a;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .score-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+      border-radius: 999px;
+    }
+
     /* Filter Tabs */
     .filters {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       gap: 8px;
-      margin: 28px 0 32px;
+      margin: 24px 0 32px;
     }
 
     .filter-btn {
@@ -192,16 +374,6 @@
     .card:hover {
       transform: translateY(-4px);
       border-color: var(--accent);
-    }
-
-    .card.coming-soon {
-      opacity: 0.6;
-      border-style: dashed;
-    }
-
-    .card.coming-soon:hover {
-      transform: none;
-      border-color: var(--border);
     }
 
     .card-thumb {
@@ -300,12 +472,6 @@
       border-radius: 8px;
     }
 
-    .play-btn.disabled {
-      background: var(--border);
-      color: var(--text-muted);
-      cursor: default;
-    }
-
     /* Ad Placeholder */
     .ad-slot {
       background: var(--bg-elevated);
@@ -318,7 +484,7 @@
       margin: 8px 0 48px;
     }
 
-    /* Dev Notes Section (for SEO & AdSense) */
+    /* Dev Notes Section */
     .notes-section {
       background: var(--bg-elevated);
       border: 1px solid var(--border);
@@ -391,6 +557,7 @@
         브레인 아르고스 <span>Brain Argos</span>
       </a>
       <nav>
+        <a href="#seal">추적 인장</a>
         <a href="#games">게임 목록</a>
         <a href="#notes">개발 노트</a>
         <a href="#about">소개</a>
@@ -406,24 +573,52 @@
         휴먼 센스를 깨우는 가벼운 놀이부터 깊은 생각의 두뇌 게임까지,<br />
         혼자서 집중해도, 함께 즐겨도 좋은 브레인 아르고스입니다.
       </p>
+    </section>
 
-      <div class="filters" role="tablist" aria-label="게임 카테고리">
-        <button class="filter-btn active" data-filter="all">전체</button>
-        <button class="filter-btn" data-filter="original">오리지널</button>
-        <button class="filter-btn" data-filter="puzzle">퍼즐·집중</button>
-        <button class="filter-btn" data-filter="board">보드게임</button>
+    <!-- 나의 추적 인장 섹션 (소개말 바로 아래, 게임 목록 위) -->
+    <section id="seal" class="seal-section">
+      <div class="seal-card" id="sealCard">
+        <div class="seal-head">
+          <div class="seal-label">나의 추적 인장</div>
+          <button class="reset-btn" id="resetBtn">기록 초기화</button>
+        </div>
+        <p class="seal-empty-msg">첫 게임을 플레이하면 나만의 추적 인장이 각성합니다.</p>
+
+        <div class="seal-body">
+          <div class="seal-icon" id="sealIcon">🔒</div>
+          <div class="seal-info">
+            <h3 class="seal-title" id="sealTitle">측정 중...</h3>
+            <p class="seal-desc" id="sealDesc">6가지 감각 테스트를 모두 완료하면 당신만의 추적 인장이 부여됩니다.</p>
+          </div>
+        </div>
+
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-meta">
+            <span id="progressText">완료한 테스트 0 / 6</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="bar-bg">
+            <div class="bar-fill" id="progressFill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="score-grid" id="scoreGrid" style="display: none;"></div>
       </div>
     </section>
+
+    <div class="filters" role="tablist" aria-label="게임 카테고리">
+      <button class="filter-btn active" data-filter="all">전체</button>
+      <button class="filter-btn" data-filter="sense">센스</button>
+      <button class="filter-btn" data-filter="deduction">추리</button>
+    </div>
 
     <section id="games">
       <h2 class="section-title">플레이 가능한 게임</h2>
       <div class="game-grid" id="gameGrid">
         <!-- 10초의 숨결 (대표 카드) -->
-        <article class="card" data-category="original puzzle">
+        <article class="card" data-category="sense">
           <div class="card-thumb">
             <div class="badge-group">
-              <span class="badge badge-original">ORIGINAL</span>
-              <span class="badge badge-live">NEW</span>
             </div>
             <div class="timer-ring">10s</div>
           </div>
@@ -441,9 +636,9 @@
         </article>
 
         <!-- 금빛 섬광 -->
-        <article class="card" data-category="original puzzle">
+        <article class="card" data-category="sense">
           <div class="card-thumb" style="background: radial-gradient(circle at 30% 25%, #4a3307, #0f172a); color: #f59e0b;">
-            <div class="badge-group"><span class="badge badge-original">ORIGINAL</span></div>
+            
             ⚡
           </div>
           <div class="card-body">
@@ -454,9 +649,9 @@
         </article>
 
         <!-- 순서의 질주 -->
-        <article class="card" data-category="original puzzle">
+        <article class="card" data-category="sense">
           <div class="card-thumb" style="background: radial-gradient(circle at 30% 25%, #1e3a5f, #0f172a); color: #60a5fa;">
-            <div class="badge-group"><span class="badge badge-original">ORIGINAL</span></div>
+            
             1→16
           </div>
           <div class="card-body">
@@ -467,9 +662,9 @@
         </article>
 
         <!-- 잔상의 기억 -->
-        <article class="card" data-category="original puzzle">
+        <article class="card" data-category="sense">
           <div class="card-thumb" style="background: radial-gradient(circle at 30% 25%, #11403b, #0f172a); color: #2dd4bf;">
-            <div class="badge-group"><span class="badge badge-original">ORIGINAL</span></div>
+            
             ◈
           </div>
           <div class="card-body">
@@ -480,9 +675,9 @@
         </article>
 
         <!-- 어긋난 색조 -->
-        <article class="card" data-category="original puzzle">
+        <article class="card" data-category="sense">
           <div class="card-thumb" style="background: radial-gradient(circle at 30% 25%, #3b235a, #0f172a); color: #c084fc;">
-            <div class="badge-group"><span class="badge badge-original">ORIGINAL</span></div>
+            
             ◐
           </div>
           <div class="card-body">
@@ -493,9 +688,9 @@
         </article>
 
         <!-- 한 점의 균형 -->
-        <article class="card" data-category="original puzzle">
+        <article class="card" data-category="sense">
           <div class="card-thumb" style="background: radial-gradient(circle at 30% 25%, #163042, #0f172a); color: #38bdf8;">
-            <div class="badge-group"><span class="badge badge-original">ORIGINAL</span></div>
+            
             •|•
           </div>
           <div class="card-body">
@@ -512,7 +707,7 @@
       광고 · AD (추후 Google AdSense 스크립트 연동 위치)
     </div>
 
-    <!-- 개발 노트 & 사이트 소개 (애드센스 심사 & SEO용 텍스트) -->
+    <!-- 개발 노트 & 사이트 소개 -->
     <section id="notes" class="notes-section">
       <h2 class="section-title">개발 노트 & 제작 의도</h2>
       <div class="notes-grid">
@@ -548,6 +743,7 @@
   </footer>
 
   <script>
+    // 1. 카테고리 필터
     const buttons = document.querySelectorAll('.filter-btn');
     const cards = document.querySelectorAll('.card');
 
@@ -567,6 +763,131 @@
         });
       });
     });
+
+    // 2. 나의 추적 인장 계산 및 렌더링
+    const clamp = (v, min = 0, max = 100) => Math.max(min, Math.min(max, Math.round(v)));
+
+    function scoreLowerBetter(val, bestVal, midVal, worstVal) {
+      if (val <= bestVal) return 100;
+      if (val >= worstVal) return 10;
+      if (val <= midVal) return clamp(100 - ((val - bestVal) / (midVal - bestVal)) * 50);
+      return clamp(50 - ((val - midVal) / (worstVal - midVal)) * 40);
+    }
+
+    function scoreHigherBetter(val, worstVal, midVal, bestVal) {
+      if (val >= bestVal) return 100;
+      if (val <= worstVal) return 10;
+      if (val >= midVal) return clamp(50 + ((val - midVal) / (bestVal - midVal)) * 50);
+      return clamp(10 + ((val - worstVal) / (midVal - worstVal)) * 40);
+    }
+
+    const GAMES = [
+      { id: 'goldFlash', title: '금빛 섬광', key: 'ba_gold_flash_4x4_best', format: (v) => `${v}ms`, toScore: (v) => scoreLowerBetter(Number(v), 240, 540, 900) },
+      { id: 'pointBalance', title: '한 점의 균형', key: 'ba_point_balance_level_best', format: (v) => `${v}단계`, toScore: (v) => scoreHigherBetter(Number(v), 1, 18, 33) },
+      { id: 'oddHue', title: '어긋난 색조', key: 'ba_odd_hue_best', format: (v) => `${v}단계`, toScore: (v) => scoreHigherBetter(Number(v), 1, 10, 21) },
+      { id: 'numberSprint', title: '순서의 질주', key: 'ba_number_sprint_best', format: (v) => `${Number(v).toFixed(2)}s`, toScore: (v) => scoreLowerBetter(Number(v), 5.5, 12, 25) },
+      { id: 'breath10s', title: '10초의 숨결', key: 'ba_breath_10s_best', format: (v) => `±${Number(v).toFixed(2)}s`, toScore: (v) => scoreLowerBetter(Number(v), 0.02, 0.42, 1.50) },
+      { id: 'afterimageMemory', title: '잔상의 기억', key: 'ba_afterimage_best', format: (v) => `${v}단계`, toScore: (v) => scoreHigherBetter(Number(v), 1, 8, 28) }
+    ];
+
+    function judgeSeal(scores) {
+      const values = Object.values(scores);
+      if (values.every((v) => v >= 90)) {
+        return { icon: '👑', title: '각성한 아르고스', desc: '어느 한 곳도 빈틈없이 고르게 각성한 최상위 감각의 소유자입니다.' };
+      }
+      const react = (scores.goldFlash + scores.pointBalance) / 2;
+      const vision = (scores.oddHue + scores.numberSprint) / 2;
+      const focus = (scores.breath10s + scores.afterimageMemory) / 2;
+      const axes = [
+        { name: 'react', val: react },
+        { name: 'vision', val: vision },
+        { name: 'focus', val: focus }
+      ].sort((a, b) => b.val - a.val);
+
+      if (axes[0].val - axes[1].val >= 5) {
+        if (axes[0].name === 'react') return { icon: '⚡', title: '번개 사냥꾼', desc: '찰나의 순간을 놓치지 않는 압도적인 반사신경과 순발력을 지녔습니다.' };
+        if (axes[0].name === 'vision') return { icon: '👁️', title: '매의 눈 추적자', desc: '미세한 색의 차이와 숨은 흐름을 즉시 꿰뚫어 보는 날카로운 시야의 소유자입니다.' };
+        return { icon: '🌙', title: '침묵의 기록자', desc: '흔들리지 않는 호흡과 선명한 잔상 기억으로 상황을 장악하는 집중형입니다.' };
+      }
+
+      const topTwo = new Set([axes[0].name, axes[1].name]);
+      if (topTwo.has('react') && topTwo.has('vision')) return { icon: '✨', title: '순간 포착가', desc: '빠른 시야 스캔과 즉각적인 반응이 어우러진 직관형 추적자입니다.' };
+      if (topTwo.has('react') && topTwo.has('focus')) return { icon: '🎯', title: '정밀 조율사', desc: '시간과 공간의 영점을 흔들림 없이 맞추는 정교한 균형형입니다.' };
+      return { icon: '🧩', title: '패턴 해독가', desc: '시각 정보를 빠르게 구조화하고 기억해 순서를 밟아가는 전략형입니다.' };
+    }
+
+    function renderSeal() {
+      const sealCard = document.getElementById('sealCard');
+      const sealIcon = document.getElementById('sealIcon');
+      const sealTitle = document.getElementById('sealTitle');
+      const sealDesc = document.getElementById('sealDesc');
+      const progressWrap = document.getElementById('progressWrap');
+      const progressText = document.getElementById('progressText');
+      const progressPct = document.getElementById('progressPct');
+      const progressFill = document.getElementById('progressFill');
+      const scoreGrid = document.getElementById('scoreGrid');
+
+      const scores = {};
+      const raws = {};
+      let completedCount = 0;
+
+      GAMES.forEach((g) => {
+        const raw = localStorage.getItem(g.key);
+        if (raw !== null && raw !== '') {
+          completedCount++;
+          raws[g.id] = raw;
+          scores[g.id] = g.toScore(raw);
+        }
+      });
+
+      if (completedCount === 0) {
+        sealCard.classList.remove('unlocked');
+        sealCard.classList.add('empty');
+        return;
+      }
+      sealCard.classList.remove('empty');
+
+      const pct = Math.round((completedCount / GAMES.length) * 100);
+      progressText.textContent = `완료한 테스트 ${completedCount} / ${GAMES.length}`;
+      progressPct.textContent = `${pct}%`;
+      progressFill.style.width = `${pct}%`;
+
+      if (completedCount === GAMES.length) {
+        const seal = judgeSeal(scores);
+        sealCard.classList.add('unlocked');
+        sealIcon.textContent = seal.icon;
+        sealTitle.textContent = seal.title;
+        sealDesc.textContent = seal.desc;
+        progressWrap.style.display = 'none';
+        scoreGrid.style.display = 'grid';
+        scoreGrid.innerHTML = GAMES.map((g) => `
+          <div>
+            <div class="score-item-top">
+              <span class="score-name">${g.title} (${g.format(raws[g.id])})</span>
+              <span class="score-val">${scores[g.id]}점</span>
+            </div>
+            <div class="score-bar-bg">
+              <div class="score-bar-fill" style="width: ${scores[g.id]}%"></div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        sealCard.classList.remove('unlocked');
+        sealIcon.textContent = '🔒';
+        sealTitle.textContent = `인장 해금까지 ${GAMES.length - completedCount}개 남음`;
+        sealDesc.textContent = '6가지 감각 테스트를 모두 완료하면 당신만의 추적 인장이 부여됩니다.';
+        progressWrap.style.display = 'block';
+        scoreGrid.style.display = 'none';
+      }
+    }
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (!confirm('6개 게임의 모든 최고 기록과 추적 인장을 초기화할까요?')) return;
+      GAMES.forEach((g) => localStorage.removeItem(g.key));
+      renderSeal();
+    });
+
+    renderSeal();
   </script>
 </body>
 </html>
