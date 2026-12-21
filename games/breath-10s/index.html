@@ -90,7 +90,7 @@
       opacity: 1;
     }
     @keyframes breathe {
-      0%, 100% { transform: scale(0.75); opacity: 0.45; }
+      0%, 100% { transform: scale(0.85); opacity: 0.7; }
       50% { transform: scale(1.22); opacity: 0.95; }
     }
 
@@ -157,7 +157,7 @@
       </div>
 
       <h1>10초의 숨결</h1>
-      <p class="sub">시작 후 시계가 숨겨집니다.<br />정확히 <strong>10.00초</strong>가 되었다고 느낄 때 멈춰보세요.</p>
+      <p class="sub">시작 후 처음 <strong>2초만 시계가 보인 뒤</strong> 숨겨집니다.<br />박자를 기억해 정확히 <strong>10.00초</strong>에 멈춰보세요.</p>
 
       <div class="breath-wrap">
         <div class="breath-ring" id="breathRing"></div>
@@ -193,6 +193,8 @@
     let audioCtx = null;
     let running = false;
     let startTime = 0;
+    let timerId = null;
+    const PREVIEW_SECONDS = 2; // 처음 2초간 숫자 노출 (3초를 원하면 3으로 변경)
 
     function getAudioCtx() {
       if (!audioCtx) {
@@ -242,19 +244,40 @@
       }
     }
 
+    function stopPreviewTimer() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
     function handleAction() {
       if (!running) {
         running = true;
-        startTime = performance.now();
         playBreathStart();
+        startTime = performance.now();
         breathRing.className = 'breath-ring breathing';
-        display.className = 'display running';
-        display.textContent = '측정 중...';
-        diffEl.textContent = '10초가 되었다고 느낄 때 누르세요';
+        display.className = 'display';
+        display.textContent = '0.00s';
+        diffEl.textContent = `처음 ${PREVIEW_SECONDS}초만 보입니다. 박자를 잡아보세요!`;
         actionBtn.className = 'btn stop';
         actionBtn.textContent = '지금 멈추기!';
+
+        stopPreviewTimer();
+        timerId = setInterval(() => {
+          const elapsed = (performance.now() - startTime) / 1000;
+          if (elapsed < PREVIEW_SECONDS) {
+            display.textContent = `${elapsed.toFixed(2)}s`;
+          } else {
+            stopPreviewTimer();
+            display.className = 'display running';
+            display.textContent = '측정 중...';
+            diffEl.textContent = '10초가 되었다고 느낄 때 누르세요';
+          }
+        }, 30);
       } else {
         running = false;
+        stopPreviewTimer();
         const elapsed = (performance.now() - startTime) / 1000;
         const diff = Math.abs(elapsed - 10);
         const sign = elapsed >= 10 ? '+' : '-';
