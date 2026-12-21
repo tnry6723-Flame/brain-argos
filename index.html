@@ -1138,6 +1138,25 @@
     // 첫 진입 및 게임에서 뒤로가기 복귀 시 토큰 자동 동기화
     baCheckDailyToken();
     window.addEventListener('pageshow', baUpdateTokenUI);
+    // 테스트용 치트: 토큰 배지(또는 로고)를 5번 연속 터치하면 토큰 999 충전
+    let cheatTaps = 0;
+    let cheatTimer = null;
+    const cheatTarget = document.querySelector('.brand, .logo, header strong, header h1') || document.querySelector('header');
+    if (cheatTarget) {
+      cheatTarget.style.cursor = 'pointer';
+      cheatTarget.addEventListener('click', (e) => {
+        cheatTaps++;
+        clearTimeout(cheatTimer);
+        cheatTimer = setTimeout(() => { cheatTaps = 0; }, 1500);
+        if (cheatTaps >= 5) {
+          e.preventDefault();
+          cheatTaps = 0;
+          localStorage.setItem('brain_argos_tokens', '999');
+          alert('테스트용 토큰 999개가 충전되었습니다!');
+          location.reload();
+        }
+      });
+    }
   </script>
 </body>
 
