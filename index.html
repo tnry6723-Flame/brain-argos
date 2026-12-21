@@ -552,46 +552,68 @@
         display: none;
       }
     }
-  /* 상단 토큰 배지 */
-.header-token-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #fde68a;
-  background: rgba(245, 158, 11, 0.14);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 
-/* 출석 토스트 알림 */
-.ba-toast {
-  position: fixed;
-  top: 24px;
-  left: 50%;
-  transform: translate(-50%, -20px);
-  background: rgba(19, 27, 43, 0.96);
-  border: 1px solid rgba(245, 158, 11, 0.55);
-  color: #fde68a;
-  padding: 12px 20px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 700;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s ease, transform 0.25s ease;
-  z-index: 1000;
-  white-space: nowrap;
-}
-.ba-toast.show {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}  
+    /* 상단 토큰 배지 */
+    .header-token-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* 출석 토스트 알림 */
+    .ba-toast {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translate(-50%, -20px);
+      background: rgba(19, 27, 43, 0.96);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 1000;
+      white-space: nowrap;
+    }
+
+    .ba-toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* 카드 왼쪽 상단 오리지널 배지 */
+    .card-original-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(168, 85, 247, 0.2);
+      border: 1px solid rgba(192, 132, 252, 0.6);
+      color: #f3e8ff;
+      backdrop-filter: blur(4px);
+    }
   </style>
 </head>
 
@@ -608,7 +630,7 @@
         <a href="#games">게임 목록</a>
         <a href="#notes">개발 노트</a>
         <a href="#about">소개</a>
-        
+
       </nav>
     </div>
   </header>
@@ -766,12 +788,64 @@
           <div class="card-thumb"
             style="background: radial-gradient(circle at 30% 25%, #1e293b, #0f172a); color: #f59e0b; font-weight: 800; letter-spacing: 0.08em;">
             + - 0
+            <span class="card-original-badge">ORIGINAL</span>
           </div>
           <div class="card-body">
             <h3 class="card-title">제로 섬</h3>
             <p class="card-desc">정해진 개수의 칸만 지워 모든 가로·세로 합을 0으로 만드는 수리 추리 퍼즐입니다.</p>
             <div class="card-meta"><span>1인 · 수리 추리</span><a href="games/zero_sum/zero_sum.html" class="play-btn">플레이
                 →</a></div>
+          </div>
+        </article>
+        <!-- 후숙의 정원 -->
+        <article class="card" data-category="deduction">
+          <div class="card-thumb"
+            style="position: relative; background: radial-gradient(circle at 30% 25%, #1e293b, #0f172a); display: flex; align-items: center; justify-content: center; gap: 8px;">
+            <span class="card-original-badge">ORIGINAL</span>
+            <span
+              style="width:28px; height:28px; border-radius:50%; background:#10b981; border:2px solid #0b1120; box-shadow:0 0 10px rgba(16,185,129,0.4);"></span>
+            <span style="color:#64748b; font-size:14px; font-weight:800;">→</span>
+            <span
+              style="width:28px; height:28px; border-radius:50%; background:#f59e0b; border:2px solid #0b1120; box-shadow:0 0 10px rgba(245,158,11,0.4);"></span>
+            <span style="color:#64748b; font-size:14px; font-weight:800;">→</span>
+            <span
+              style="width:28px; height:28px; border-radius:50%; background:#ef4444; border:2px solid #0b1120; box-shadow:0 0 10px rgba(239,68,68,0.4);"></span>
+            <span style="color:#64748b; font-size:14px; font-weight:800;">→</span>
+            <span
+              style="width:28px; height:28px; border-radius:50%; background:#334155; border:2px solid #64748b;"></span>
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">후숙의 정원</h3>
+            <p class="card-desc">에틸렌 전염 규칙과 과일 숙성 변화를 거슬러 올라가 0일차 배치를 추리하는 퍼즐입니다.</p>
+            <div class="card-meta"><span>1인 · 추리</span><a href="games/ripening_orchard/ripening_orchard.html"
+                class="play-btn">플레이 →</a></div>
+          </div>
+        </article>
+        <!-- 컬러링맵 -->
+        <article class="card" data-category="deduction">
+          <div class="card-thumb"
+            style="position: relative; background: radial-gradient(circle at 30% 25%, #1e293b, #0f172a); display: flex; align-items: center; justify-content: center;">
+            <span class="card-original-badge">ORIGINAL</span>
+            <svg width="116" height="82" viewBox="0 0 116 82"
+              style="border-radius:10px; overflow:hidden; box-shadow:0 8px 20px rgba(0,0,0,0.45);">
+              <!-- 보로노이 느낌의 4색 분할 지도 -->
+              <polygon points="0,0 64,0 50,42 0,34" fill="#ef4444" stroke="#ffffff" stroke-width="2.5"
+                stroke-linejoin="round" />
+              <polygon points="64,0 116,0 116,46 50,42" fill="#3b82f6" stroke="#ffffff" stroke-width="2.5"
+                stroke-linejoin="round" />
+              <polygon points="0,34 50,42 68,82 0,82" fill="#f59e0b" stroke="#ffffff" stroke-width="2.5"
+                stroke-linejoin="round" />
+              <polygon points="50,42 116,46 116,82 68,82" fill="#10b981" stroke="#ffffff" stroke-width="2.5"
+                stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">컬러링맵</h3>
+            <p class="card-desc">4색 정리 규칙을 추리해 맞닿은 구역이 같은 색이 되지 않도록 칠하는 퍼즐입니다.</p>
+            <div class="card-meta">
+              <span>1인 · 추리</span>
+              <a href="games/coloring_map/coloring_map.html" class="play-btn">플레이 →</a>
+            </div>
           </div>
         </article>
       </div>
@@ -964,60 +1038,60 @@
 
     renderSeal();
     // ====== 메인 페이지 토큰 & 출석 연동 ======
-const BA_TOKEN_KEY = 'brain_argos_tokens';
-const BA_CHECKIN_KEY = 'brain_argos_last_checkin';
+    const BA_TOKEN_KEY = 'brain_argos_tokens';
+    const BA_CHECKIN_KEY = 'brain_argos_last_checkin';
 
-function baTodayStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+    function baTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
 
-function baGetTokens() {
-  const raw = localStorage.getItem(BA_TOKEN_KEY);
-  return raw === null ? 0 : Math.max(0, Number(raw));
-}
+    function baGetTokens() {
+      const raw = localStorage.getItem(BA_TOKEN_KEY);
+      return raw === null ? 0 : Math.max(0, Number(raw));
+    }
 
-function baSetTokens(n) {
-  localStorage.setItem(BA_TOKEN_KEY, String(Math.max(0, n)));
-  baUpdateTokenUI();
-}
+    function baSetTokens(n) {
+      localStorage.setItem(BA_TOKEN_KEY, String(Math.max(0, n)));
+      baUpdateTokenUI();
+    }
 
-function baUpdateTokenUI() {
-  const el = document.getElementById('mainTokenValue');
-  if (el) el.textContent = baGetTokens();
-}
+    function baUpdateTokenUI() {
+      const el = document.getElementById('mainTokenValue');
+      if (el) el.textContent = baGetTokens();
+    }
 
-function baShowToast(msg) {
-  const toast = document.getElementById('baToast');
-  if (!toast) return;
-  toast.textContent = msg;
-  toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 2800);
-}
+    function baShowToast(msg) {
+      const toast = document.getElementById('baToast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2800);
+    }
 
-function baCheckDailyToken() {
-  const today = baTodayStr();
-  const last = localStorage.getItem(BA_CHECKIN_KEY);
+    function baCheckDailyToken() {
+      const today = baTodayStr();
+      const last = localStorage.getItem(BA_CHECKIN_KEY);
 
-  if (localStorage.getItem(BA_TOKEN_KEY) === null) {
-    baSetTokens(3);
-    localStorage.setItem(BA_CHECKIN_KEY, today);
-    baShowToast('환영합니다! 기본 토큰 ◈3개가 지급되었습니다.');
-    return;
-  }
+      if (localStorage.getItem(BA_TOKEN_KEY) === null) {
+        baSetTokens(3);
+        localStorage.setItem(BA_CHECKIN_KEY, today);
+        baShowToast('환영합니다! 기본 토큰 ◈3개가 지급되었습니다.');
+        return;
+      }
 
-  if (last !== today) {
-    baSetTokens(baGetTokens() + 1);
-    localStorage.setItem(BA_CHECKIN_KEY, today);
-    baShowToast('오늘의 출석 보상! 토큰 ◈1개가 지급되었습니다.');
-  } else {
-    baUpdateTokenUI();
-  }
-}
+      if (last !== today) {
+        baSetTokens(baGetTokens() + 1);
+        localStorage.setItem(BA_CHECKIN_KEY, today);
+        baShowToast('오늘의 출석 보상! 토큰 ◈1개가 지급되었습니다.');
+      } else {
+        baUpdateTokenUI();
+      }
+    }
 
-// 첫 진입 및 게임에서 뒤로가기 복귀 시 토큰 자동 동기화
-baCheckDailyToken();
-window.addEventListener('pageshow', baUpdateTokenUI);
+    // 첫 진입 및 게임에서 뒤로가기 복귀 시 토큰 자동 동기화
+    baCheckDailyToken();
+    window.addEventListener('pageshow', baUpdateTokenUI);
   </script>
 </body>
 

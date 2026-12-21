@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -26,7 +27,10 @@
       --danger: #ef4444;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       min-height: 100vh;
@@ -53,7 +57,9 @@
       max-width: 780px;
     }
 
-    .hidden { display: none !important; }
+    .hidden {
+      display: none !important;
+    }
 
     /* 공통 토큰 배지 */
     .token-pill {
@@ -70,6 +76,7 @@
       letter-spacing: 0.01em;
       white-space: nowrap;
     }
+
     .token-pill .diamond {
       color: var(--gold-text);
       font-size: 0.85rem;
@@ -105,7 +112,55 @@
       line-height: 1.65;
       color: var(--text-dim);
     }
-    .intro-desc strong { color: #e2e8f0; }
+
+    .intro-desc strong {
+      color: #e2e8f0;
+    }
+
+    /* 이어하기 배너 */
+    .resume-card {
+      width: 100%;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      border-radius: 14px;
+      padding: 14px 18px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      margin-bottom: 14px;
+      text-align: left;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .resume-card:hover {
+      transform: translateY(-1px);
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--accent);
+    }
+
+    .resume-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #dbeafe;
+      margin-bottom: 3px;
+    }
+
+    .resume-sub {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .resume-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      white-space: nowrap;
+    }
 
     .diff-list {
       display: flex;
@@ -228,6 +283,7 @@
       border-color: var(--accent);
       color: #fff;
     }
+
     .btn-primary:hover:not(:disabled) {
       background: var(--accent-hover);
       border-color: var(--accent-hover);
@@ -241,8 +297,16 @@
       border: 1px solid var(--gold-border);
       color: #fde68a;
     }
+
     .btn-hint:hover:not(:disabled) {
       background: rgba(234, 179, 8, 0.22);
+    }
+
+    .btn-hint.active {
+      background: rgba(234, 179, 8, 0.32);
+      border-color: var(--gold-text);
+      color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.35);
     }
 
     .rules-box {
@@ -255,10 +319,12 @@
       color: #cbd5e1;
       margin-bottom: 14px;
     }
+
     .rules-box ol {
       margin: 4px 0 8px 0;
       padding-left: 18px;
     }
+
     .rules-box .goal-line {
       margin: 0;
       padding-top: 8px;
@@ -295,16 +361,19 @@
       border: 1px solid var(--border);
       color: var(--text);
     }
+
     .badge.match {
       background: var(--green-bg);
       border-color: var(--green-border);
       color: #6ee7b7;
     }
+
     .badge.mismatch {
       background: rgba(239, 68, 68, 0.14);
       border-color: rgba(239, 68, 68, 0.45);
       color: #fca5a5;
     }
+
     .badge.unique {
       background: rgba(139, 92, 246, 0.16);
       border-color: rgba(139, 92, 246, 0.45);
@@ -316,8 +385,11 @@
       grid-template-columns: 1fr 1fr;
       gap: 16px;
     }
+
     @media (max-width: 640px) {
-      .boards-wrap { grid-template-columns: 1fr; }
+      .boards-wrap {
+        grid-template-columns: 1fr;
+      }
     }
 
     .panel {
@@ -354,28 +426,49 @@
       font-size: 1.55rem;
       user-select: none;
       position: relative;
-      transition: transform 0.08s ease, border-color 0.15s ease;
+      transition: transform 0.08s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
+
     .grid.size-4 .cell {
       font-size: 1.3rem;
       border-radius: 10px;
     }
-    .cell.editable { cursor: pointer; }
+
+    .cell.editable {
+      cursor: pointer;
+    }
+
     .cell.editable:hover {
       transform: scale(1.03);
       border-color: var(--accent);
     }
+
+    /* 선택형 힌트 모드일 때 열린 칸 강조 */
+    .grid.hint-mode .cell.editable {
+      border-style: dashed;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.25) inset;
+    }
+
+    .grid.hint-mode .cell.editable:hover {
+      background: rgba(234, 179, 8, 0.16);
+      border-color: var(--gold-text);
+      transform: scale(1.04);
+    }
+
     .cell.locked {
       background: #111827;
       border-style: dashed;
       border-color: #475569;
       cursor: not-allowed;
     }
+
     .cell.hinted {
       background: rgba(234, 179, 8, 0.1);
       border-style: dashed;
       border-color: var(--gold);
     }
+
     .cell .lock-icon {
       position: absolute;
       top: 3px;
@@ -383,16 +476,19 @@
       font-size: 0.58rem;
       opacity: 0.85;
     }
+
     .cell .num-label {
       font-size: 0.64rem;
       color: var(--text-dim);
       font-weight: 700;
       margin-top: 1px;
     }
+
     .cell.ok {
       border-color: var(--green);
       background: rgba(16, 185, 129, 0.12);
     }
+
     .cell.diff {
       border-color: var(--danger);
       background: rgba(239, 68, 68, 0.12);
@@ -413,7 +509,10 @@
       font-weight: 600;
       min-height: 22px;
     }
-    .status-msg.info { color: #fde68a; }
+
+    .status-msg.info {
+      color: #fde68a;
+    }
 
     /* ===== 클리어 오버레이 ===== */
     .clear-overlay {
@@ -441,8 +540,15 @@
     }
 
     @keyframes popIn {
-      from { opacity: 0; transform: scale(0.94) translateY(8px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
+      from {
+        opacity: 0;
+        transform: scale(0.94) translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
     }
 
     .clear-icon {
@@ -530,7 +636,10 @@
       cursor: pointer;
       transition: background 0.15s ease;
     }
-    .clear-btn-primary:hover { background: #2563eb; }
+
+    .clear-btn-primary:hover {
+      background: #2563eb;
+    }
 
     .clear-btn-secondary {
       width: 100%;
@@ -544,23 +653,59 @@
       cursor: pointer;
       transition: background 0.15s ease;
     }
-    .clear-btn-secondary:hover { background: #21304d; }
+
+    .clear-btn-secondary:hover {
+      background: #21304d;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .original-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(192, 132, 252, 0.55);
+      color: #e9d5ff;
+    }
   </style>
 </head>
+
 <body>
 
   <!-- 1. 인트로 화면 (입문 3×3 / 보통 4×4 / 도전 4×4) -->
   <div id="introScreen" class="card">
     <div class="intro-top">
-      <span class="eyebrow">BRAIN ARGOS · DEDUCTION</span>
+      <div class="brand-row">
+        <span class="eyebrow">BRAIN ARGOS · DEDUCTION</span>
+        <span class="original-badge">ORIGINAL</span>
+      </div>
       <span class="token-pill"><span class="diamond">◈</span> <span class="token-value">0</span></span>
     </div>
 
     <h1 class="intro-title">후숙의 정원</h1>
     <p class="intro-desc">
-      에틸렌 가속 규칙을 추리해 <strong>0일차 과일 배치</strong>를 찾아내세요.<br />
+      에틸렌 전염 규칙을 추리해 <strong>0일차 과일 배치</strong>를 찾아내세요.<br />
       힌트 1회 사용 시 <strong>아르고스 토큰 1개</strong>가 차감됩니다. (매일 출석 시 +1개)
     </p>
+
+    <button id="resumeBtn" class="resume-card hidden">
+      <div>
+        <div id="resumeTitle" class="resume-title">이어하기</div>
+        <div id="resumeSub" class="resume-sub">진행 중인 판이 있습니다.</div>
+      </div>
+      <span class="resume-badge">계속 →</span>
+    </button>
 
     <div class="diff-list">
       <button class="diff-card" data-diff="easy">
@@ -574,7 +719,7 @@
       <button class="diff-card" data-diff="normal">
         <div>
           <div class="diff-card-title">4×4 보통</div>
-          <div class="diff-card-sub">2일 전 과일 배치 찾기</div>
+          <div class="diff-card-sub">2일 전 · 고정 힌트 3~4칸</div>
         </div>
         <span class="diff-badge normal">보통</span>
       </button>
@@ -606,8 +751,9 @@
     <div class="rules-box">
       <strong>게임의 규칙:</strong>
       <ol>
-        <li>하루가 지날 때마다 모든 과일은 기본적으로 <b>+1단계</b> 익습니다. (🟢0 → 🟡1 → 🔴2 → ⚫3)</li>
-        <li>단, 상·하·좌·우에 <b>🔴(2)</b>가 <b>2개 이상</b> 인접해 있으면 <b>에틸렌 가속(+2단계)</b>이 발생합니다.</li>
+        <li><b>🟢(0) · 🟡(1)</b>은 상·하·좌·우에 <b>🔴(2)</b>가 없으면 <b>그대로 유지</b>, <b>1개면 +1단계</b>, <b>2개 이상이면 +2단계(에틸렌 가속)</b>
+          익습니다.</li>
+        <li><b>🔴(2)</b>는 주변과 관계없이 하루가 지나면 <b>스스로 ⚫(3)</b>으로 변합니다.</li>
         <li><b>⚫(3)</b>은 더 이상 변하지 않으며, <b>주변 과일에 아무런 영향을 주지 않습니다.</b></li>
       </ol>
       <p class="goal-line" id="goalText">
@@ -622,7 +768,7 @@
 
     <div class="boards-wrap">
       <div class="panel">
-        <div class="panel-title">0일차 배치 (클릭하여 변경)</div>
+        <div class="panel-title" id="playerTitle">0일차 배치 (클릭하여 변경)</div>
         <div id="playerGrid" class="grid"></div>
       </div>
       <div class="panel">
@@ -675,16 +821,119 @@
       { emoji: "⚫", label: "3" }
     ];
 
+    // 보통과 도전의 고정 힌트 수(minLocked / maxLocked) 및 maxBlack 조건 분리
     const DIFF_CONFIG = {
-      easy:   { label: "입문", size: 3, days: 1, maxLocked: 2, maxBlack: 4, badgeClass: "easy" },
-      normal: { label: "보통", size: 4, days: 2, maxLocked: 4, maxBlack: 7, badgeClass: "normal" },
-      hard:   { label: "도전", size: 4, days: 2, maxLocked: 2, maxBlack: 6, badgeClass: "hard" }
+      easy: { label: "입문", size: 3, days: 1, minLocked: 1, maxLocked: 2, minBlack: 0, maxBlack: 4, minRedBlack: 2, badgeClass: "easy" },
+      normal: { label: "보통", size: 4, days: 2, minLocked: 3, maxLocked: 4, minBlack: 2, maxBlack: 5, minRedBlack: 5, badgeClass: "normal" },
+      hard: { label: "도전", size: 4, days: 2, minLocked: 0, maxLocked: 1, minBlack: 4, maxBlack: 7, minRedBlack: 8, badgeClass: "hard" }
     };
 
     // ====== 공통 토큰 & 보상 관리 ======
     const TOKEN_STORAGE_KEY = 'brain_argos_tokens';
-    const CHECKIN_KEY = 'brain_argos_last_checkin';
     const DAILY_BONUS_KEY = 'brain_argos_ro_challenge_reward_date';
+
+    // ====== 공통 이어하기 저장소 (추후 Supabase 연동 시 이 3개 함수만 수정) ======
+    const SAVE_KEY = 'brain_argos_ro_save';
+
+    function saveGameState(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify({ ...data, updatedAt: Date.now() }));
+      } catch { }
+    }
+
+    function loadGameState(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function clearGameState(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch { }
+    }
+
+    function saveCurrentGame() {
+      if (solvedInRound || !solutionDay0.length) return;
+      saveGameState(SAVE_KEY, {
+        currentDiff,
+        gridSize,
+        targetDays,
+        solutionDay0,
+        targetBoard,
+        playerDay0,
+        lockedCells,
+        hintedCells,
+        targetCounts,
+        lockedCount,
+        hintsUsedCount,
+        elapsedSeconds,
+        undoStack
+      });
+    }
+
+    function updateResumeUI() {
+      const btn = document.getElementById('resumeBtn');
+      const saved = loadGameState(SAVE_KEY);
+      if (!saved || !saved.solutionDay0 || !saved.solutionDay0.length) {
+        btn.classList.add('hidden');
+        return;
+      }
+      const cfg = DIFF_CONFIG[saved.currentDiff] || DIFF_CONFIG.normal;
+      document.getElementById('resumeTitle').textContent = `이어하기 · ${saved.gridSize}×${saved.gridSize} ${cfg.label}`;
+      document.getElementById('resumeSub').textContent =
+        `경과 ${formatTime(saved.elapsedSeconds || 0)} · 힌트 ${saved.hintsUsedCount || 0}회`;
+      btn.classList.remove('hidden');
+    }
+
+    function resumeSavedGame() {
+      const saved = loadGameState(SAVE_KEY);
+      if (!saved || !saved.solutionDay0 || !saved.solutionDay0.length) {
+        updateResumeUI();
+        return;
+      }
+      stopTimer();
+      setHintMode(false);
+      clearOverlay.classList.add("hidden");
+
+      currentDiff = saved.currentDiff;
+      gridSize = saved.gridSize;
+      targetDays = saved.targetDays;
+      solutionDay0 = saved.solutionDay0;
+      targetBoard = saved.targetBoard;
+      playerDay0 = saved.playerDay0;
+      lockedCells = saved.lockedCells;
+      hintedCells = saved.hintedCells;
+      targetCounts = saved.targetCounts;
+      lockedCount = saved.lockedCount;
+      hintsUsedCount = saved.hintsUsedCount || 0;
+      elapsedSeconds = saved.elapsedSeconds || 0;
+      undoStack = saved.undoStack || [];
+      solvedInRound = false;
+      lastCheckDiffs = null;
+
+      const cfg = DIFF_CONFIG[currentDiff] || DIFF_CONFIG.normal;
+      modeBadge.textContent = `${gridSize}×${gridSize} ${cfg.label}`;
+      modeBadge.className = `diff-badge ${cfg.badgeClass}`;
+      targetTitleEl.textContent = `목표: ${targetDays}일차 보드`;
+      goalTextEl.innerHTML = `<strong>목표:</strong> 오른쪽의 <b>${targetDays}일차 목표 보드</b>와 아래의 <b>0일차 개수 조건</b>을 모두 만족하도록 0일차 과일을 배치하세요.`;
+
+      statusMsgEl.textContent = "";
+      statusMsgEl.className = "status-msg";
+
+      introScreen.classList.add("hidden");
+      gameScreen.classList.remove("hidden");
+
+      timerDisplay.textContent = formatTime(elapsedSeconds);
+      timerInterval = setInterval(() => {
+        elapsedSeconds++;
+        timerDisplay.textContent = formatTime(elapsedSeconds);
+      }, 1000);
+      render();
+    }
 
     function getTodayStr() {
       const d = new Date();
@@ -704,7 +953,7 @@
       const safe = Math.max(0, Number(value));
       try {
         localStorage.setItem(TOKEN_STORAGE_KEY, String(safe));
-      } catch {}
+      } catch { }
       return safe;
     }
 
@@ -719,6 +968,7 @@
     let targetDays = 2;
     let hintTokens = loadTokens();
     let hintsUsedCount = 0;
+    let hintMode = false;
     let solvedInRound = false;
     let elapsedSeconds = 0;
     let timerInterval = null;
@@ -755,6 +1005,7 @@
     const clearHintVal = document.getElementById("clearHintVal");
 
     const playerGridEl = document.getElementById("playerGrid");
+    const playerTitleEl = document.getElementById("playerTitle");
     const targetGridEl = document.getElementById("targetGrid");
     const targetTitleEl = document.getElementById("targetTitle");
     const goalTextEl = document.getElementById("goalText");
@@ -779,16 +1030,32 @@
       }
     }
 
+    function setHintMode(active) {
+      hintMode = active;
+      hintBtn.classList.toggle("active", active);
+      hintBtn.innerHTML = active
+        ? `<span class="diamond">◈</span> 힌트 취소`
+        : `<span class="diamond">◈</span> 힌트 (-1)`;
+      playerGridEl.classList.toggle("hint-mode", active);
+      playerTitleEl.textContent = active
+        ? "◈ 힌트를 열 칸을 클릭하세요"
+        : "0일차 배치 (클릭하여 변경)";
+    }
+
     function updateTokenUI() {
       tokenValueEls.forEach(el => { el.textContent = String(hintTokens); });
       const hasOpenCell = lockedCells.some((row, r) =>
         row.some((isLocked, c) => !isLocked && !hintedCells[r][c])
       );
+      if (hintMode && (hintTokens <= 0 || !hasOpenCell || solvedInRound)) {
+        setHintMode(false);
+      }
       hintBtn.disabled = hintTokens <= 0 || !hasOpenCell || solvedInRound;
     }
 
     function cloneGrid(g) { return g.map(row => row.slice()); }
 
+    // 에틸렌 전염 + 🔴 자체 숙성 규칙
     function stepDay(grid) {
       const n = grid.length;
       const next = Array.from({ length: n }, () => Array(n).fill(0));
@@ -797,12 +1064,18 @@
         for (let c = 0; c < n; c++) {
           const val = grid[r][c];
           if (val >= 3) { next[r][c] = 3; continue; }
+          if (val === 2) { next[r][c] = 3; continue; } // 🔴(2)는 스스로 ⚫(3)으로 변화
+
           let redCount = 0;
           for (const [dr, dc] of dirs) {
             const nr = r + dr, nc = c + dc;
             if (nr >= 0 && nr < n && nc >= 0 && nc < n && grid[nr][nc] === 2) redCount++;
           }
-          next[r][c] = Math.min(3, val + (redCount >= 2 ? 2 : 1));
+          if (redCount === 0) {
+            next[r][c] = val; // 인접 🔴 없으면 유지
+          } else {
+            next[r][c] = Math.min(3, val + (redCount >= 2 ? 2 : 1));
+          }
         }
       }
       return next;
@@ -822,16 +1095,14 @@
       return counts;
     }
 
-    // 목표 값 기반 0일차 가능 후보 가지치기
+    // 에틸렌 전염 + 🔴 자체 숙성 규칙에 맞춘 0일차 가능 후보 가지치기
     function getPossibleDay0Values(targetVal, days) {
-      if (days === 1) {
-        if (targetVal === 1) return [0];
-        if (targetVal === 2) return [0, 1];
-        return [1, 2]; // targetVal === 3
-      }
-      // days === 2
-      if (targetVal === 2) return [0];
-      return [0, 1, 2]; // targetVal === 3
+      if (targetVal === 0) return [0];           // 절대 줄어들지 않으므로 0만 가능
+      if (targetVal === 1) return [0, 1];        // 🔴(2)는 최소 3이 되므로 제외
+      if (targetVal === 2) return [0, 1];        // 0일차 🔴(2)는 하루 만에 3이 되므로 제외
+      // targetVal === 3
+      if (days === 1) return [1, 2];             // 1일 만에 3이 되려면 1(+2 가속) 또는 2(+1 자체)
+      return [0, 1, 2];                          // 2일 차에 3은 0, 1, 2 모두 가능
     }
 
     // 단일해 검증 (타임아웃 시 null 반환 -> 해당 보드는 폐기)
@@ -843,7 +1114,6 @@
       const grid = Array.from({ length: size }, () => Array(size).fill(0));
       const remCounts = targetCnt.slice();
 
-      // 각 칸의 후보 목록 미리 계산 (후보가 적은 칸부터 탐색하면 더 빠름)
       const order = [];
       for (let r = 0; r < size; r++) {
         for (let c = 0; c < size; c++) {
@@ -895,22 +1165,26 @@
       return timedOut ? null : count;
     }
 
-    function tryGenerate(size, days, maxLocked, maxBlack, maxAttempts, timeLimitMs) {
+    function tryGenerate(size, days, minLocked, maxLocked, minBlack, maxBlack, minRedBlack, maxAttempts, timeLimitMs) {
       let attempts = 0;
       while (attempts < maxAttempts) {
         attempts++;
         const candSol = Array.from({ length: size }, () =>
           Array.from({ length: size }, () => {
             const r = Math.random();
-            if (r < 0.48) return 0;
-            if (r < 0.82) return 1;
+            if (r < 0.42) return 0;
+            if (r < 0.72) return 1;
             return 2;
           })
         );
 
         const candTarget = simulateDays(candSol, days);
-        const blackCount = candTarget.flat().filter(v => v === 3).length;
-        if (blackCount > maxBlack) continue;
+        const flatTarget = candTarget.flat();
+        const blackCount = flatTarget.filter(v => v === 3).length;
+        const redCount = flatTarget.filter(v => v === 2).length;
+
+        if (blackCount < minBlack || blackCount > maxBlack) continue;
+        if (blackCount + redCount < minRedBlack) continue;
 
         const candCounts = countStates(candSol);
         const coords = [];
@@ -923,7 +1197,13 @@
         const candLocked = Array.from({ length: size }, () => Array(size).fill(false));
         let candLockCnt = 0;
 
-        for (let i = 0; i <= maxLocked; i++) {
+        for (let i = 0; i < minLocked; i++) {
+          const [r, c] = coords[i];
+          candLocked[r][c] = true;
+          candLockCnt++;
+        }
+
+        for (let i = minLocked; i <= maxLocked; i++) {
           const solCount = findSolutionsCount(size, candTarget, candCounts, candLocked, candSol, days, 2, timeLimitMs);
           if (solCount === 1) {
             return {
@@ -934,7 +1214,7 @@
               lockedCount: candLockCnt
             };
           }
-          if (solCount === null) break; // 타임아웃 난 보드는 버리고 다음 후보로
+          if (solCount === null) break;
           if (i < maxLocked) {
             const [r, c] = coords[i];
             candLocked[r][c] = true;
@@ -947,6 +1227,7 @@
 
     function generatePuzzle() {
       clearOverlay.classList.add("hidden");
+      setHintMode(false);
       const cfg = DIFF_CONFIG[currentDiff];
       gridSize = cfg.size;
       targetDays = cfg.days;
@@ -956,15 +1237,12 @@
       targetTitleEl.textContent = `목표: ${targetDays}일차 보드`;
       goalTextEl.innerHTML = `<strong>목표:</strong> 오른쪽의 <b>${targetDays}일차 목표 보드</b>와 아래의 <b>0일차 개수 조건</b>을 모두 만족하도록 0일차 과일을 배치하세요.`;
 
-      // 안전장치 1: 지정된 고정 힌트 수로 탐색 (타임아웃 난 보드는 폐기)
-      let result = tryGenerate(gridSize, targetDays, cfg.maxLocked, cfg.maxBlack, 250, 150);
-      // 안전장치 2(폴백): 못 찾았을 경우 고정 힌트 +1칸 허용하여 단일해 보장
+      let result = tryGenerate(gridSize, targetDays, cfg.minLocked, cfg.maxLocked, cfg.minBlack, cfg.maxBlack, cfg.minRedBlack, 300, 150);
       if (!result) {
-        result = tryGenerate(gridSize, targetDays, cfg.maxLocked + 1, cfg.maxBlack + 1, 250, 200);
+        result = tryGenerate(gridSize, targetDays, cfg.minLocked, cfg.maxLocked + 1, Math.max(0, cfg.minBlack - 1), cfg.maxBlack + 1, Math.max(0, cfg.minRedBlack - 1), 250, 200);
       }
-      // 안전장치 3(최후 폴백): +2칸 허용
       if (!result) {
-        result = tryGenerate(gridSize, targetDays, cfg.maxLocked + 2, cfg.maxBlack + 2, 250, 250);
+        result = tryGenerate(gridSize, targetDays, cfg.minLocked, cfg.maxLocked + 2, 0, cfg.maxBlack + 2, 0, 250, 250);
       }
 
       if (result) {
@@ -983,6 +1261,7 @@
       statusMsgEl.textContent = "";
       statusMsgEl.className = "status-msg";
       startTimer();
+      saveCurrentGame();
     }
 
     function resetPlayerBoard() {
@@ -1016,6 +1295,22 @@
       metaBadgesEl.append(lBadge, uBadge);
     }
 
+    function revealHintAt(r, c) {
+      if (hintTokens <= 0 || solvedInRound) return;
+      if (lockedCells[r][c] || hintedCells[r][c]) return;
+
+      hintTokens = saveTokens(hintTokens - 1);
+      hintsUsedCount++;
+      hintedCells[r][c] = true;
+      playerDay0[r][c] = solutionDay0[r][c];
+      lastCheckDiffs = null;
+      setHintMode(false);
+      statusMsgEl.textContent = `◈ (${r + 1}행, ${c + 1}열)의 정답 과일을 공개했습니다.`;
+      statusMsgEl.className = "status-msg info";
+      saveCurrentGame();
+      render();
+    }
+
     function renderGrid(el, grid, options = {}) {
       const { editable = false, diffMask = null } = options;
       el.classList.toggle("size-4", gridSize === 4);
@@ -1039,10 +1334,15 @@
               cell.classList.add("editable");
               cell.addEventListener("click", () => {
                 if (solvedInRound) return;
+                if (hintMode) {
+                  revealHintAt(r, c);
+                  return;
+                }
                 undoStack.push({ r, c, prevVal: playerDay0[r][c] });
                 playerDay0[r][c] = (playerDay0[r][c] + 1) % 3;
                 lastCheckDiffs = null;
                 statusMsgEl.textContent = "";
+                saveCurrentGame();
                 render();
               });
             }
@@ -1062,24 +1362,14 @@
       renderGrid(targetGridEl, targetBoard, { diffMask: lastCheckDiffs });
     }
 
-    function useHint() {
+    function toggleHintMode() {
       if (hintTokens <= 0 || solvedInRound) return;
-      const cands = [];
-      for (let r = 0; r < gridSize; r++) {
-        for (let c = 0; c < gridSize; c++) {
-          if (!lockedCells[r][c] && !hintedCells[r][c]) cands.push([r, c]);
-        }
-      }
-      if (!cands.length) return;
-      const [r, c] = cands[Math.floor(Math.random() * cands.length)];
-      hintTokens = saveTokens(hintTokens - 1);
-      hintsUsedCount++;
-      hintedCells[r][c] = true;
-      playerDay0[r][c] = solutionDay0[r][c];
-      lastCheckDiffs = null;
-      statusMsgEl.textContent = `◈ (${r + 1}행, ${c + 1}열)의 정답 과일을 공개했습니다.`;
-      statusMsgEl.className = "status-msg info";
-      render();
+      const next = !hintMode;
+      setHintMode(next);
+      statusMsgEl.textContent = next
+        ? "◈ 힌트 모드: 0일차 보드에서 정답을 확인할 칸을 클릭하세요. (다시 누르면 취소)"
+        : "";
+      statusMsgEl.className = next ? "status-msg info" : "status-msg";
     }
 
     function showClearModal(gotBonus) {
@@ -1092,6 +1382,7 @@
     }
 
     function checkAnswer() {
+      setHintMode(false);
       const sim = simulateDays(playerDay0, targetDays);
       const cur = countStates(playerDay0);
       const diffMask = sim.map((row, r) => row.map((v, c) => v === targetBoard[r][c]));
@@ -1101,6 +1392,8 @@
 
       if (boardMatch && countMatch) {
         solvedInRound = true;
+        clearGameState(SAVE_KEY);
+        updateResumeUI();
         stopTimer();
         let gotBonus = false;
         if (currentDiff === "hard" && hintsUsedCount === 0) {
@@ -1111,7 +1404,7 @@
               hintTokens = saveTokens(hintTokens + 1);
               gotBonus = true;
             }
-          } catch {}
+          } catch { }
         }
         statusMsgEl.textContent = "";
         render();
@@ -1138,10 +1431,15 @@
 
     function goToMenu() {
       stopTimer();
+      setHintMode(false);
       clearOverlay.classList.add("hidden");
+      if (!solvedInRound && solutionDay0.length && !gameScreen.classList.contains("hidden")) {
+        saveCurrentGame();
+      }
       gameScreen.classList.add("hidden");
       introScreen.classList.remove("hidden");
       updateTokenUI();
+      updateResumeUI();
     }
 
     backBtn.addEventListener("click", goToMenu);
@@ -1151,21 +1449,30 @@
 
     undoBtn.addEventListener("click", () => {
       if (!undoStack.length || solvedInRound) return;
+      setHintMode(false);
       const last = undoStack.pop();
       if (!lockedCells[last.r][last.c] && !hintedCells[last.r][last.c]) {
         playerDay0[last.r][last.c] = last.prevVal;
       }
       lastCheckDiffs = null;
       statusMsgEl.textContent = "";
+      saveCurrentGame();
       render();
     });
-    hintBtn.addEventListener("click", useHint);
+    hintBtn.addEventListener("click", toggleHintMode);
     resetBtn.addEventListener("click", () => {
       if (solvedInRound) return;
+      setHintMode(false);
       resetPlayerBoard();
+      saveCurrentGame();
       statusMsgEl.textContent = "";
     });
     checkBtn.addEventListener("click", checkAnswer);
+
+    document.getElementById('resumeBtn').addEventListener('click', resumeSavedGame);
+    window.addEventListener('beforeunload', () => {
+      if (!solvedInRound && !gameScreen.classList.contains("hidden")) saveCurrentGame();
+    });
 
     window.addEventListener("storage", (e) => {
       if (e.key === TOKEN_STORAGE_KEY) {
@@ -1175,6 +1482,8 @@
     });
 
     updateTokenUI();
+    updateResumeUI();
   </script>
 </body>
+
 </html>

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -22,7 +23,11 @@
       --gold-bg: rgba(245, 158, 11, 0.14);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     body {
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -37,10 +42,12 @@
 
     .app {
       width: 100%;
-      max-width: 560px;
+      max-width: 580px;
     }
 
-    .hidden { display: none !important; }
+    .hidden {
+      display: none !important;
+    }
 
     /* 공통 카드 */
     .panel {
@@ -88,19 +95,43 @@
       z-index: 100;
       white-space: nowrap;
     }
+
     .toast.show {
       opacity: 1;
       transform: translate(-50%, 0);
     }
 
     /* 인트로(난이도 선택) 화면 */
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .original-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(192, 132, 252, 0.55);
+      color: #e9d5ff;
+    }
+
     .intro-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      min-height: 36px;
+      margin-bottom: 12px;
       gap: 10px;
     }
+
     .brand {
       font-size: 12px;
       letter-spacing: 0.16em;
@@ -108,17 +139,21 @@
       font-weight: 700;
       text-transform: uppercase;
     }
+
     .title {
       font-size: 30px;
       font-weight: 800;
+      line-height: 1.25;
       letter-spacing: -0.02em;
       margin-bottom: 10px;
     }
+
     .desc {
       color: var(--muted);
       font-size: 14px;
       line-height: 1.6;
-      margin-bottom: 24px;
+      min-height: 44px;
+      margin-bottom: 22px;
     }
 
     .diff-list {
@@ -126,12 +161,14 @@
       flex-direction: column;
       gap: 12px;
     }
+
     .diff-card {
       width: 100%;
+      min-height: 76px;
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px 18px;
+      padding: 18px 20px;
       color: var(--text);
       display: flex;
       align-items: center;
@@ -140,20 +177,24 @@
       transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
       text-align: left;
     }
+
     .diff-card:hover {
       transform: translateY(-2px);
       border-color: var(--accent);
       background: #1f2b44;
     }
+
     .diff-name {
       font-size: 17px;
       font-weight: 700;
       margin-bottom: 4px;
     }
+
     .diff-sub {
       font-size: 13px;
       color: var(--muted);
     }
+
     .diff-badge {
       font-size: 12px;
       font-weight: 700;
@@ -163,11 +204,13 @@
       color: #93c5fd;
       border: 1px solid rgba(59, 130, 246, 0.35);
     }
+
     .diff-card.normal .diff-badge {
       background: rgba(34, 197, 94, 0.14);
       color: #86efac;
       border-color: rgba(34, 197, 94, 0.35);
     }
+
     .diff-card.hard .diff-badge {
       background: var(--gold-bg);
       color: #fcd34d;
@@ -183,16 +226,19 @@
       gap: 10px;
       flex-wrap: wrap;
     }
+
     .header-left {
       display: flex;
       align-items: center;
       gap: 10px;
     }
+
     .header-right {
       display: flex;
       align-items: center;
       gap: 8px;
     }
+
     .back-btn {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -203,7 +249,12 @@
       cursor: pointer;
       transition: all 0.15s ease;
     }
-    .back-btn:hover { color: var(--text); border-color: var(--accent); }
+
+    .back-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
     .mode-pill {
       font-size: 13px;
       font-weight: 700;
@@ -237,9 +288,19 @@
       font-size: 13px;
       color: var(--muted);
     }
-    .stats strong { color: var(--text); font-variant-numeric: tabular-nums; }
-    .stats strong.match { color: var(--ok); }
-    .stats strong.over { color: var(--pos); }
+
+    .stats strong {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stats strong.match {
+      color: var(--ok);
+    }
+
+    .stats strong.over {
+      color: var(--pos);
+    }
 
     /* 보드 */
     .grid {
@@ -247,7 +308,10 @@
       gap: 8px;
       margin-bottom: 18px;
     }
-    .cell, .sum-cell, .corner-cell {
+
+    .cell,
+    .sum-cell,
+    .corner-cell {
       aspect-ratio: 1.25 / 1;
       border-radius: 12px;
       display: flex;
@@ -256,6 +320,7 @@
       font-weight: 700;
       user-select: none;
     }
+
     .cell {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -263,9 +328,20 @@
       cursor: pointer;
       transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    .cell:hover { border-color: #4b638f; transform: translateY(-1px); }
-    .cell.pos { color: var(--pos); }
-    .cell.neg { color: var(--neg); }
+
+    .cell:hover {
+      border-color: #4b638f;
+      transform: translateY(-1px);
+    }
+
+    .cell.pos {
+      color: var(--pos);
+    }
+
+    .cell.neg {
+      color: var(--neg);
+    }
+
     .cell.removed {
       opacity: 0.25;
       background: #0d1320;
@@ -273,12 +349,19 @@
       border-style: dashed;
       transform: none;
     }
+
     .cell.hinted {
       animation: pulseHint 0.8s ease;
     }
+
     @keyframes pulseHint {
-      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
-      100% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+      0% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+      }
+
+      100% {
+        box-shadow: 0 0 0 12px rgba(245, 158, 11, 0);
+      }
     }
 
     .sum-cell {
@@ -289,11 +372,13 @@
       font-variant-numeric: tabular-nums;
       transition: all 0.2s ease;
     }
+
     .sum-cell.ok {
       background: var(--ok-bg);
       border-color: var(--ok);
       color: var(--ok);
     }
+
     .corner-cell {
       font-size: 11px;
       color: #556685;
@@ -306,6 +391,7 @@
       justify-content: flex-end;
       gap: 8px;
     }
+
     .btn {
       background: var(--surface-2);
       color: var(--text);
@@ -317,23 +403,37 @@
       cursor: pointer;
       transition: all 0.15s ease;
     }
-    .btn:hover:not(:disabled) { border-color: var(--accent); background: #202d47; }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #202d47;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
     .btn.hint-btn {
       color: #fde68a;
       border-color: rgba(245, 158, 11, 0.35);
       background: rgba(245, 158, 11, 0.08);
     }
+
     .btn.hint-btn:hover:not(:disabled) {
       border-color: var(--gold);
       background: rgba(245, 158, 11, 0.16);
     }
+
     .btn.primary {
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
     }
-    .btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
 
     /* 중앙 클리어 모달 */
     .modal-overlay {
@@ -350,10 +450,12 @@
       pointer-events: none;
       transition: opacity 0.25s ease;
     }
+
     .modal-overlay.show {
       opacity: 1;
       pointer-events: auto;
     }
+
     .modal-card {
       width: 100%;
       max-width: 380px;
@@ -366,7 +468,10 @@
       transform: scale(0.92);
       transition: transform 0.25s ease;
     }
-    .modal-overlay.show .modal-card { transform: scale(1); }
+
+    .modal-overlay.show .modal-card {
+      transform: scale(1);
+    }
 
     .modal-icon {
       width: 56px;
@@ -382,39 +487,46 @@
       font-size: 26px;
       font-weight: 800;
     }
+
     .modal-title {
       font-size: 24px;
       font-weight: 800;
       margin-bottom: 6px;
     }
+
     .modal-sub {
       font-size: 13px;
       color: var(--muted);
       margin-bottom: 20px;
     }
+
     .modal-stats {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
       margin-bottom: 22px;
     }
+
     .stat-box {
       background: rgba(11, 15, 23, 0.7);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px 10px;
     }
+
     .stat-label {
       font-size: 11px;
       color: var(--muted);
       margin-bottom: 4px;
     }
+
     .stat-value {
       font-size: 16px;
       font-weight: 800;
       color: var(--text);
       font-variant-numeric: tabular-nums;
     }
+
     .perfect-tag {
       display: inline-block;
       font-size: 12px;
@@ -426,14 +538,87 @@
       border-radius: 999px;
       margin-bottom: 16px;
     }
+
     .modal-actions {
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
-    .modal-actions .btn { width: 100%; padding: 12px; font-size: 14px; }
+
+    .modal-actions .btn {
+      width: 100%;
+      padding: 12px;
+      font-size: 14px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .original-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(192, 132, 252, 0.55);
+      color: #e9d5ff;
+    }
+
+    /* 이어하기 배너 */
+    .resume-card {
+      width: 100%;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      border-radius: 14px;
+      padding: 14px 18px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      margin-bottom: 14px;
+      text-align: left;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .resume-card:hover {
+      transform: translateY(-1px);
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--accent);
+    }
+
+    .resume-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #dbeafe;
+      margin-bottom: 3px;
+    }
+
+    .resume-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .resume-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      white-space: nowrap;
+    }
   </style>
 </head>
+
 <body>
   <div id="toast" class="toast"></div>
 
@@ -441,7 +626,10 @@
     <!-- 1. 난이도 선택 화면 -->
     <section id="introView" class="panel">
       <div class="intro-top">
-        <div class="brand">Brain Argos · Deduction</div>
+        <div class="brand-row">
+          <div class="brand">Brain Argos · Deduction</div>
+          <span class="original-badge">ORIGINAL</span>
+        </div>
         <div class="token-pill">◈ <span class="token-value">0</span></div>
       </div>
       <h1 class="title">제로 섬 (Zero Sum)</h1>
@@ -449,6 +637,13 @@
         정해진 개수의 칸만 지워서 남아 있는 숫자들의 <strong>모든 가로·세로 합을 0</strong>으로 맞추세요.<br />
         힌트 1회 사용 시 <strong>아르고스 토큰 1개</strong>가 차감됩니다. (매일 출석 시 +1개)
       </p>
+      <button id="resumeBtn" class="resume-card hidden">
+        <div>
+          <div id="resumeTitle" class="resume-title">이어하기</div>
+          <div id="resumeSub" class="resume-sub">진행 중인 판이 있습니다.</div>
+        </div>
+        <span class="resume-badge">계속 →</span>
+      </button>
       <div class="diff-list">
         <button class="diff-card easy" data-size="4" data-label="4×4 입문" data-remove="4">
           <div>
@@ -530,8 +725,89 @@
     // ====== 공통 토큰 & 출석 관리 (추후 assets/tokens.js 분리 가능) ======
     const TOKEN_KEY = 'brain_argos_tokens';
     const CHECKIN_KEY = 'brain_argos_last_checkin';
-    const DAILY_CHALLENGE_KEY = 'brain_argos_zs_6x6_reward_date'; 
+    const DAILY_CHALLENGE_KEY = 'brain_argos_zs_6x6_reward_date';
+    // ====== 공통 이어하기 저장소 (추후 Supabase 연동 시 이 3개 함수만 수정) ======
+    const SAVE_KEY = 'brain_argos_zs_save';
 
+    function saveGameState(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify({ ...data, updatedAt: Date.now() }));
+      } catch { }
+    }
+
+    function loadGameState(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function clearGameState(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch { }
+    }
+
+    function saveCurrentGame() {
+      if (cleared || !board.length) return;
+      saveGameState(SAVE_KEY, {
+        size,
+        modeLabel,
+        targetRemoveCount,
+        hintsUsed,
+        board,
+        removed,
+        solutionRemove,
+        elapsedMs: Math.max(0, performance.now() - startTime)
+      });
+    }
+
+    function updateResumeUI() {
+      const btn = document.getElementById('resumeBtn');
+      const saved = loadGameState(SAVE_KEY);
+      if (!saved || !saved.board || !saved.board.length) {
+        btn.classList.add('hidden');
+        return;
+      }
+      document.getElementById('resumeTitle').textContent = `이어하기 · ${saved.modeLabel}`;
+      document.getElementById('resumeSub').textContent =
+        `경과 ${formatTime(saved.elapsedMs || 0)} · 힌트 ${saved.hintsUsed || 0}회`;
+      btn.classList.remove('hidden');
+    }
+
+    function resumeSavedGame() {
+      const saved = loadGameState(SAVE_KEY);
+      if (!saved || !saved.board || !saved.board.length) {
+        updateResumeUI();
+        return;
+      }
+      clearInterval(timerInterval);
+      cleared = false;
+      lastHintCell = null;
+      clearModal.classList.remove('show');
+
+      size = saved.size;
+      modeLabel = saved.modeLabel;
+      targetRemoveCount = saved.targetRemoveCount;
+      hintsUsed = saved.hintsUsed || 0;
+      board = saved.board;
+      removed = saved.removed;
+      solutionRemove = saved.solutionRemove;
+
+      modePill.textContent = modeLabel;
+      targetRemoveEl.textContent = targetRemoveCount;
+      totalLinesEl.textContent = size * 2;
+      introView.classList.add('hidden');
+      gameView.classList.remove('hidden');
+      updateTokenUI();
+
+      startTime = performance.now() - (saved.elapsedMs || 0);
+      timerEl.textContent = formatTime(saved.elapsedMs || 0);
+      timerInterval = setInterval(updateTimer, 250);
+      render();
+    }
     function getTodayStr() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -640,9 +916,13 @@
     function showIntro() {
       clearInterval(timerInterval);
       clearModal.classList.remove('show');
+      if (!cleared && board.length && !gameView.classList.contains('hidden')) {
+        saveCurrentGame();
+      }
       gameView.classList.add('hidden');
       introView.classList.remove('hidden');
       updateTokenUI();
+      updateResumeUI();
     }
 
     function selectDifficulty(card) {
@@ -756,6 +1036,7 @@
       startTime = performance.now();
       timerInterval = setInterval(updateTimer, 250);
       render();
+      saveCurrentGame();
     }
 
     function render() {
@@ -787,6 +1068,7 @@
             if (cleared) return;
             lastHintCell = null;
             removed[r][c] = !removed[r][c];
+            saveCurrentGame();
             render();
           });
           gridEl.appendChild(cell);
@@ -823,6 +1105,8 @@
         !cleared
       ) {
         cleared = true;
+        clearGameState(SAVE_KEY); // 저장된 판 삭제
+        updateResumeUI();         // 버튼 상태 즉시 숨김 처리
         clearInterval(timerInterval);
         const elapsed = formatTime(performance.now() - startTime);
         timerEl.textContent = elapsed;
@@ -859,6 +1143,7 @@
       if (cleared) return;
       lastHintCell = null;
       removed = Array.from({ length: size }, () => Array(size).fill(false));
+      saveCurrentGame();
       render();
     });
 
@@ -886,6 +1171,12 @@
 
     // 페이지 진입 시 출석 체크 및 토큰 UI 초기화
     checkDailyToken();
+    document.getElementById('resumeBtn').addEventListener('click', resumeSavedGame);
+    window.addEventListener('beforeunload', () => {
+      if (!cleared && !gameView.classList.contains('hidden')) saveCurrentGame();
+    });
+    updateResumeUI();
   </script>
 </body>
+
 </html>
