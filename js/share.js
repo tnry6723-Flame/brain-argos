@@ -72,22 +72,37 @@
       `도전하기 → ${shareUrl}`
     ].join('\n');
 
-    // 모바일 등 Web Share API 지원 시 앱 공유 창 띄우기
-    if (navigator.share) {
+    // 모바일 환경 여부 확인 (PC Windows 공유창 무한 로딩 방지)
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    if (isMobile && navigator.share) {
       try {
         await navigator.share({ title, text: fullText, url: shareUrl });
         return;
       } catch (err) {
-        if (err.name === 'AbortError') return; // 사용자가 취소한 경우 무시
+        if (err.name === 'AbortError') return;
       }
     }
 
-    // PC 등 미지원 시 클립보드 복사
+    // PC 환경 또는 공유 미지원 시 즉시 클립보드 복사
     try {
       await navigator.clipboard.writeText(fullText);
       showShareToast('기록과 링크가 클립보드에 복사되었습니다!');
     } catch {
-      showShareToast('복사에 실패했습니다. 다시 시도해 주세요.');
+      // 구형 브라우저/권한 fallback
+      const ta = document.createElement('textarea');
+      ta.value = fullText;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showShareToast('기록과 링크가 클립보드에 복사되었습니다!');
+      } catch {
+        showShareToast('복사에 실패했습니다. 다시 시도해 주세요.');
+      }
+      document.body.removeChild(ta);
     }
   };
 })();
