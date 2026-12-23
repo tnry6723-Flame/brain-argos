@@ -927,12 +927,23 @@
                 </div>
             </div>
             <div class="modal-actions">
+                <button id="shareResultBtn" class="ba-share-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg>
+                    기록 공유하기
+                </button>
                 <button id="nextBtn" class="btn primary">다음 새 퍼즐 도전</button>
                 <button id="modalBackBtn" class="btn">난이도 선택으로</button>
             </div>
         </div>
     </div>
-
+    <script src="../../js/share.js?v=2"></script>
     <script>
         // ====== 얇은 얼음(1) 균열 SVG 패턴 ======
         const SVG_CRACK = `
@@ -1917,6 +1928,12 @@
             render();
         });
         hintBtn.addEventListener('click', useVisualHint);
+        document.getElementById('shareResultBtn').addEventListener('click', () => {
+            baShare({
+                title: '최후의 빙하 클리어!',
+                text: `난이도: ${DIFF_CONFIG[currentDiff]?.label || currentDiff} · 기록: ${document.getElementById('modalTime').textContent} · 이동: ${moves}회 · 힌트: ${hintsUsed}회`
+            });
+        });
         selectABtn.addEventListener('click', () => switchActor('A'));
         selectBBtn.addEventListener('click', () => switchActor('B'));
 
