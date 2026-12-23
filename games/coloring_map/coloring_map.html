@@ -801,6 +801,16 @@
             <p>모든 구역을 규칙에 맞게 컬러링했습니다.</p>
             <div class="reward-note" id="rewardNote">❖ 도전 무힌트 클리어 보상! 토큰 +1</div>
             <div class="stat-box" id="clearTimeText">0초</div>
+            <button id="shareResultBtn" class="ba-share-btn" style="width: 100%; margin-bottom: 10px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="18" cy="5" r="3"></circle>
+                    <circle cx="6" cy="12" r="3"></circle>
+                    <circle cx="18" cy="19" r="3"></circle>
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
+                기록 공유하기
+            </button>
             <div class="modal-actions">
                 <button class="secondary-btn" id="modalDiffBtn">난이도 선택</button>
                 <button class="primary-btn" id="nextPuzzleBtn">다음 문제</button>
@@ -808,6 +818,7 @@
         </div>
     </div>
 
+    <script src="../../js/share.js?v=2"></script>
     <script>
         // ===== 브레인 아르고스 토큰 & 일일 도전 보상 연동 =====
         const TOKEN_KEY = 'brain_argos_tokens';
@@ -1505,6 +1516,13 @@
         document.getElementById('hintBtn').addEventListener('click', toggleHintMode);
         document.getElementById('newBtn').addEventListener('click', newPuzzle);
         document.getElementById('nextPuzzleBtn').addEventListener('click', newPuzzle);
+        document.getElementById('shareResultBtn').addEventListener('click', () => {
+            const cfg = DIFF_CONFIG[currentDiff] || DIFF_CONFIG.easy;
+            baShare({
+                title: '컬러링맵 클리어!',
+                text: `난이도: ${cfg.label} · 기록: ${document.getElementById('clearTimeText').textContent} · 힌트: ${hintUsedCount}회`
+            });
+        });
 
         window.addEventListener('beforeunload', () => {
             if (!isCleared && document.getElementById('gameScreen').classList.contains('active')) {

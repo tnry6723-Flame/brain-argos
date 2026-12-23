@@ -49,12 +49,23 @@
       <div class="status" id="status">시작하기를 눌러 패턴을 기억하세요.</div>
       <div class="grid" id="grid"></div>
       <button class="btn" id="startBtn">시작하기</button>
+      <button id="shareResultBtn" class="ba-share-btn" style="display: none; max-width: 240px; margin: 12px auto 0;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"></circle>
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="19" r="3"></circle>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+        </svg>
+        기록 공유하기
+      </button>
     </div>
     <section class="info">
       <h2>게임 방법 및 팁</h2>
       <p>차례대로 깜빡이는 타일의 순서와 <strong>멜로디</strong>를 기억한 뒤 똑같이 눌러보세요. 단계가 올라갈수록 기억해야 할 잔상이 1개씩 늘어납니다. 소리와 함께 외우면 훨씬 오래 기억됩니다.</p>
     </section>
   </main>
+  <script src="../../js/share.js?v=2"></script>
   <script>
     const grid = document.getElementById('grid');
     const levelEl = document.getElementById('level');
@@ -62,6 +73,8 @@
     const statusEl = document.getElementById('status');
     const startBtn = document.getElementById('startBtn');
     const soundToggle = document.getElementById('soundToggle');
+    const shareResultBtn = document.getElementById('shareResultBtn');
+    let lastShareText = '';
     const BEST_KEY = 'ba_afterimage_best';
 
     // 9개 칸별 펜타토닉 음계 (듣기 편하고 조화로운 톤)
@@ -159,7 +172,10 @@
         playFail();
         cells[idx].classList.add('wrong');
         setTimeout(() => cells[idx].classList.remove('wrong'), 400);
-        statusEl.textContent = `틀렸습니다! (${sequence.length - 1}단계 성공)`;
+        const clearedLevel = sequence.length - 1;
+        statusEl.textContent = `틀렸습니다! (${clearedLevel}단계 성공)`;
+        lastShareText = `도달 기록: ${clearedLevel}단계 성공 (최고 ${bestEl.textContent}단계)`;
+        shareResultBtn.style.display = 'inline-flex';
         startBtn.style.display = 'inline-block';
         startBtn.textContent = '다시 도전하기';
       }
@@ -173,8 +189,16 @@
     startBtn.addEventListener('click', () => {
       getAudioCtx();
       sequence = [];
+      shareResultBtn.style.display = 'none';
       startBtn.style.display = 'none';
       nextRound();
+    });
+
+    shareResultBtn.addEventListener('click', () => {
+      baShare({
+        title: '잔상의 기억 도전 기록!',
+        text: lastShareText
+      });
     });
 
     loadBest();

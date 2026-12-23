@@ -146,6 +146,16 @@
       <div class="status" id="statusEl">시작하기를 눌러 도전하세요!</div>
       <div class="sub-status" id="subStatusEl"></div>
       <button class="btn" id="startBtn">시작하기</button>
+      <button id="shareResultBtn" class="ba-share-btn" style="display: none; max-width: 240px; margin: 12px auto 0;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"></circle>
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="19" r="3"></circle>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+        </svg>
+        기록 공유하기
+      </button>
     </div>
 
     <section class="info">
@@ -157,6 +167,7 @@
     </section>
   </main>
 
+  <script src="../../js/share.js?v=2"></script>
   <script>
     const grid = document.getElementById('grid');
     const remainEl = document.getElementById('remainEl');
@@ -166,6 +177,8 @@
     const subStatusEl = document.getElementById('subStatusEl');
     const startBtn = document.getElementById('startBtn');
     const soundToggle = document.getElementById('soundToggle');
+    const shareResultBtn = document.getElementById('shareResultBtn');
+    let lastShareText = '';
 
     const BEST_KEY = 'ba_gold_flash_4x4_best';
     const GRID_COUNT = 16;
@@ -256,6 +269,10 @@
         localStorage.setItem(BEST_KEY, String(avgMs));
         loadBest();
       }
+      lastShareText = penalties > 0
+        ? `평균 반응 속도: ${avgMs}ms · 총 ${totalSec}초 (오답 ${penalties}회)`
+        : `평균 반응 속도: ${avgMs}ms · 총 ${totalSec}초 (오답 없음!)`;
+      shareResultBtn.style.display = 'inline-flex';
       startBtn.style.display = 'inline-block';
       startBtn.textContent = '다시 도전하기';
     }
@@ -310,8 +327,16 @@
       avgEl.textContent = '-';
       statusEl.textContent = '금빛 칸을 빠르게 누르세요!';
       subStatusEl.textContent = '';
+      shareResultBtn.style.display = 'none';
       startBtn.style.display = 'none';
       scheduleNextFlash();
+    });
+
+    shareResultBtn.addEventListener('click', () => {
+      baShare({
+        title: '금빛 섬광 도전 기록!',
+        text: lastShareText
+      });
     });
 
     loadBest();

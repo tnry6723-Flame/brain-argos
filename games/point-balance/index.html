@@ -225,9 +225,20 @@
     <div class="feedback" id="feedback"></div>
 
     <button class="action-btn" id="actionBtn">시작하기 (Space / 클릭)</button>
+    <button id="shareResultBtn" class="ba-share-btn" style="display: none; width: 100%; margin-top: 10px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="18" cy="5" r="3"></circle>
+        <circle cx="6" cy="12" r="3"></circle>
+        <circle cx="18" cy="19" r="3"></circle>
+        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+      </svg>
+      기록 공유하기
+    </button>
     <div class="hint">3연속 PERFECT 달성 시 피버 효과 · 3번 빗나가면 종료</div>
   </div>
 
+  <script src="../../js/share.js?v=2"></script>
   <script>
     const BEST_KEY = 'ba_point_balance_level_best';
 
@@ -244,6 +255,8 @@
     const cursorDot = document.getElementById('cursorDot');
     const feedbackEl = document.getElementById('feedback');
     const actionBtn = document.getElementById('actionBtn');
+    const shareResultBtn = document.getElementById('shareResultBtn');
+    let lastShareText = '';
 
     let state = 'idle'; // idle | playing | gameover
     let soundOn = true;
@@ -387,6 +400,7 @@
       updateZonesUI();
       updateHUD();
       setFeedback('리듬에 맞춰 누르세요!', '');
+      shareResultBtn.style.display = 'none';
       actionBtn.textContent = '지금 멈추기! (Space / 클릭)';
       actionBtn.classList.add('playing');
 
@@ -436,6 +450,8 @@
           cancelAnimationFrame(rafId);
           saveBest(level);
           setFeedback(`게임 종료! 최종 ${level}단계`, 'fb-miss');
+          lastShareText = `최종 기록: ${level}단계 성공 (최고 ${bestText.textContent}단계)`;
+          shareResultBtn.style.display = 'inline-flex';
           actionBtn.textContent = '다시 도전하기 (Space / 클릭)';
           actionBtn.classList.remove('playing');
         }
@@ -451,6 +467,12 @@
     });
 
     actionBtn.addEventListener('click', triggerJudge);
+    shareResultBtn.addEventListener('click', () => {
+      baShare({
+        title: '한 점의 균형 도전 기록!',
+        text: lastShareText
+      });
+    });
     trackArea.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       if (state === 'playing') triggerJudge();

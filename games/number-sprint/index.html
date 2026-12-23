@@ -50,12 +50,23 @@
       </div>
       <div class="grid" id="grid"></div>
       <button class="btn" id="startBtn">시작하기</button>
+      <button id="shareResultBtn" class="ba-share-btn" style="display: none; max-width: 240px; margin: 12px auto 0;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"></circle>
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="19" r="3"></circle>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+        </svg>
+        기록 공유하기
+      </button>
     </div>
     <section class="info">
       <h2>게임 방법 및 팁</h2>
       <p><strong>시작하기</strong> 버튼을 누르는 순간 1부터 16까지의 숫자가 무작위로 나타나며 타이머가 바로 시작됩니다. 시선을 한곳에 고정하고 주변 시야로 다음 숫자의 위치를 미리 파악해 두면 기록이 크게 단축됩니다.</p>
     </section>
   </main>
+  <script src="../../js/share.js?v=2"></script>
   <script>
     const grid = document.getElementById('grid');
     const nextNumEl = document.getElementById('nextNum');
@@ -63,6 +74,8 @@
     const bestEl = document.getElementById('best');
     const startBtn = document.getElementById('startBtn');
     const soundToggle = document.getElementById('soundToggle');
+    const shareResultBtn = document.getElementById('shareResultBtn');
+    let lastShareText = '';
     const BEST_KEY = 'ba_number_sprint_best';
 
     let soundOn = true;
@@ -139,6 +152,7 @@
       next = 1;
       nextNumEl.textContent = '1';
       startTime = performance.now();
+      shareResultBtn.style.display = 'none';
       startBtn.textContent = '다시 시작';
 
       const nums = Array.from({ length: 16 }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
@@ -166,6 +180,8 @@
               localStorage.setItem(BEST_KEY, finalSec.toFixed(2));
               loadBest();
             }
+            lastShareText = `1→16 완료 기록: ${finalSec.toFixed(2)}초 (최고 ${bestEl.textContent})`;
+            shareResultBtn.style.display = 'inline-flex';
           } else {
             playStepSound(n);
             nextNumEl.textContent = String(next);
@@ -182,6 +198,14 @@
     });
 
     startBtn.addEventListener('click', startGame);
+
+    shareResultBtn.addEventListener('click', () => {
+      baShare({
+        title: '순서의 질주 도전 기록!',
+        text: lastShareText
+      });
+    });
+
     loadBest();
     renderHiddenBoard();
   </script>
