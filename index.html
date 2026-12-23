@@ -155,6 +155,7 @@
       align-items: center;
       gap: 12px;
       margin-bottom: 16px;
+      flex-wrap: wrap;
     }
 
     .seal-label {
@@ -182,12 +183,30 @@
     .seal-card.empty .seal-body,
     .seal-card.empty .progress-wrap,
     .seal-card.empty #scoreGrid,
-    .seal-card.empty #resetBtn {
+    .seal-card.empty #resetBtn,
+    .seal-card.empty #shareBtn {
       display: none !important;
     }
 
     .seal-card.empty .seal-empty-msg {
       display: block;
+    }
+
+    .share-btn {
+      background: rgba(96, 165, 250, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #dbeafe;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .share-btn:hover {
+      background: rgba(96, 165, 250, 0.24);
+      border-color: var(--accent);
     }
 
     .reset-btn {
@@ -494,7 +513,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 28px;
-      margin-bottom: 56px;
+      margin-bottom: 24px;
     }
 
     .notes-grid {
@@ -513,6 +532,34 @@
     .note-item p {
       font-size: 0.88rem;
       color: var(--text-muted);
+    }
+
+    /* 하단 플레이 통계 바 */
+    .stats-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      padding: 14px 18px;
+      margin-bottom: 36px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stats-bar strong {
+      color: var(--teal);
+      font-weight: 800;
+      margin-left: 4px;
+    }
+
+    .stats-divider {
+      width: 1px;
+      height: 14px;
+      background: var(--border);
     }
 
     /* Footer */
@@ -540,166 +587,6 @@
 
     .footer-links a:hover {
       color: var(--text);
-    }
-
-    /* 2. 기존 @media (max-width: 640px) 블록을 아래 코드로 통째로 교체 */
-    @media (max-width: 640px) {
-      .container {
-        padding: 0 12px;
-      }
-
-      nav {
-        gap: 12px;
-        font-size: 0.82rem;
-      }
-
-      .brand span {
-        display: none;
-      }
-
-      /* 상단 소개 영역 압축 */
-      .hero {
-        padding: 24px 0 16px;
-      }
-
-      .hero-badge {
-        font-size: 0.72rem;
-        padding: 4px 10px;
-        margin-bottom: 10px;
-      }
-
-      .hero h1 {
-        font-size: 1.45rem;
-        margin-bottom: 6px;
-      }
-
-      .hero p {
-        font-size: 0.82rem;
-        line-height: 1.45;
-      }
-
-      /* 추적 인장 카드 압축 */
-      .seal-section {
-        margin-bottom: 16px;
-      }
-
-      .seal-card {
-        padding: 14px 16px;
-      }
-
-      .seal-card.empty {
-        padding: 12px 16px;
-      }
-
-      .seal-head {
-        margin-bottom: 10px;
-      }
-
-      .seal-icon {
-        width: 48px;
-        height: 48px;
-        font-size: 1.4rem;
-        border-radius: 12px;
-      }
-
-      .seal-title {
-        font-size: 1.1rem;
-      }
-
-      .seal-desc {
-        font-size: 0.78rem;
-      }
-
-      /* 필터 탭 간격 축소 */
-      .filters {
-        margin: 12px 0 16px;
-        gap: 6px;
-      }
-
-      .filter-btn {
-        padding: 6px 14px;
-        font-size: 0.82rem;
-      }
-
-      /* 게임 그리드: 모바일 2열 컴팩트 카드 */
-      .section-title {
-        font-size: 1rem;
-        margin-bottom: 10px;
-      }
-
-      .game-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
-        margin-bottom: 24px;
-      }
-
-      .card {
-        border-radius: 12px;
-      }
-
-      .card-thumb {
-        height: 92px;
-        font-size: 2rem;
-      }
-
-      .card-thumb .timer-ring {
-        width: 60px;
-        height: 60px;
-        font-size: 1.15rem;
-        border-width: 2px;
-      }
-
-      /* 인라인 SVG 썸네일(컬러링맵·최후의 빙하) 비율 축소 */
-      .card-thumb svg {
-        width: 84px;
-        height: 60px;
-      }
-
-      .card-original-badge {
-        top: 6px;
-        left: 6px;
-        font-size: 8.5px;
-        padding: 2px 6px;
-      }
-
-      .card-body {
-        padding: 10px;
-      }
-
-      .card-title {
-        font-size: 0.92rem;
-        margin-bottom: 8px;
-        text-align: center;
-      }
-
-      /* 모바일에서는 긴 설명과 부가 텍스트 숨김 */
-      .card-desc,
-      .card-meta span {
-        display: none;
-      }
-
-      .card-meta {
-        padding-top: 0;
-        border-top: none;
-        justify-content: center;
-      }
-
-      .play-btn {
-        width: 100%;
-        justify-content: center;
-        padding: 6px 0;
-        font-size: 0.78rem;
-        border-radius: 7px;
-      }
-
-      .ba-toast {
-        white-space: normal;
-        width: calc(100% - 32px);
-        max-width: 340px;
-        text-align: center;
-        font-size: 13px;
-        border-radius: 14px;
-      }
     }
 
     /* 상단 토큰 배지 */
@@ -763,6 +650,166 @@
       color: #f3e8ff;
       backdrop-filter: blur(4px);
     }
+
+    /* 모바일 2열 컴팩트 레이아웃 */
+    @media (max-width: 640px) {
+      .container {
+        padding: 0 12px;
+      }
+
+      nav {
+        gap: 12px;
+        font-size: 0.82rem;
+      }
+
+      .brand span {
+        display: none;
+      }
+
+      .hero {
+        padding: 24px 0 16px;
+      }
+
+      .hero-badge {
+        font-size: 0.72rem;
+        padding: 4px 10px;
+        margin-bottom: 10px;
+      }
+
+      .hero h1 {
+        font-size: 1.45rem;
+        margin-bottom: 6px;
+      }
+
+      .hero p {
+        font-size: 0.82rem;
+        line-height: 1.45;
+      }
+
+      .seal-section {
+        margin-bottom: 16px;
+      }
+
+      .seal-card {
+        padding: 14px 16px;
+      }
+
+      .seal-card.empty {
+        padding: 12px 16px;
+      }
+
+      .seal-head {
+        margin-bottom: 10px;
+      }
+
+      .seal-icon {
+        width: 48px;
+        height: 48px;
+        font-size: 1.4rem;
+        border-radius: 12px;
+      }
+
+      .seal-title {
+        font-size: 1.1rem;
+      }
+
+      .seal-desc {
+        font-size: 0.78rem;
+      }
+
+      .filters {
+        margin: 12px 0 16px;
+        gap: 6px;
+      }
+
+      .filter-btn {
+        padding: 6px 14px;
+        font-size: 0.82rem;
+      }
+
+      .section-title {
+        font-size: 1rem;
+        margin-bottom: 10px;
+      }
+
+      .game-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin-bottom: 24px;
+      }
+
+      .card {
+        border-radius: 12px;
+      }
+
+      .card-thumb {
+        height: 92px;
+        font-size: 2rem;
+      }
+
+      .card-thumb .timer-ring {
+        width: 60px;
+        height: 60px;
+        font-size: 1.15rem;
+        border-width: 2px;
+      }
+
+      .card-thumb svg {
+        width: 84px;
+        height: 60px;
+      }
+
+      .card-original-badge {
+        top: 6px;
+        left: 6px;
+        font-size: 8.5px;
+        padding: 2px 6px;
+      }
+
+      .card-body {
+        padding: 10px;
+      }
+
+      .card-title {
+        font-size: 0.92rem;
+        margin-bottom: 8px;
+        text-align: center;
+      }
+
+      .card-desc,
+      .card-meta span {
+        display: none;
+      }
+
+      .card-meta {
+        padding-top: 0;
+        border-top: none;
+        justify-content: center;
+      }
+
+      .play-btn {
+        width: 100%;
+        justify-content: center;
+        padding: 6px 0;
+        font-size: 0.78rem;
+        border-radius: 7px;
+      }
+
+      .stats-bar {
+        gap: 12px;
+        font-size: 0.8rem;
+        padding: 12px 14px;
+      }
+
+      .ba-toast {
+        white-space: normal;
+        width: calc(100% - 32px);
+        max-width: 340px;
+        text-align: center;
+        font-size: 13px;
+        border-radius: 14px;
+      }
+    }
   </style>
 </head>
 
@@ -779,7 +826,6 @@
         <a href="#games">게임 목록</a>
         <a href="#notes">개발 노트</a>
         <a href="#about">소개</a>
-
       </nav>
     </div>
   </header>
@@ -799,8 +845,9 @@
       <div class="seal-card" id="sealCard">
         <div class="seal-head">
           <div class="seal-label">나의 추적 인장</div>
-          <div style="display:flex; align-items:center; gap:10px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <div class="header-token-pill">◈ <span id="mainTokenValue">0</span></div>
+            <button class="share-btn" id="shareBtn">기록 공유</button>
             <button class="reset-btn" id="resetBtn">기록 초기화</button>
           </div>
         </div>
@@ -840,8 +887,7 @@
         <!-- 10초의 숨결 (대표 카드) -->
         <article class="card" data-category="sense">
           <div class="card-thumb">
-            <div class="badge-group">
-            </div>
+            <div class="badge-group"></div>
             <div class="timer-ring">10s</div>
           </div>
           <div class="card-body">
@@ -861,7 +907,6 @@
         <article class="card" data-category="sense">
           <div class="card-thumb"
             style="background: radial-gradient(circle at 30% 25%, #4a3307, #0f172a); color: #f59e0b;">
-
             ⚡
           </div>
           <div class="card-body">
@@ -876,7 +921,6 @@
         <article class="card" data-category="sense">
           <div class="card-thumb"
             style="background: radial-gradient(circle at 30% 25%, #1e3a5f, #0f172a); color: #60a5fa;">
-
             1→16
           </div>
           <div class="card-body">
@@ -891,7 +935,6 @@
         <article class="card" data-category="sense">
           <div class="card-thumb"
             style="background: radial-gradient(circle at 30% 25%, #11403b, #0f172a); color: #2dd4bf;">
-
             ◈
           </div>
           <div class="card-body">
@@ -906,7 +949,6 @@
         <article class="card" data-category="sense">
           <div class="card-thumb"
             style="background: radial-gradient(circle at 30% 25%, #3b235a, #0f172a); color: #c084fc;">
-
             ◐
           </div>
           <div class="card-body">
@@ -921,7 +963,6 @@
         <article class="card" data-category="sense">
           <div class="card-thumb"
             style="background: radial-gradient(circle at 30% 25%, #163042, #0f172a); color: #38bdf8;">
-
             •|•
           </div>
           <div class="card-body">
@@ -946,6 +987,7 @@
                 →</a></div>
           </div>
         </article>
+
         <!-- 후숙의 정원 -->
         <article class="card" data-category="deduction">
           <div class="card-thumb"
@@ -970,6 +1012,7 @@
                 class="play-btn">플레이 →</a></div>
           </div>
         </article>
+
         <!-- 컬러링맵 -->
         <article class="card" data-category="deduction">
           <div class="card-thumb"
@@ -977,7 +1020,6 @@
             <span class="card-original-badge">ORIGINAL</span>
             <svg width="116" height="82" viewBox="0 0 116 82"
               style="border-radius:10px; overflow:hidden; box-shadow:0 8px 20px rgba(0,0,0,0.45);">
-              <!-- 보로노이 느낌의 4색 분할 지도 -->
               <polygon points="0,0 64,0 50,42 0,34" fill="#ef4444" stroke="#ffffff" stroke-width="2.5"
                 stroke-linejoin="round" />
               <polygon points="64,0 116,0 116,46 50,42" fill="#3b82f6" stroke="#ffffff" stroke-width="2.5"
@@ -997,6 +1039,7 @@
             </div>
           </div>
         </article>
+
         <!-- 최후의 빙하 -->
         <article class="card" data-category="deduction">
           <div class="card-thumb"
@@ -1004,31 +1047,23 @@
             <span class="card-original-badge">ORIGINAL</span>
             <svg width="116" height="82" viewBox="0 0 116 82"
               style="border-radius:10px; overflow:hidden; box-shadow:0 8px 20px rgba(0,0,0,0.45);">
-              <!-- 바다 배경 -->
               <rect width="116" height="82" fill="#071322" />
-              <!-- 3x2 빙하 그리드 -->
-              <!-- 1행 1열: 깨진 물 -->
               <rect x="10" y="9" width="28" height="28" rx="6" fill="rgba(15,23,42,0.7)" stroke="rgba(125,211,252,0.2)"
                 stroke-dasharray="3 2" />
-              <!-- 1행 2열: 얇은 빙하(1) + 균열 -->
               <rect x="44" y="9" width="28" height="28" rx="6" fill="#bae6fd" stroke="#e0f2fe" stroke-width="1.5" />
               <path d="M52 9 L58 21 L54 30 L62 37" fill="none" stroke="rgba(12,74,110,0.5)" stroke-width="1.5"
                 stroke-linecap="round" />
-              <!-- 1행 3열: B 탈출구 -->
               <rect x="78" y="9" width="28" height="28" rx="6" fill="rgba(249,115,22,0.25)" stroke="#fb923c"
                 stroke-width="1.5" stroke-dasharray="3 2" />
               <text x="92" y="27" text-anchor="middle" fill="#fdba74" font-size="9" font-weight="800">B</text>
-              <!-- 2행 1열: A 탈출구 -->
               <rect x="10" y="45" width="28" height="28" rx="6" fill="rgba(59,130,246,0.25)" stroke="#60a5fa"
                 stroke-width="1.5" stroke-dasharray="3 2" />
               <text x="24" y="63" text-anchor="middle" fill="#93c5fd" font-size="9" font-weight="800">A</text>
-              <!-- 2행 2열: 두꺼운 빙하(2) + 펭귄(A) -->
               <rect x="44" y="45" width="28" height="28" rx="6" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5" />
               <circle cx="58" cy="59" r="7" fill="#1e293b" />
               <ellipse cx="58" cy="61" rx="4.2" ry="4.5" fill="#f8fafc" />
               <polygon points="56,56 60,56 58,59" fill="#f59e0b" />
               <rect x="52" y="57.5" width="12" height="2.2" rx="1" fill="#3b82f6" />
-              <!-- 2행 3열: 두꺼운 빙하(2) + 숫자 배지 -->
               <rect x="78" y="45" width="28" height="28" rx="6" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="1.5" />
               <circle cx="85" cy="52" r="5" fill="rgba(8,47,73,0.85)" />
               <text x="85" y="55" text-anchor="middle" fill="#e0f2fe" font-size="7" font-weight="800">2</text>
@@ -1040,6 +1075,48 @@
             <div class="card-meta">
               <span>1인 · 추리</span>
               <a href="games/thin_ice/thin_ice.html" class="play-btn">플레이 →</a>
+            </div>
+          </div>
+        </article>
+        <!-- 스노우볼 -->
+        <article class="card" data-category="deduction">
+          <div class="card-thumb"
+            style="position: relative; background: radial-gradient(circle at 30% 25%, #112a46, #07111f); display: flex; align-items: center; justify-content: center;">
+            <span class="card-original-badge">ORIGINAL</span>
+            <svg width="116" height="82" viewBox="0 0 116 82"
+              style="border-radius:10px; overflow:hidden; box-shadow:0 8px 20px rgba(0,0,0,0.45);">
+              <!-- 배경 -->
+              <rect width="116" height="82" fill="#0b1322" />
+              <!-- 1행 1열: 출발지 + 눈덩이(1) -->
+              <rect x="10" y="9" width="28" height="28" rx="6" fill="rgba(59,130,246,0.22)" stroke="#60a5fa" stroke-width="1.5" />
+              <circle cx="24" cy="23" r="8" fill="#e0f2fe" stroke="#ffffff" stroke-width="1.5" />
+              <text x="24" y="26.5" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="900">1</text>
+              <!-- 1행 2열: 눈 칸(+1) -->
+              <rect x="44" y="9" width="28" height="28" rx="6" fill="#bae6fd" stroke="#e0f2fe" stroke-width="1.5" />
+              <text x="64" y="33" text-anchor="middle" fill="#0369a1" font-size="7" font-weight="900">+1</text>
+              <!-- 1행 3열: 주황 경사판(\) -->
+              <rect x="78" y="9" width="28" height="28" rx="6" fill="rgba(245,158,11,0.16)" stroke="rgba(251,191,36,0.5)" stroke-width="1.2" />
+              <line x1="84" y1="15" x2="100" y2="31" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round" />
+              <!-- 2행 1열: 바위 장애물 -->
+              <rect x="10" y="45" width="28" height="28" rx="6" fill="#131c2e" stroke="#2c3a54" stroke-width="1.2" />
+              <polygon points="15,66 19,53 26,49 33,55 34,66" fill="#475569" stroke="#94a3b8" stroke-width="1" stroke-linejoin="round" />
+              <!-- 2행 2열: 도착지 + 완성된 눈사람 -->
+              <rect x="44" y="45" width="28" height="28" rx="6" fill="rgba(34,197,94,0.22)" stroke="#4ade80" stroke-width="1.5" stroke-dasharray="3 2" />
+              <circle cx="58" cy="64" r="6" fill="#f8fafc" stroke="#93c5fd" stroke-width="1" />
+              <circle cx="58" cy="56" r="4.2" fill="#ffffff" stroke="#93c5fd" stroke-width="1" />
+              <rect x="53.5" y="59" width="9" height="2.2" rx="1" fill="#ef4444" />
+              <rect x="54.5" y="50.5" width="7" height="2" rx="0.8" fill="#1e293b" />
+              <!-- 2행 3열: 파랑 경사판(/) -->
+              <rect x="78" y="45" width="28" height="28" rx="6" fill="rgba(59,130,246,0.16)" stroke="rgba(96,165,250,0.5)" stroke-width="1.2" />
+              <line x1="84" y1="67" x2="100" y2="51" stroke="#60a5fa" stroke-width="4.5" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">스노우볼</h3>
+            <p class="card-desc">경사판을 모두 배치하고 통과시켜 눈덩이를 정확한 목표 크기로 굴려 눈사람을 완성하는 퍼즐입니다.</p>
+            <div class="card-meta">
+              <span>1인 · 추리</span>
+              <a href="games/snowball/snowball.html" class="play-btn">플레이 →</a>
             </div>
           </div>
         </article>
@@ -1073,6 +1150,13 @@
         </div>
       </div>
     </section>
+
+    <!-- 플레이 통계 바 (추후 Supabase 연동 시 ID 값만 교체) -->
+    <div class="stats-bar" aria-label="플레이 통계">
+      <span>오늘 플레이 <strong id="todayPlaysEl">0</strong></span>
+      <span class="stats-divider"></span>
+      <span>누적 플레이 <strong id="totalPlaysEl">0</strong></span>
+    </div>
   </main>
 
   <footer>
@@ -1232,6 +1316,7 @@
     });
 
     renderSeal();
+
     // ====== 메인 페이지 토큰 & 출석 연동 ======
     const BA_TOKEN_KEY = 'brain_argos_tokens';
     const BA_CHECKIN_KEY = 'brain_argos_last_checkin';
@@ -1284,9 +1369,78 @@
       }
     }
 
-    // 첫 진입 및 게임에서 뒤로가기 복귀 시 토큰 자동 동기화
     baCheckDailyToken();
     window.addEventListener('pageshow', baUpdateTokenUI);
+
+    // ====== 플레이 카운터 (로컬 우선 · 추후 Supabase 연동 시 여기만 교체) ======
+    const PLAY_COUNT_KEY = 'ba_play_counts';
+
+    function loadPlayCounts() {
+      const today = baTodayStr();
+      try {
+        const data = JSON.parse(localStorage.getItem(PLAY_COUNT_KEY) || '{}');
+        if (data.date !== today) {
+          return { date: today, today: 0, total: Number(data.total || 0) };
+        }
+        return { date: today, today: Number(data.today || 0), total: Number(data.total || 0) };
+      } catch {
+        return { date: today, today: 0, total: 0 };
+      }
+    }
+
+    function updatePlayCountsUI() {
+      const counts = loadPlayCounts();
+      const todayEl = document.getElementById('todayPlaysEl');
+      const totalEl = document.getElementById('totalPlaysEl');
+      if (todayEl) todayEl.textContent = counts.today.toLocaleString();
+      if (totalEl) totalEl.textContent = counts.total.toLocaleString();
+    }
+
+    document.querySelectorAll('.play-btn').forEach((link) => {
+      link.addEventListener('click', () => {
+        const counts = loadPlayCounts();
+        counts.today += 1;
+        counts.total += 1;
+        localStorage.setItem(PLAY_COUNT_KEY, JSON.stringify(counts));
+      });
+    });
+
+    updatePlayCountsUI();
+    window.addEventListener('pageshow', updatePlayCountsUI);
+
+    // ====== 기록 공유하기 (모바일 공유 시트 / PC 클립보드 복사) ======
+    const shareBtn = document.getElementById('shareBtn');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', async () => {
+        const sealTitle = document.getElementById('sealTitle')?.textContent || '측정 중';
+        const lines = [
+          `[브레인 아르고스] 나의 추적 인장: ${sealTitle}`,
+          ...GAMES.map((g) => {
+            const raw = localStorage.getItem(g.key);
+            return raw !== null && raw !== '' ? `• ${g.title}: ${g.format(raw)}` : null;
+          }).filter(Boolean),
+          `도전하기 → https://tnry6723-flame.github.io/brain-argos/`
+        ];
+        const shareText = lines.join('\n');
+
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: '브레인 아르고스 기록', text: shareText });
+            return;
+          } catch {
+            // 공유창 취소 시 무시
+          }
+        }
+
+        try {
+          await navigator.clipboard.writeText(shareText);
+          baShowToast('기록이 클립보드에 복사되었습니다!');
+        } catch {
+          baShowToast('복사에 실패했습니다. 다시 시도해 주세요.');
+        }
+      });
+    }
+
     // 테스트용 치트: 토큰 배지(또는 로고)를 5번 연속 터치하면 토큰 999 충전
     let cheatTaps = 0;
     let cheatTimer = null;

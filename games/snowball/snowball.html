@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>스노우볼(Snowball Slope) | Brain Argos</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131b2b;
+      --surface-2: #1a2438;
+      --border: #26344f;
+      --text: #e8eefc;
+      --muted: #8ea0c0;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.14);
+      --gold: #f59e0b;
+      --gold-bg: rgba(245, 158, 11, 0.14);
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at top, #131e33 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    button,
+    .cell {
+      touch-action: manipulation;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 580px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .panel {
+      background: rgba(19, 27, 43, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+    }
+
+    .token-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fde68a;
+      background: var(--gold-bg);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .toast {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translate(-50%, -20px);
+      background: rgba(19, 27, 43, 0.96);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* 인트로 */
+    .intro-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 36px;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--accent);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .original-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(192, 132, 252, 0.55);
+      color: #e9d5ff;
+    }
+
+    .title {
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .desc {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 44px;
+      margin-bottom: 22px;
+    }
+
+    .resume-card {
+      width: 100%;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      border-radius: 14px;
+      padding: 14px 18px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      margin-bottom: 14px;
+      text-align: left;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .resume-card:hover {
+      transform: translateY(-1px);
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--accent);
+    }
+
+    .resume-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #dbeafe;
+      margin-bottom: 3px;
+    }
+
+    .resume-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .resume-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .diff-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .diff-card {
+      width: 100%;
+      min-height: 76px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+      text-align: left;
+    }
+
+    .diff-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      background: #1f2b44;
+    }
+
+    .diff-name {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .diff-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .diff-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      white-space: nowrap;
+    }
+
+    .diff-card.normal .diff-badge {
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .diff-card.hard .diff-badge {
+      background: var(--gold-bg);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    /* 게임 화면 */
+    .game-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .header-left,
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .back-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .mode-pill {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .timer-box {
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+      font-weight: 700;
+      color: #dbeafe;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .rules-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+    }
+
+    .rules-box ol {
+      margin: 4px 0 0 18px;
+    }
+
+    .inline-rock {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      vertical-align: -2px;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: var(--muted);
+      gap: 8px;
+      flex-wrap: wrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stats strong {
+      color: var(--text);
+    }
+
+    .stats strong.match {
+      color: var(--ok);
+    }
+
+    .stats strong.warn {
+      color: #fcd34d;
+    }
+
+    /* 보드 */
+    .board-wrap {
+      position: relative;
+      background: radial-gradient(circle at center, #111f36 0%, #090e17 100%);
+      border: 1px solid #1e3252;
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 7px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 11px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      overflow: hidden;
+      background: #141e30;
+      border: 1.5px solid rgba(148, 163, 184, 0.16);
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cell.placeable:hover {
+      border-color: rgba(96, 165, 250, 0.7);
+      background: #1b2a44;
+    }
+
+    .cell.trail {
+      box-shadow: inset 0 0 12px rgba(125, 211, 252, 0.25);
+      border-color: rgba(125, 211, 252, 0.45);
+    }
+
+    /* 눈 (+1) */
+    .cell.snow {
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(224, 242, 254, 0.78) 55%, rgba(186, 230, 253, 0.9) 100%);
+      border-color: rgba(255, 255, 255, 0.95);
+      box-shadow: inset 0 -3px 6px rgba(14, 165, 233, 0.25), 0 3px 0 #7dd3fc;
+      cursor: default;
+    }
+
+    .snow-flake {
+      font-size: 20px;
+      opacity: 0.72;
+      pointer-events: none;
+    }
+
+    .cell.snow::after {
+      content: '+1';
+      position: absolute;
+      bottom: 3px;
+      right: 5px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #0369a1;
+    }
+
+    .cell.snow.melted {
+      background: #141e30;
+      border-color: rgba(148, 163, 184, 0.18);
+      box-shadow: none;
+    }
+
+    .cell.snow.melted .snow-flake {
+      display: none;
+    }
+
+    .cell.snow.melted::after {
+      content: '';
+    }
+
+    /* 화덕 (-1) */
+    .cell.fire {
+      background: radial-gradient(circle at 50% 60%, rgba(249, 115, 22, 0.45), rgba(124, 45, 18, 0.65) 80%);
+      border-color: rgba(251, 146, 60, 0.8);
+      box-shadow: inset 0 0 12px rgba(249, 115, 22, 0.35), 0 3px 0 #9a3412;
+      cursor: default;
+    }
+
+    .cell.fire::after {
+      content: '-1';
+      position: absolute;
+      bottom: 3px;
+      right: 5px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #fed7aa;
+    }
+
+    /* 바위 장애물 */
+    .cell.rock {
+      background: linear-gradient(145deg, #1a2333 0%, #0d131f 100%);
+      border-color: #2c3a54;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+      cursor: default;
+    }
+
+    .rock-svg {
+      width: 72%;
+      height: 72%;
+      display: block;
+      pointer-events: none;
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55));
+    }
+
+    /* 좁은 문 */
+    .cell.gate {
+      background: rgba(168, 85, 247, 0.2);
+      border: 2px dashed #c084fc;
+      cursor: default;
+    }
+
+    .gate-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #f3e8ff;
+      background: rgba(88, 28, 135, 0.8);
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+
+    /* 출발지 */
+    .cell.start {
+      background: rgba(59, 130, 246, 0.22);
+      border: 2px solid #60a5fa;
+      cursor: default;
+    }
+
+    .start-dir-badge {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      font-size: 11px;
+      font-weight: 900;
+      color: #dbeafe;
+      background: rgba(37, 99, 235, 0.9);
+      border-radius: 999px;
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+    }
+
+    /* 도착지 */
+    .cell.goal {
+      background: rgba(34, 197, 94, 0.16);
+      border: 2px dashed #4ade80;
+      cursor: default;
+    }
+
+    .cell.goal.snowman-done {
+      background: rgba(34, 197, 94, 0.28);
+      border: 2px solid #4ade80;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.45);
+    }
+
+    .goal-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.05;
+    }
+
+    .goal-flag {
+      font-size: 13px;
+    }
+
+    .goal-num {
+      font-size: 12px;
+      font-weight: 900;
+      color: #86efac;
+      margin-top: 2px;
+    }
+
+    /* 경사로 범퍼 SVG */
+    .ramp-svg {
+      width: 86%;
+      height: 86%;
+      display: block;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+    }
+
+    .cell.locked-hint {
+      border: 2px solid rgba(245, 158, 11, 0.85) !important;
+      background: rgba(245, 158, 11, 0.14) !important;
+      cursor: default !important;
+    }
+
+    /* 눈덩이 & 눈사람 */
+    .snowball-sprite {
+      position: absolute;
+      z-index: 3;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #e0f2fe 58%, #93c5fd 100%);
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+
+    .snowman-sprite {
+      width: 84%;
+      height: 84%;
+      z-index: 5;
+      pointer-events: none;
+      animation: popSnowman 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popSnowman {
+      0% { transform: scale(0.4); opacity: 0; }
+      70% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* 하단 버튼 */
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #202d47;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn.roll-btn {
+      flex: 1;
+      background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+      border-color: #60a5fa;
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .btn.roll-btn:hover:not(:disabled) {
+      background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+    }
+
+    .btn.roll-btn.retry-mode {
+      background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+      border-color: #fcd34d;
+      color: #0b0f17;
+    }
+
+    .btn.roll-btn.retry-mode:hover:not(:disabled) {
+      background: linear-gradient(135deg, #b45309 0%, #d97706 100%);
+    }
+
+    .btn.hint-btn {
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    /* 클리어 모달 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: linear-gradient(180deg, #162033 0%, #101726 100%);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      border-radius: 22px;
+      padding: 30px 24px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-snowman {
+      width: 78px;
+      height: 78px;
+      margin: 0 auto 10px;
+    }
+
+    .modal-title {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .modal-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: rgba(11, 15, 23, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 10px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      padding: 12px;
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 12px; }
+      .panel { padding: 20px 14px; border-radius: 16px; }
+      .title { font-size: 24px; }
+      .board-wrap { padding: 7px; }
+      .grid { gap: 4px; }
+      .btn { padding: 9px 10px; font-size: 12px; }
+      .snow-flake { font-size: 15px; }
+      .toast {
+        white-space: normal;
+        width: calc(100% - 32px);
+        max-width: 340px;
+        text-align: center;
+        font-size: 13px;
+        border-radius: 14px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="app">
+    <!-- 1. 난이도 선택 -->
+    <section id="introView" class="panel">
+      <div class="intro-top">
+        <div class="brand-row">
+          <div class="brand">Brain Argos · Deduction</div>
+          <span class="original-badge">ORIGINAL</span>
+        </div>
+        <div class="token-pill">◈ <span class="token-value">0</span></div>
+      </div>
+      <h1 class="title">스노우볼</h1>
+      <p class="desc">
+        주어진 <strong>경사판 범퍼를 모두 배치하고 통과</strong>시킨 뒤<br />
+        도착지에 <strong>정확한 크기</strong>로 골인해 <strong>눈사람을 완성</strong>하세요!
+      </p>
+
+      <button id="resumeBtn" class="resume-card hidden">
+        <div>
+          <div id="resumeTitle" class="resume-title">이어하기</div>
+          <div id="resumeSub" class="resume-sub">진행 중인 판이 있습니다.</div>
+        </div>
+        <span class="resume-badge">계속 →</span>
+      </button>
+
+      <div class="diff-list">
+        <button class="diff-card easy" data-diff="easy">
+          <div>
+            <div class="diff-name">5×5 입문</div>
+            <div class="diff-sub">경사판 2~3개 · 눈(+1) 기본 반사 설계</div>
+          </div>
+          <span class="diff-badge">입문</span>
+        </button>
+        <button class="diff-card normal" data-diff="normal">
+          <div>
+            <div class="diff-name">6×6 보통</div>
+            <div class="diff-sub">경사판 4~5개 · 화덕(-1)·바위 등장</div>
+          </div>
+          <span class="diff-badge">보통</span>
+        </button>
+        <button class="diff-card hard" data-diff="hard">
+          <div>
+            <div class="diff-name">7×7 도전</div>
+            <div class="diff-sub">경사판 6~8개 · 바위·화덕·문 · 무힌트 시 토큰 +1 (일 1회)</div>
+          </div>
+          <span class="diff-badge">도전</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. 게임 화면 -->
+    <section id="gameView" class="panel hidden">
+      <div class="game-header">
+        <div class="header-left">
+          <button id="backBtn" class="back-btn">← 난이도</button>
+          <span id="modePill" class="mode-pill">5×5 입문</span>
+        </div>
+        <div class="header-right">
+          <div class="token-pill">◈ <span class="token-value">0</span></div>
+          <div id="timerEl" class="timer-box">0분 00초</div>
+        </div>
+      </div>
+
+      <div class="rules-box">
+        <strong>규칙:</strong>
+        <ol>
+          <li>빈 칸을 탭해 <b>경사판(/ · \)을 모두 배치</b>하고 통과시키세요. <b>(탭 반복: / → \ → 지우기)</b></li>
+          <li><b>눈 칸(❄️ +1)</b>은 커지고, <b>화덕(🔥 -1)</b>은 작아지며, <b>바위(<svg class="inline-rock" viewBox="0 0 64 64"><polygon points="10,48 16,24 34,12 52,22 56,46 38,54" fill="#64748b" stroke="#94a3b8" stroke-width="3"/></svg>)</b>에 부딪히면 실패합니다.</li>
+          <li>도착지(🚩)에 <b>정확히 목표 크기</b>로 들어가면 <b>눈사람이 완성</b>되며 클리어!</li>
+        </ol>
+      </div>
+
+      <div class="stats">
+        <span>배치한 판: <strong id="rampsUsedEl">0</strong> / <strong id="rampsMaxEl">3</strong></span>
+        <span>목표 크기: <strong id="targetSizeEl" class="warn">3</strong></span>
+        <span>현재 크기: <strong id="curSizeEl">1</strong></span>
+      </div>
+
+      <div class="board-wrap">
+        <div id="grid" class="grid"></div>
+      </div>
+
+      <div class="actions">
+        <button id="clearRampsBtn" class="btn">판 지우기</button>
+        <button id="hintBtn" class="btn hint-btn">힌트 (◈1)</button>
+        <button id="newBtn" class="btn">새 퍼즐</button>
+        <button id="rollBtn" class="btn roll-btn">굴리기 ▶</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 3. 클리어 모달 -->
+  <div id="clearModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-snowman" id="modalSnowman"></div>
+      <div class="modal-title">눈사람 완성!</div>
+      <div id="modalSub" class="modal-sub">정확한 크기로 도착해 눈사람이 탄생했습니다.</div>
+      <div class="modal-stats">
+        <div class="stat-box">
+          <div class="stat-label">소요 기록</div>
+          <div id="modalTime" class="stat-value">0분 00초</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">사용한 힌트</div>
+          <div id="modalHints" class="stat-value">0회</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="nextBtn" class="btn primary">다음 새 퍼즐 도전</button>
+        <button id="modalBackBtn" class="btn">난이도 선택으로</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== 공통 토큰 & 저장소 ======
+    const TOKEN_KEY = 'brain_argos_tokens';
+    const DAILY_REWARD_KEY = 'brain_argos_sb2_hard_reward_date';
+    const SAVE_KEY = 'brain_argos_sb2_save';
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function getTokens() {
+      const raw = localStorage.getItem(TOKEN_KEY);
+      return raw === null ? 0 : Math.max(0, Number(raw));
+    }
+    function setTokens(n) {
+      localStorage.setItem(TOKEN_KEY, String(Math.max(0, n)));
+      updateTokenUI();
+    }
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+    function saveGameState(data) {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...data, updatedAt: Date.now() })); } catch { }
+    }
+    function loadGameState() {
+      try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
+    }
+    function clearGameState() {
+      try { localStorage.removeItem(SAVE_KEY); } catch { }
+    }
+
+    // 방향 상수: 0=위, 1=오른쪽, 2=아래, 3=왼쪽
+    const DR = [-1, 0, 1, 0];
+    const DC = [0, 1, 0, -1];
+    const DIR_ARROW = ['↑', '→', '↓', '←'];
+
+    function reflectSlash(dir) { return [1, 0, 3, 2][dir]; }     // '/'
+    function reflectBackslash(dir) { return [3, 2, 1, 0][dir]; } // '\'
+    function getRampType(inDir, outDir) {
+      if (reflectSlash(inDir) === outDir) return '/';
+      if (reflectBackslash(inDir) === outDir) return '\\';
+      return null;
+    }
+
+    // 깔끔한 입체 경사판 레일 SVG (화살표 제거)
+    const SVG_SLASH = `
+      <svg class="ramp-svg" viewBox="0 0 64 64" aria-label="/ 경사판">
+        <rect x="4" y="4" width="56" height="56" rx="10" fill="rgba(59,130,246,0.12)" stroke="rgba(96,165,250,0.35)" stroke-width="1.5"/>
+        <line x1="12" y1="52" x2="52" y2="12" stroke="#1e3a8a" stroke-width="12" stroke-linecap="round"/>
+        <line x1="12" y1="52" x2="52" y2="12" stroke="#60a5fa" stroke-width="7" stroke-linecap="round"/>
+        <line x1="14" y1="50" x2="50" y2="14" stroke="#dbeafe" stroke-width="2" stroke-linecap="round"/>
+      </svg>`;
+
+    const SVG_BACKSLASH = `
+      <svg class="ramp-svg" viewBox="0 0 64 64" aria-label="\\ 경사판">
+        <rect x="4" y="4" width="56" height="56" rx="10" fill="rgba(245,158,11,0.12)" stroke="rgba(251,191,36,0.35)" stroke-width="1.5"/>
+        <line x1="12" y1="12" x2="52" y2="52" stroke="#78350f" stroke-width="12" stroke-linecap="round"/>
+        <line x1="12" y1="12" x2="52" y2="52" stroke="#f59e0b" stroke-width="7" stroke-linecap="round"/>
+        <line x1="14" y1="14" x2="50" y2="50" stroke="#fef3c7" stroke-width="2" stroke-linecap="round"/>
+      </svg>`;
+
+    // 깨지지 않는 인라인 바위 SVG
+    const SVG_ROCK = `
+      <svg class="rock-svg" viewBox="0 0 64 64" aria-label="바위 장애물">
+        <polygon points="8,46 15,21 33,10 51,19 57,44 39,54 18,53" fill="#475569" stroke="#94a3b8" stroke-width="2.5" stroke-linejoin="round"/>
+        <polygon points="15,21 33,10 38,32 18,39" fill="#64748b"/>
+        <polygon points="33,10 51,19 46,35 38,32" fill="#334155"/>
+        <polygon points="18,39 38,32 39,54 18,53" fill="#1e293b"/>
+      </svg>`;
+
+    // 도착 시 완성되는 눈사람 SVG
+    const SVG_SNOWMAN = `
+      <svg class="snowman-sprite" viewBox="0 0 64 64" aria-label="완성된 눈사람">
+        <circle cx="32" cy="45" r="15" fill="#f8fafc" stroke="#93c5fd" stroke-width="2"/>
+        <circle cx="32" cy="25" r="10.5" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+        <rect x="22" y="32" width="20" height="5" rx="2.5" fill="#ef4444"/>
+        <rect x="35" y="34" width="5" height="10" rx="2" fill="#dc2626"/>
+        <rect x="20" y="14" width="24" height="3.5" rx="1.5" fill="#1e293b"/>
+        <rect x="24" y="5" width="16" height="10" rx="2" fill="#334155"/>
+        <rect x="24" y="11.5" width="16" height="2.5" fill="#f59e0b"/>
+        <circle cx="28.5" cy="23.5" r="1.5" fill="#0f172a"/>
+        <circle cx="35.5" cy="23.5" r="1.5" fill="#0f172a"/>
+        <polygon points="32,26 40,27.5 32,29" fill="#f97316"/>
+        <circle cx="32" cy="42" r="1.8" fill="#1e293b"/>
+        <circle cx="32" cy="48" r="1.8" fill="#1e293b"/>
+      </svg>`;
+
+    document.getElementById('modalSnowman').innerHTML = SVG_SNOWMAN;
+
+    const DIFF_CONFIG = {
+      easy: { label: '5×5 입문', size: 5, minTurns: 2, maxTurns: 3, fireCount: 0, gateCount: 0, extraSnow: 4, rockCount: 0 },
+      normal: { label: '6×6 보통', size: 6, minTurns: 4, maxTurns: 5, fireCount: 2, gateCount: 1, extraSnow: 7, rockCount: 3 },
+      hard: { label: '7×7 도전', size: 7, minTurns: 6, maxTurns: 8, fireCount: 4, gateCount: 2, extraSnow: 12, rockCount: 6 }
+    };
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generatePuzzle(diff) {
+      const cfg = DIFF_CONFIG[diff];
+      const n = cfg.size;
+
+      for (let attempt = 0; attempt < 3000; attempt++) {
+        const targetTurns = randInt(cfg.minTurns, cfg.maxTurns);
+        const startDir = randInt(0, 3);
+        const start = [randInt(0, n - 1), randInt(0, n - 1)];
+
+        const visited = Array.from({ length: n }, () => Array(n).fill(false));
+        const solutionRamps = {};
+        const pathCells = [start];
+        visited[start[0]][start[1]] = true;
+
+        let curR = start[0], curC = start[1], curDir = startDir;
+        let turns = 0;
+        let ok = true;
+
+        for (let t = 0; t <= targetTurns; t++) {
+          const isLast = (t === targetTurns);
+          const validSteps = [];
+          for (let step = 1; step <= n - 1; step++) {
+            const nr = curR + DR[curDir] * step;
+            const nc = curC + DC[curDir] * step;
+            if (nr < 0 || nr >= n || nc < 0 || nc >= n) break;
+            if (visited[nr][nc]) break;
+            validSteps.push(step);
+          }
+          if (!validSteps.length) { ok = false; break; }
+
+          const stepLen = validSteps[randInt(0, validSteps.length - 1)];
+          for (let s = 1; s <= stepLen; s++) {
+            curR += DR[curDir];
+            curC += DC[curDir];
+            visited[curR][curC] = true;
+            pathCells.push([curR, curC]);
+          }
+
+          if (!isLast) {
+            const nextDirs = [curDir === 0 || curDir === 2 ? 1 : 0, curDir === 0 || curDir === 2 ? 3 : 2];
+            const usable = nextDirs.filter(d => {
+              const nr = curR + DR[d];
+              const nc = curC + DC[d];
+              return nr >= 0 && nr < n && nc >= 0 && nc < n && !visited[nr][nc];
+            });
+            if (!usable.length) { ok = false; break; }
+            const nextDir = usable[randInt(0, usable.length - 1)];
+            solutionRamps[`${curR},${curC}`] = getRampType(curDir, nextDir);
+            curDir = nextDir;
+            turns++;
+          }
+        }
+
+        if (!ok || turns < cfg.minTurns || pathCells.length < 4) continue;
+
+        const goal = [curR, curC];
+        const tiles = Array.from({ length: n }, () => Array(n).fill('empty'));
+        const gateLimits = Array.from({ length: n }, () => Array(n).fill(0));
+
+        const straightCells = pathCells.slice(1, -1).filter(([r, c]) => !solutionRamps[`${r},${c}`]);
+        let ballSizeSim = 1;
+        let firesPlaced = 0;
+        let gatesPlaced = 0;
+
+        for (const [r, c] of straightCells) {
+          if (firesPlaced < cfg.fireCount && ballSizeSim >= 2 && Math.random() < 0.32) {
+            tiles[r][c] = 'fire';
+            ballSizeSim--;
+            firesPlaced++;
+          } else if (gatesPlaced < cfg.gateCount && Math.random() < 0.25) {
+            tiles[r][c] = 'gate';
+            gateLimits[r][c] = Math.max(1, ballSizeSim);
+            gatesPlaced++;
+          } else {
+            tiles[r][c] = 'snow';
+            ballSizeSim++;
+          }
+        }
+
+        if (ballSizeSim < 1) continue;
+        const targetSize = ballSizeSim;
+
+        let extra = 0;
+        let rocks = 0;
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (visited[r][c]) continue;
+            const roll = Math.random();
+            if (rocks < cfg.rockCount && roll < 0.22) {
+              tiles[r][c] = 'rock';
+              rocks++;
+            } else if (extra < cfg.extraSnow && roll < 0.62) {
+              tiles[r][c] = Math.random() < 0.65 ? 'snow' : 'fire';
+              extra++;
+            }
+          }
+        }
+
+        return {
+          diff,
+          label: cfg.label,
+          size: n,
+          start,
+          startDir,
+          goal,
+          targetSize,
+          tiles,
+          gateLimits,
+          solutionRamps,
+          maxRamps: Object.keys(solutionRamps).length
+        };
+      }
+
+      return {
+        diff: 'easy',
+        label: '5×5 입문',
+        size: 5,
+        start: [0, 0],
+        startDir: 1,
+        goal: [4, 4],
+        targetSize: 3,
+        tiles: [
+          ['empty', 'snow', 'empty', 'empty', 'empty'],
+          ['empty', 'empty', 'empty', 'empty', 'empty'],
+          ['empty', 'empty', 'empty', 'snow', 'empty'],
+          ['empty', 'empty', 'empty', 'empty', 'empty'],
+          ['empty', 'empty', 'empty', 'empty', 'empty']
+        ],
+        gateLimits: Array.from({ length: 5 }, () => Array(5).fill(0)),
+        solutionRamps: { '0,4': '\\', '2,4': '/', '2,2': '\\', '4,2': '/' },
+        maxRamps: 4
+      };
+    }
+
+    // ====== 게임 상태 ======
+    let currentDiff = 'easy';
+    let puzzle = null;
+    let size = 5;
+    let ramps = {};
+    let lockedHints = {};
+    let isRolling = false;
+    let hasFailed = false;
+    let rollTimer = null;
+    let ballPos = null;
+    let ballSize = 1;
+    let trailSet = new Set();
+    let meltedSet = new Set();
+    let hintsUsed = 0;
+    let cleared = false;
+    let startTime = 0;
+    let timerInterval = null;
+
+    const introView = document.getElementById('introView');
+    const gameView = document.getElementById('gameView');
+    const gridEl = document.getElementById('grid');
+    const modePill = document.getElementById('modePill');
+    const timerEl = document.getElementById('timerEl');
+    const rampsUsedEl = document.getElementById('rampsUsedEl');
+    const rampsMaxEl = document.getElementById('rampsMaxEl');
+    const targetSizeEl = document.getElementById('targetSizeEl');
+    const curSizeEl = document.getElementById('curSizeEl');
+    const rollBtn = document.getElementById('rollBtn');
+    const hintBtn = document.getElementById('hintBtn');
+    const clearModal = document.getElementById('clearModal');
+
+    function formatTime(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      return `${Math.floor(totalSec / 60)}분 ${String(totalSec % 60).padStart(2, '0')}초`;
+    }
+    function updateTimer() {
+      if (!cleared) timerEl.textContent = formatTime(performance.now() - startTime);
+    }
+    function updateTokenUI() {
+      const count = getTokens();
+      document.querySelectorAll('.token-value').forEach(el => { el.textContent = count; });
+      if (hintBtn) hintBtn.disabled = cleared || isRolling || count <= 0;
+    }
+
+    function updateRollButton() {
+      if (hasFailed) {
+        rollBtn.textContent = '다시하기 ↺';
+        rollBtn.classList.add('retry-mode');
+      } else {
+        rollBtn.textContent = '굴리기 ▶';
+        rollBtn.classList.remove('retry-mode');
+      }
+      rollBtn.disabled = isRolling || cleared;
+    }
+
+    function resetBallPosition() {
+      stopRolling();
+      hasFailed = false;
+      ballPos = null;
+      ballSize = 1;
+      trailSet.clear();
+      meltedSet.clear();
+      updateRollButton();
+      updateTokenUI();
+      render();
+    }
+
+    function saveCurrentGame() {
+      if (cleared || !puzzle) return;
+      saveGameState({
+        currentDiff, puzzle, size, ramps, lockedHints, hintsUsed,
+        elapsedMs: Math.max(0, performance.now() - startTime)
+      });
+    }
+
+    function updateResumeUI() {
+      const btn = document.getElementById('resumeBtn');
+      const saved = loadGameState();
+      if (!saved || !saved.puzzle) { btn.classList.add('hidden'); return; }
+      document.getElementById('resumeTitle').textContent = `이어하기 · ${saved.puzzle.label}`;
+      document.getElementById('resumeSub').textContent =
+        `경과 ${formatTime(saved.elapsedMs || 0)} · 배치 ${Object.keys(saved.ramps || {}).length}/${saved.puzzle.maxRamps}`;
+      btn.classList.remove('hidden');
+    }
+
+    function resumeSavedGame() {
+      const saved = loadGameState();
+      if (!saved || !saved.puzzle) { updateResumeUI(); return; }
+      stopRolling();
+      clearInterval(timerInterval);
+      cleared = false;
+      hasFailed = false;
+      clearModal.classList.remove('show');
+
+      currentDiff = saved.currentDiff;
+      puzzle = saved.puzzle;
+      size = saved.size;
+      ramps = saved.ramps || {};
+      lockedHints = saved.lockedHints || {};
+      hintsUsed = saved.hintsUsed || 0;
+      ballPos = null;
+      ballSize = 1;
+      trailSet.clear();
+      meltedSet.clear();
+
+      modePill.textContent = puzzle.label;
+      introView.classList.add('hidden');
+      gameView.classList.remove('hidden');
+      updateRollButton();
+      updateTokenUI();
+
+      startTime = performance.now() - (saved.elapsedMs || 0);
+      timerEl.textContent = formatTime(saved.elapsedMs || 0);
+      timerInterval = setInterval(updateTimer, 250);
+      render();
+    }
+
+    function startNewPuzzle(diff) {
+      stopRolling();
+      clearInterval(timerInterval);
+      currentDiff = diff;
+      puzzle = generatePuzzle(diff);
+      size = puzzle.size;
+      ramps = {};
+      lockedHints = {};
+      hintsUsed = 0;
+      cleared = false;
+      hasFailed = false;
+      ballPos = null;
+      ballSize = 1;
+      trailSet.clear();
+      meltedSet.clear();
+      clearModal.classList.remove('show');
+
+      modePill.textContent = puzzle.label;
+      introView.classList.add('hidden');
+      gameView.classList.remove('hidden');
+      updateRollButton();
+      updateTokenUI();
+
+      timerEl.textContent = '0분 00초';
+      startTime = performance.now();
+      timerInterval = setInterval(updateTimer, 250);
+      render();
+      saveCurrentGame();
+    }
+
+    function stopRolling() {
+      isRolling = false;
+      if (rollTimer) { clearTimeout(rollTimer); rollTimer = null; }
+      updateRollButton();
+    }
+
+    function failRun(message) {
+      hasFailed = true;
+      stopRolling();
+      updateTokenUI();
+      render();
+      showToast(message);
+    }
+
+    function toggleRamp(r, c) {
+      if (cleared || isRolling) return;
+      const key = `${r},${c}`;
+      if (lockedHints[key]) return;
+      if (r === puzzle.start[0] && c === puzzle.start[1]) return;
+      if (r === puzzle.goal[0] && c === puzzle.goal[1]) return;
+      if (puzzle.tiles[r][c] !== 'empty') return;
+
+      hasFailed = false;
+      trailSet.clear();
+      meltedSet.clear();
+      ballPos = null;
+      ballSize = 1;
+
+      const cur = ramps[key];
+      if (!cur) {
+        if (Object.keys(ramps).length >= puzzle.maxRamps) {
+          showToast(`경사판은 최대 ${puzzle.maxRamps}개까지 놓을 수 있습니다!`);
+          return;
+        }
+        ramps[key] = '/';
+      } else if (cur === '/') {
+        ramps[key] = '\\';
+      } else {
+        delete ramps[key];
+      }
+
+      updateRollButton();
+      saveCurrentGame();
+      render();
+    }
+
+    function handleRollButtonClick() {
+      if (cleared || isRolling) return;
+      if (hasFailed) {
+        resetBallPosition();
+        return;
+      }
+      runSimulation();
+    }
+
+    function runSimulation() {
+      if (cleared || isRolling) return;
+      isRolling = true;
+      hasFailed = false;
+      updateRollButton();
+      hintBtn.disabled = true;
+      trailSet.clear();
+      meltedSet.clear();
+
+      let r = puzzle.start[0];
+      let c = puzzle.start[1];
+      let dir = puzzle.startDir;
+      ballSize = 1;
+      ballPos = [r, c];
+      trailSet.add(`${r},${c}`);
+      const hitRamps = new Set();
+      render();
+
+      let steps = 0;
+      const maxSteps = size * size * 2;
+
+      function tick() {
+        if (!isRolling) return;
+        steps++;
+        const nr = r + DR[dir];
+        const nc = c + DC[dir];
+
+        if (nr < 0 || nr >= size || nc < 0 || nc >= size || steps > maxSteps) {
+          failRun('보드 밖으로 벗어났습니다! 다시하기를 눌러 조정해 보세요.');
+          return;
+        }
+
+        r = nr;
+        c = nc;
+        ballPos = [r, c];
+        const key = `${r},${c}`;
+        trailSet.add(key);
+
+        if (r === puzzle.goal[0] && c === puzzle.goal[1]) {
+          const placedCount = Object.keys(ramps).length;
+          if (ballSize !== puzzle.targetSize) {
+            failRun(`도착했지만 크기가 다릅니다! (현재 ${ballSize} / 목표 ${puzzle.targetSize})`);
+            return;
+          }
+          if (placedCount < puzzle.maxRamps) {
+            failRun(`크기는 맞았지만 경사판을 모두 사용해야 합니다! (${placedCount} / ${puzzle.maxRamps})`);
+            return;
+          }
+          if (hitRamps.size < puzzle.maxRamps) {
+            failRun(`배치한 모든 경사판을 통과해야 합니다! (통과 ${hitRamps.size} / ${puzzle.maxRamps})`);
+            return;
+          }
+
+          cleared = true;
+          hasFailed = false;
+          stopRolling();
+          clearGameState();
+          updateResumeUI();
+          clearInterval(timerInterval);
+          render();
+
+          const elapsed = formatTime(performance.now() - startTime);
+          timerEl.textContent = elapsed;
+          let rewardMsg = '';
+          if (currentDiff === 'hard' && hintsUsed === 0) {
+            const today = getTodayStr();
+            if (localStorage.getItem(DAILY_REWARD_KEY) !== today) {
+              setTokens(getTokens() + 1);
+              localStorage.setItem(DAILY_REWARD_KEY, today);
+              rewardMsg = ' (+토큰 ◈1 획득!)';
+              showToast('7×7 도전 무힌트 보상! 토큰 ◈1개가 지급되었습니다.');
+            }
+          }
+          document.getElementById('modalSub').textContent = `정확한 크기(${puzzle.targetSize})로 눈사람이 완성되었습니다.${rewardMsg}`;
+          document.getElementById('modalTime').textContent = elapsed;
+          document.getElementById('modalHints').textContent = `${hintsUsed}회`;
+          setTimeout(() => clearModal.classList.add('show'), 450);
+          return;
+        }
+
+        const tile = puzzle.tiles[r][c];
+        if (tile === 'snow' && !meltedSet.has(key)) {
+          ballSize += 1;
+          meltedSet.add(key);
+        } else if (tile === 'fire') {
+          ballSize -= 1;
+          if (ballSize <= 0) {
+            failRun('화덕에서 눈덩이가 모두 녹아버렸습니다! 다시하기를 눌러 보세요.');
+            return;
+          }
+        } else if (tile === 'rock') {
+          failRun('바위에 부딪혔습니다! 다시하기를 눌러 경사판을 조정해 보세요.');
+          return;
+        } else if (tile === 'gate' && ballSize > puzzle.gateLimits[r][c]) {
+          failRun(`좁은 문 통과 실패! (현재 ${ballSize} > 제한 ${puzzle.gateLimits[r][c]})`);
+          return;
+        }
+
+        if (ramps[key] === '/') {
+          hitRamps.add(key);
+          dir = reflectSlash(dir);
+        } else if (ramps[key] === '\\') {
+          hitRamps.add(key);
+          dir = reflectBackslash(dir);
+        }
+
+        render();
+        rollTimer = setTimeout(tick, 180);
+      }
+
+      rollTimer = setTimeout(tick, 180);
+    }
+
+    function useHint() {
+      if (cleared || isRolling || !puzzle) return;
+      const tokens = getTokens();
+      if (tokens <= 0) {
+        showToast('토큰이 부족합니다.');
+        return;
+      }
+
+      if (hasFailed) {
+        resetBallPosition();
+      }
+
+      const entries = Object.entries(puzzle.solutionRamps);
+      for (const [key, correctType] of entries) {
+        if (ramps[key] !== correctType) {
+          if (!ramps[key] && Object.keys(ramps).length >= puzzle.maxRamps) {
+            const removable = Object.keys(ramps).find(k => !lockedHints[k] && puzzle.solutionRamps[k] !== ramps[k]);
+            if (removable) delete ramps[removable];
+          }
+          ramps[key] = correctType;
+          lockedHints[key] = true;
+          hintsUsed++;
+          setTokens(tokens - 1);
+          saveCurrentGame();
+          render();
+          showToast('정답 경사판 1개가 금빛으로 고정되었습니다!');
+          return;
+        }
+      }
+      showToast('모든 경사판이 이미 올바르게 배치되어 있습니다! [굴리기 ▶]를 눌러보세요.');
+    }
+
+    function render() {
+      gridEl.innerHTML = '';
+      gridEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const key = `${r},${c}`;
+          const isStart = r === puzzle.start[0] && c === puzzle.start[1];
+          const isGoal = r === puzzle.goal[0] && c === puzzle.goal[1];
+          const tile = puzzle.tiles[r][c];
+          const ramp = ramps[key];
+
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+
+          if (trailSet.has(key)) cell.classList.add('trail');
+
+          if (isStart) {
+            cell.classList.add('start');
+            cell.innerHTML = `<span class="start-dir-badge">${DIR_ARROW[puzzle.startDir]}</span>`;
+            if (!ballPos && !isRolling && !cleared) {
+              const ball = document.createElement('div');
+              ball.className = 'snowball-sprite';
+              ball.style.width = '50%';
+              ball.style.height = '50%';
+              ball.style.fontSize = '13px';
+              ball.textContent = '1';
+              cell.appendChild(ball);
+            }
+          } else if (isGoal) {
+            cell.classList.add('goal');
+            if (cleared) {
+              cell.classList.add('snowman-done');
+              cell.innerHTML = SVG_SNOWMAN;
+            } else {
+              cell.innerHTML = `<div class="goal-wrap"><span class="goal-flag">🚩</span><span class="goal-num">${puzzle.targetSize}</span></div>`;
+            }
+          } else if (tile === 'snow') {
+            cell.classList.add('snow');
+            if (meltedSet.has(key)) cell.classList.add('melted');
+            else cell.innerHTML = `<span class="snow-flake">❄️</span>`;
+          } else if (tile === 'fire') {
+            cell.classList.add('fire');
+            cell.innerHTML = `<span style="font-size:19px;">🔥</span>`;
+          } else if (tile === 'rock') {
+            cell.classList.add('rock');
+            cell.innerHTML = SVG_ROCK;
+          } else if (tile === 'gate') {
+            cell.classList.add('gate');
+            cell.innerHTML = `<span class="gate-label">≤${puzzle.gateLimits[r][c]}</span>`;
+          } else {
+            cell.classList.add('placeable');
+            if (lockedHints[key]) cell.classList.add('locked-hint');
+            if (ramp === '/') cell.innerHTML = SVG_SLASH;
+            else if (ramp === '\\') cell.innerHTML = SVG_BACKSLASH;
+            cell.addEventListener('click', () => toggleRamp(r, c));
+          }
+
+          if (ballPos && ballPos[0] === r && ballPos[1] === c && !cleared) {
+            const ball = document.createElement('div');
+            ball.className = 'snowball-sprite';
+            const pct = Math.min(82, 42 + ballSize * 7);
+            ball.style.width = `${pct}%`;
+            ball.style.height = `${pct}%`;
+            ball.style.fontSize = `${Math.min(18, 12 + ballSize)}px`;
+            ball.textContent = ballSize;
+            cell.appendChild(ball);
+          }
+
+          gridEl.appendChild(cell);
+        }
+      }
+
+      const used = Object.keys(ramps).length;
+      rampsUsedEl.textContent = used;
+      rampsMaxEl.textContent = puzzle.maxRamps;
+      rampsUsedEl.className = used === puzzle.maxRamps ? 'match' : '';
+      targetSizeEl.textContent = puzzle.targetSize;
+      curSizeEl.textContent = ballSize;
+      curSizeEl.className = ballSize === puzzle.targetSize ? 'match' : '';
+    }
+
+    function showIntro() {
+      stopRolling();
+      clearInterval(timerInterval);
+      clearModal.classList.remove('show');
+      if (!cleared && puzzle && !gameView.classList.contains('hidden')) saveCurrentGame();
+      gameView.classList.add('hidden');
+      introView.classList.remove('hidden');
+      updateTokenUI();
+      updateResumeUI();
+    }
+
+    document.querySelectorAll('.diff-card').forEach(card => {
+      card.addEventListener('click', () => startNewPuzzle(card.dataset.diff));
+    });
+    document.getElementById('resumeBtn').addEventListener('click', resumeSavedGame);
+    document.getElementById('backBtn').addEventListener('click', showIntro);
+    document.getElementById('modalBackBtn').addEventListener('click', showIntro);
+    document.getElementById('newBtn').addEventListener('click', () => startNewPuzzle(currentDiff));
+    document.getElementById('nextBtn').addEventListener('click', () => startNewPuzzle(currentDiff));
+    document.getElementById('clearRampsBtn').addEventListener('click', () => {
+      if (cleared || isRolling) return;
+      ramps = Object.fromEntries(Object.entries(ramps).filter(([k]) => lockedHints[k]));
+      resetBallPosition();
+      saveCurrentGame();
+    });
+    rollBtn.addEventListener('click', handleRollButtonClick);
+    hintBtn.addEventListener('click', useHint);
+
+    window.addEventListener('beforeunload', () => {
+      if (!cleared && !gameView.classList.contains('hidden')) saveCurrentGame();
+    });
+
+    updateTokenUI();
+    updateResumeUI();
+  </script>
+</body>
+
+</html>
