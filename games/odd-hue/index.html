@@ -124,4 +124,93 @@
         const hardZones = [
           { hMin: 100, hMax: 150, sMin: 60, sMax: 85, lMin: 40, lMax: 58 }, // 녹색~청록 고채도
           { hMin: 225, hMax: 295, sMin: 35, sMax: 65, lMin: 28, lMax: 45 }, // 어두운 블루~보라
-          { h
+          { hMin: 170, hMax: 210, sMin: 18, sMax: 35, lMin: 35, lMax: 52 }  // 탁한 저채도 시안·슬레이트
+        ];
+        const zone = hardZones[Math.floor(Math.random() * hardZones.length)];
+
+        hue = zone.hMin + Math.floor(Math.random() * (zone.hMax - zone.hMin));
+        sat = zone.sMin + Math.floor(Math.random() * (zone.sMax - zone.sMin));
+        light = zone.lMin + Math.floor(Math.random() * (zone.lMax - zone.lMin));
+        diff = Math.max(2.5, 4.8 - (level - 15) * 0.25);
+      }
+
+      grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+      grid.innerHTML = '';
+
+      for (let i = 0; i < total; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'swatch';
+        const l = i === oddIdx ? (light > 52 ? light - diff : light + diff) : light;
+        btn.style.background = `hsl(${hue}, ${sat}%, ${l}%)`;
+        btn.addEventListener('pointerdown', () => {
+          if (!playing) return;
+          getAudioCtx();
+          if (i === oddIdx) {
+            playTone(587.33 + Math.min(level * 20, 300), 0.1, 'triangle', 0, 0.13);
+            level++;
+            levelEl.textContent = String(level);
+            render();
+          } else {
+            playTone(180, 0.14, 'sawtooth', 0, 0.09);
+            timeLeft = Math.max(0, timeLeft - 2);
+            timeEl.textContent = String(timeLeft);
+          }
+        });
+        grid.appendChild(btn);
+      }
+    }
+
+    function start() {
+      getAudioCtx();
+      level = 1;
+      timeLeft = 30;
+      playing = true;
+      levelEl.textContent = '1';
+      timeEl.textContent = '30';
+      shareResultBtn.style.display = 'none';
+      startBtn.style.display = 'none';
+      render();
+      clearInterval(timer);
+      timer = setInterval(() => {
+        timeLeft--;
+        timeEl.textContent = String(timeLeft);
+        if (timeLeft > 0 && timeLeft <= 5) {
+          playTone(740, 0.06, 'sine', 0, 0.08);
+        }
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          playing = false;
+          playTone(523.25, 0.2, 'triangle', 0, 0.12);
+          playTone(392.00, 0.3, 'triangle', 0.1, 0.12);
+          const score = level - 1;
+          const prev = Number(localStorage.getItem(BEST_KEY) || '0');
+          if (score > prev) {
+            localStorage.setItem(BEST_KEY, String(score));
+            loadBest();
+          }
+          lastShareText = `30초 기록: ${score}단계 성공 (최고 ${bestEl.textContent}단계)`;
+          shareResultBtn.style.display = 'inline-flex';
+          startBtn.style.display = 'inline-block';
+          startBtn.textContent = `종료! (${score}단계 성공) 다시 하기`;
+        }
+      }, 1000);
+    }
+
+    soundToggle.addEventListener('click', () => {
+      soundOn = !soundOn;
+      soundToggle.textContent = soundOn ? '소리 ON' : '소리 OFF';
+    });
+
+    startBtn.addEventListener('click', start);
+
+    shareResultBtn.addEventListener('click', () => {
+      baShare({
+        title: '어긋난 색조 도전 기록!',
+        text: lastShareText
+      });
+    });
+
+    loadBest();
+  </script>
+</body>
+</html>
