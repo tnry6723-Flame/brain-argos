@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -15,19 +16,56 @@
       --teal: #2dd4bf;
       --gold: #f59e0b;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
     }
-    a { color: inherit; text-decoration: none; }
-    .container { width: 100%; max-width: 640px; margin: 0 auto; padding: 0 20px; }
-    header { border-bottom: 1px solid var(--border); background: rgba(11,14,20,.85); }
-    .nav { display: flex; justify-content: space-between; align-items: center; height: 60px; font-size: .9rem; }
-    .back { color: var(--muted); font-weight: 600; }
-    .nav-right { display: flex; align-items: center; gap: 12px; }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 14, 20, .85);
+    }
+
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 60px;
+      font-size: .9rem;
+    }
+
+    .back {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
     .sound-btn {
       background: var(--card);
       border: 1px solid var(--border);
@@ -37,6 +75,7 @@
       font-size: .78rem;
       cursor: pointer;
     }
+
     .panel {
       margin: 32px 0 24px;
       background: var(--card);
@@ -45,6 +84,7 @@
       padding: 36px 24px;
       text-align: center;
     }
+
     .top-bar {
       display: flex;
       justify-content: space-between;
@@ -53,9 +93,22 @@
       color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
-    .top-bar strong { color: var(--gold); }
-    h1 { font-size: 1.9rem; margin-bottom: 8px; }
-    .sub { color: var(--muted); font-size: .95rem; margin-bottom: 28px; line-height: 1.5; }
+
+    .top-bar strong {
+      color: var(--gold);
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      margin-bottom: 8px;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: .95rem;
+      margin-bottom: 28px;
+      line-height: 1.5;
+    }
 
     /* 숨결 애니메이션 영역 */
     .breath-wrap {
@@ -67,31 +120,44 @@
       align-items: center;
       justify-content: center;
     }
+
     .breath-ring {
       position: absolute;
       width: 140px;
       height: 140px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(45,212,191,.28) 0%, rgba(96,165,250,.12) 55%, rgba(11,14,20,0) 75%);
-      border: 1.5px solid rgba(45,212,191,.45);
-      box-shadow: 0 0 36px rgba(45,212,191,.2);
+      background: radial-gradient(circle, rgba(45, 212, 191, .28) 0%, rgba(96, 165, 250, .12) 55%, rgba(11, 14, 20, 0) 75%);
+      border: 1.5px solid rgba(45, 212, 191, .45);
+      box-shadow: 0 0 36px rgba(45, 212, 191, .2);
       transform: scale(0.85);
       opacity: 0.7;
       transition: border-color .25s ease, box-shadow .25s ease;
     }
+
     .breath-ring.breathing {
       animation: breathe 4s ease-in-out infinite;
     }
+
     .breath-ring.perfect {
       border-color: var(--gold);
-      background: radial-gradient(circle, rgba(245,158,11,.32) 0%, rgba(245,158,11,.08) 60%, rgba(11,14,20,0) 78%);
-      box-shadow: 0 0 42px rgba(245,158,11,.4);
+      background: radial-gradient(circle, rgba(245, 158, 11, .32) 0%, rgba(245, 158, 11, .08) 60%, rgba(11, 14, 20, 0) 78%);
+      box-shadow: 0 0 42px rgba(245, 158, 11, .4);
       transform: scale(1);
       opacity: 1;
     }
+
     @keyframes breathe {
-      0%, 100% { transform: scale(0.85); opacity: 0.7; }
-      50% { transform: scale(1.22); opacity: 0.95; }
+
+      0%,
+      100% {
+        transform: scale(0.85);
+        opacity: 0.7;
+      }
+
+      50% {
+        transform: scale(1.22);
+        opacity: 0.95;
+      }
     }
 
     .display {
@@ -103,8 +169,16 @@
       font-variant-numeric: tabular-nums;
       color: var(--teal);
     }
-    .display.running { color: #e6ecf5; font-size: 1.25rem; font-weight: 700; }
-    .display.perfect { color: var(--gold); }
+
+    .display.running {
+      color: #e6ecf5;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .display.perfect {
+      color: var(--gold);
+    }
 
     .diff {
       min-height: 28px;
@@ -113,6 +187,7 @@
       margin-bottom: 24px;
       font-variant-numeric: tabular-nums;
     }
+
     .btn {
       padding: 15px 40px;
       border: none;
@@ -124,9 +199,21 @@
       cursor: pointer;
       transition: transform .08s ease;
     }
-    .btn:active { transform: scale(0.97); }
-    .btn.stop { background: var(--teal); }
-    .hint { margin-top: 14px; font-size: .82rem; color: var(--muted); }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn.stop {
+      background: var(--teal);
+    }
+
+    .hint {
+      margin-top: 14px;
+      font-size: .82rem;
+      color: var(--muted);
+    }
+
     .info {
       background: #131823;
       border: 1px solid var(--border);
@@ -134,10 +221,20 @@
       padding: 20px;
       margin-bottom: 40px;
     }
-    .info h2 { font-size: 1rem; margin-bottom: 6px; }
-    .info p { font-size: .88rem; color: var(--muted); line-height: 1.6; }
+
+    .info h2 {
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+
+    .info p {
+      font-size: .88rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
   </style>
 </head>
+
 <body>
   <header>
     <div class="container nav">
@@ -167,6 +264,17 @@
       <div class="diff" id="diffEl">준비 완료</div>
 
       <button class="btn" id="actionBtn">시작하기</button>
+      <button id="shareResultBtn" class="ba-share-btn" style="display: none; max-width: 240px; margin: 12px auto 0;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"></circle>
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="19" r="3"></circle>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+        </svg>
+        기록 공유하기
+      </button>
       <div class="hint">PC에서는 <strong>스페이스바(Space)</strong>로도 조작할 수 있습니다.</div>
     </div>
 
@@ -178,7 +286,7 @@
       </p>
     </section>
   </main>
-
+  <script src="../../js/share.js?v=2"></script>
   <script>
     const breathRing = document.getElementById('breathRing');
     const display = document.getElementById('display');
@@ -186,6 +294,8 @@
     const bestEl = document.getElementById('bestEl');
     const actionBtn = document.getElementById('actionBtn');
     const soundToggle = document.getElementById('soundToggle');
+    const shareResultBtn = document.getElementById('shareResultBtn');
+    let lastShareText = '';
 
     const BEST_KEY = 'ba_breath_10s_best';
 
@@ -258,6 +368,7 @@
         startTime = performance.now();
         breathRing.className = 'breath-ring breathing';
         display.className = 'display';
+        shareResultBtn.style.display = 'none';
         display.textContent = '0.00s';
         diffEl.textContent = `처음 ${PREVIEW_SECONDS}초만 보입니다. 박자를 잡아보세요!`;
         actionBtn.className = 'btn stop';
@@ -298,6 +409,8 @@
         }
 
         actionBtn.className = 'btn';
+        lastShareText = `기록: ${elapsed.toFixed(2)}초 (오차 ${sign}${diff.toFixed(2)}초)`;
+        shareResultBtn.style.display = 'inline-flex';
         actionBtn.textContent = '다시 도전하기';
       }
     }
@@ -319,4 +432,5 @@
     loadBest();
   </script>
 </body>
+
 </html>
