@@ -445,6 +445,21 @@
                 0 6px 12px rgba(2, 132, 199, 0.22);
         }
 
+        /* 두꺼운 얼음(2)을 한 명이 밟아 1만 남은 상태: 다음 차례 색상 표시 */
+        .cell.ice-1.need-a {
+            border: 2.5px solid var(--a-color);
+            box-shadow:
+                inset 0 0 10px rgba(59, 130, 246, 0.35),
+                0 4px 0 #1d4ed8;
+        }
+
+        .cell.ice-1.need-b {
+            border: 2.5px solid var(--b-color);
+            box-shadow:
+                inset 0 0 10px rgba(249, 115, 22, 0.35),
+                0 4px 0 #c2410c;
+        }
+
         .cell .crack-svg {
             position: absolute;
             inset: 0;
@@ -539,7 +554,7 @@
             }
         }
 
-        /* 캐릭터가 서 있어도 가려지지 않는 좌상단 두께 배지 */
+        /* 캐릭터가 서 있어도 가려지지 않는 좌상단 두께/차례 배지 */
         .cell .ice-badge {
             position: absolute;
             top: 4px;
@@ -548,7 +563,7 @@
             height: 18px;
             padding: 0 4px;
             border-radius: 999px;
-            background: rgba(8, 47, 73, 0.82);
+            background: rgba(8, 47, 73, 0.85);
             border: 1px solid rgba(224, 242, 254, 0.75);
             color: #e0f2fe;
             font-size: 11px;
@@ -559,6 +574,18 @@
             line-height: 1;
             z-index: 3;
             pointer-events: none;
+        }
+
+        .cell .ice-badge.badge-a {
+            background: var(--a-color);
+            border-color: #dbeafe;
+            color: #fff;
+        }
+
+        .cell .ice-badge.badge-b {
+            background: var(--b-color);
+            border-color: #ffedd5;
+            color: #fff;
         }
 
         .cell .goal-label {
@@ -803,7 +830,7 @@
             <h1 class="title">최후의 빙하 (Thin Ice)</h1>
             <p class="desc">
                 <strong>모든 빙하를 전부 녹이고(남은 빙하 0칸)</strong> 탈출하세요.<br />
-                <strong>U턴 금지</strong> 규칙으로 두꺼운 빙하(2)를 협동해 녹여야 합니다.
+                <strong>두꺼운 빙하(2)</strong>는 <strong>펭귄(A)·물범(B)이 1번씩</strong> 꼭 밟아야 깨집니다!
             </p>
 
             <button id="resumeBtn" class="resume-card hidden">
@@ -825,7 +852,7 @@
                 <button class="diff-card normal" data-diff="normal">
                     <div>
                         <div class="diff-name">6×6 보통</div>
-                        <div class="diff-sub">동선 교차 · 두꺼운 빙하(2회) 1~3칸</div>
+                        <div class="diff-sub">동선 교차 · 두꺼운 빙하(A·B 협동) 1~3칸</div>
                     </div>
                     <span class="diff-badge">보통</span>
                 </button>
@@ -855,7 +882,7 @@
             <div class="rules-box">
                 <strong>규칙:</strong>
                 <ol>
-                    <li><b>갈라진 빙하(1)</b>는 한 번 밟고 떠나면 바다로 무너지며, <b>두꺼운 빙하(2)</b>는 두 번 밟아야 깨집니다.</li>
+                    <li><b>갈라진 빙하(1)</b>는 한 번 밟고 떠나면 바다로 무너지며, <b>두꺼운 빙하(2)</b>는 <b>펭귄(A)과 물범(B)이 1번씩</b> 밟아야 깨집니다.</li>
                     <li><b>방금 떠난 칸으로 바로 되돌아가기(U턴)</b>는 할 수 없습니다.</li>
                     <li><b>남은 빙하가 정확히 0칸</b>인 상태로 <b>펭귄(A)</b>과 <b>물범(B)</b>이 각자 탈출구에 도달하면 클리어!</li>
                 </ol>
@@ -993,17 +1020,54 @@
             setTimeout(() => toast.classList.remove('show'), 3200);
         }
 
-        // ====== 난이도 설정 (전 난이도 자유 이동 + U턴 금지) ======
+        // ====== 난이도 설정 (전 난이도 자유 이동 + U턴 금지 + 두꺼운 빙하 A·B 협동) ======
         const DIFF_CONFIG = {
             easy: { label: '5×5 입문', size: 5, stepsMin: 12, stepsMax: 15, minTwo: 0, maxTwo: 1, minDist: 2, minDeadEnds: 0, minCross: 0, alternating: false },
-            normal: { label: '6×6 보통', size: 6, stepsMin: 16, stepsMax: 22, minTwo: 1, maxTwo: 3, minDist: 2, minDeadEnds: 0, minCross: 0, alternating: false },
-            hard: { label: '7×7 도전', size: 7, stepsMin: 22, stepsMax: 30, minTwo: 2, maxTwo: 5, minDist: 3, minDeadEnds: 0, minCross: 1, alternating: false }
+            normal: { label: '6×6 보통', size: 6, stepsMin: 16, stepsMax: 22, minTwo: 1, maxTwo: 3, minDist: 2, minDeadEnds: 0, minCross: 1, alternating: false },
+            hard: { label: '7×7 도전', size: 7, stepsMin: 22, stepsMax: 30, minTwo: 2, maxTwo: 4, minDist: 3, minDeadEnds: 0, minCross: 2, alternating: false }
         };
 
         const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
         function manhattan(p1, p2) {
             return Math.abs(p1[0] - p2[0]) + Math.abs(p1[1] - p2[1]);
+        }
+
+        // ====== 맵 끊김 방지: 모든 빙하와 출발·도착 칸이 1덩어리로 연결되어 있는지 검사 ======
+        function isConnected(n, board, sA, sB, gA, gB) {
+            const isWalkable = (r, c) =>
+                board[r][c] > 0 ||
+                (r === sA[0] && c === sA[1]) ||
+                (r === sB[0] && c === sB[1]) ||
+                (r === gA[0] && c === gA[1]) ||
+                (r === gB[0] && c === gB[1]);
+
+            let total = 0;
+            for (let r = 0; r < n; r++) {
+                for (let c = 0; c < n; c++) {
+                    if (isWalkable(r, c)) total++;
+                }
+            }
+
+            const visited = Array.from({ length: n }, () => Array(n).fill(false));
+            const queue = [sA];
+            visited[sA[0]][sA[1]] = true;
+            let reached = 0;
+
+            while (queue.length) {
+                const [r, c] = queue.shift();
+                reached++;
+                for (const [dr, dc] of DIRS) {
+                    const nr = r + dr;
+                    const nc = c + dc;
+                    if (nr < 0 || nr >= n || nc < 0 || nc >= n) continue;
+                    if (visited[nr][nc] || !isWalkable(nr, nc)) continue;
+                    visited[nr][nc] = true;
+                    queue.push([nr, nc]);
+                }
+            }
+
+            return reached === total;
         }
 
         // ====== 데드엔드(외길 구석) 개수 계산 ======
@@ -1032,7 +1096,7 @@
             return deadEnds;
         }
 
-        // ====== 역추적 기반 퍼즐 생성 + U턴 금지 & 병목·협동 교차 필터 ======
+        // ====== 역추적 기반 퍼즐 생성 + A·B 1회씩 교차 밟기 + 맵 연결성 필터 ======
         function generatePuzzle(diff) {
             const cfg = DIFF_CONFIG[diff];
             const n = cfg.size;
@@ -1076,7 +1140,11 @@
 
                         if (board[cur[0]][cur[1]] === 0) {
                             candidates.push([nr, nc, false]);
-                        } else if (board[cur[0]][cur[1]] === 1 && twoCount < cfg.maxTwo) {
+                        } else if (
+                            board[cur[0]][cur[1]] === 1 &&
+                            visitedBy[cur[0]][cur[1]] !== actor && // 같은 캐릭터가 두 번 밟지 못하도록 차단
+                            twoCount < cfg.maxTwo
+                        ) {
                             candidates.push([nr, nc, true]);
                         }
                     }
@@ -1130,6 +1198,9 @@
                 const deadEnds = countDeadEnds(n, board, [rA0, cA0], [rB0, cB0], curA, curB);
                 if (deadEnds < cfg.minDeadEnds) continue;
 
+                // 끊긴 섬 필터링
+                if (!isConnected(n, board, [rA0, cA0], [rB0, cB0], curA, curB)) continue;
+
                 if (verifySolution(n, board, [rA0, cA0], [rB0, cB0], curA, curB, path)) {
                     return {
                         diff,
@@ -1145,7 +1216,7 @@
                 }
             }
 
-            // 폴백 (U턴 없이 14수 검증 완료된 5x5)
+            // 폴백 (연결성 + U턴 없음 14수 검증 완료된 5x5)
             return {
                 diff: 'easy',
                 label: '5×5 입문',
@@ -1179,8 +1250,10 @@
                 ]
             };
         }
+
         function verifySolution(n, board, sA, sB, gA, gB, path) {
             const sim = board.map(row => row.slice());
+            const stepped = Array.from({ length: n }, () => Array(n).fill(null));
             let pA = sA.slice();
             let pB = sB.slice();
             let prevA = null;
@@ -1199,8 +1272,15 @@
                 if (nr === other[0] && nc === other[1]) return false;
                 if (prev && prev[0] === nr && prev[1] === nc) return false;
 
+                // 진입하려는 칸을 같은 캐릭터가 이미 밟아 1만 남은 상태면 진입 불가
+                if (!isGoal(nr, nc) && stepped[nr][nc] === mv.actor) return false;
+
                 if (!isGoal(cur[0], cur[1])) {
                     if (sim[cur[0]][cur[1]] <= 0) return false;
+                    if (stepped[cur[0]][cur[1]] === mv.actor) return false;
+                    if (sim[cur[0]][cur[1]] === 2) {
+                        stepped[cur[0]][cur[1]] = mv.actor;
+                    }
                     sim[cur[0]][cur[1]]--;
                 }
                 if (mv.actor === 'A') {
@@ -1224,10 +1304,12 @@
             return left === 0;
         }
 
-        // ====== 현재 상태에서 정답 경로 스냅샷 추적 (U턴 상태 포함) ======
+        // ====== 현재 상태에서 정답 경로 스냅샷 추적 (U턴 + A·B 1회씩 상태 포함) ======
         function buildSolutionStates(puzzle) {
             const states = [];
+            const n = puzzle.size;
             const sim = puzzle.initialBoard.map(row => row.slice());
+            const stepped = Array.from({ length: n }, () => Array(n).fill(null));
             let pA = puzzle.startA.slice();
             let pB = puzzle.startB.slice();
             let lA = null;
@@ -1236,12 +1318,17 @@
             const gB = puzzle.goalB;
             const isGoal = (r, c) => (r === gA[0] && c === gA[1]) || (r === gB[0] && c === gB[1]);
 
-            const snap = (b, a, bPos, la, lb) => JSON.stringify({ b, a, bPos, la, lb });
-            states.push(snap(sim, pA, pB, lA, lB));
+            const snap = (b, st, a, bPos, la, lb) => JSON.stringify({ b, st, a, bPos, la, lb });
+            states.push(snap(sim, stepped, pA, pB, lA, lB));
 
             for (const mv of (puzzle.solution || [])) {
                 const cur = mv.actor === 'A' ? pA : pB;
-                if (!isGoal(cur[0], cur[1]) && sim[cur[0]][cur[1]] > 0) sim[cur[0]][cur[1]]--;
+                if (!isGoal(cur[0], cur[1]) && sim[cur[0]][cur[1]] > 0) {
+                    if (sim[cur[0]][cur[1]] === 2) {
+                        stepped[cur[0]][cur[1]] = mv.actor;
+                    }
+                    sim[cur[0]][cur[1]]--;
+                }
                 if (mv.actor === 'A') {
                     lA = pA.slice();
                     pA = mv.to.slice();
@@ -1249,13 +1336,13 @@
                     lB = pB.slice();
                     pB = mv.to.slice();
                 }
-                states.push(snap(sim, pA, pB, lA, lB));
+                states.push(snap(sim, stepped, pA, pB, lA, lB));
             }
             return states;
         }
 
         function currentSnapKey() {
-            return JSON.stringify({ b: ice, a: posA, bPos: posB, la: lastPosA, lb: lastPosB });
+            return JSON.stringify({ b: ice, st: steppedBy, a: posA, bPos: posB, la: lastPosA, lb: lastPosB });
         }
 
         // ====== 게임 상태 ======
@@ -1265,6 +1352,7 @@
         let activeHintSteps = [];
         let size = 5;
         let ice = [];
+        let steppedBy = []; // 두꺼운 빙하(2)를 누가 먼저 밟고 떠났는지 ('A' | 'B' | null)
         let posA = [0, 0];
         let posB = [0, 0];
         let lastPosA = null;
@@ -1323,6 +1411,7 @@
                 currentPuzzle,
                 size,
                 ice,
+                steppedBy,
                 posA,
                 posB,
                 lastPosA,
@@ -1367,6 +1456,7 @@
             solutionStates = currentPuzzle ? buildSolutionStates(currentPuzzle) : [];
             size = saved.size;
             ice = saved.ice;
+            steppedBy = saved.steppedBy || Array.from({ length: size }, () => Array(size).fill(null));
             posA = saved.posA;
             posB = saved.posB;
             lastPosA = saved.lastPosA || null;
@@ -1397,6 +1487,7 @@
             activeHintSteps = [];
             size = currentPuzzle.size;
             ice = currentPuzzle.initialBoard.map(row => row.slice());
+            steppedBy = Array.from({ length: size }, () => Array(size).fill(null));
             posA = currentPuzzle.startA.slice();
             posB = currentPuzzle.startB.slice();
             lastPosA = null;
@@ -1425,6 +1516,7 @@
         function resetCurrentPuzzle() {
             if (!currentPuzzle || cleared) return;
             ice = currentPuzzle.initialBoard.map(row => row.slice());
+            steppedBy = Array.from({ length: size }, () => Array(size).fill(null));
             posA = currentPuzzle.startA.slice();
             posB = currentPuzzle.startB.slice();
             lastPosA = null;
@@ -1451,10 +1543,14 @@
             if (isSame(cur, ownGoal)) return false;
             if (Math.abs(cur[0] - r) + Math.abs(cur[1] - c) !== 1) return false;
             if (other[0] === r && other[1] === c) return false;
-            // 전 난이도 U턴 금지 (직전 칸 바로 복귀 불가)
+            // 전 난이도 U턴 금지
             if (last && last[0] === r && last[1] === c) return false;
             if (actor === 'A' && r === goalB[0] && c === goalB[1]) return false;
             if (actor === 'B' && r === goalA[0] && c === goalA[1]) return false;
+
+            // 두꺼운 빙하(2) 협동 규칙: 이미 이 캐릭터가 밟아 1만 남은 칸은 재진입 불가
+            if (!isGoal(r, c) && steppedBy[r][c] === actor) return false;
+
             return isGoal(r, c) || ice[r][c] > 0;
         }
 
@@ -1463,6 +1559,7 @@
             const cur = actor === 'A' ? posA : posB;
             history.push({
                 ice: ice.map(row => row.slice()),
+                steppedBy: steppedBy.map(row => row.slice()),
                 posA: posA.slice(),
                 posB: posB.slice(),
                 lastPosA: lastPosA ? lastPosA.slice() : null,
@@ -1472,6 +1569,9 @@
             });
 
             if (!isGoal(cur[0], cur[1]) && ice[cur[0]][cur[1]] > 0) {
+                if (ice[cur[0]][cur[1]] === 2) {
+                    steppedBy[cur[0]][cur[1]] = actor;
+                }
                 ice[cur[0]][cur[1]]--;
             }
             if (actor === 'A') {
@@ -1531,8 +1631,8 @@
             }
         }
 
-        // ====== 현재 상태에서 실시간 DFS 탐색 (U턴 금지 규칙 준수) ======
-        function solveFromCurrent(startIce, startA, startB, startLastA, startLastB, maxNodes = 12000) {
+        // ====== 현재 상태에서 실시간 DFS 탐색 (U턴 금지 + A·B 협동 규칙 준수) ======
+        function solveFromCurrent(startIce, startStepped, startA, startB, startLastA, startLastB, maxNodes = 12000) {
             const visited = new Set();
             let nodes = 0;
 
@@ -1546,7 +1646,7 @@
                 return left;
             }
 
-            function dfs(b, pA, pB, lA, lB, path) {
+            function dfs(b, st, pA, pB, lA, lB, path) {
                 if (++nodes > maxNodes) return null;
 
                 const left = getLeft(b);
@@ -1554,7 +1654,7 @@
                     return path;
                 }
 
-                const key = JSON.stringify({ b, a: pA, bPos: pB, la: lA, lb: lB });
+                const key = JSON.stringify({ b, st, a: pA, bPos: pB, la: lA, lb: lB });
                 if (visited.has(key)) return null;
                 visited.add(key);
 
@@ -1574,19 +1674,23 @@
                         if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
                         if (nr === info.other[0] && nc === info.other[1]) continue;
                         if (nr === info.otherGoal[0] && nc === info.otherGoal[1]) continue;
-                        // 전 난이도 U턴 금지
                         if (info.last && info.last[0] === nr && info.last[1] === nc) continue;
+                        if (!isGoal(nr, nc) && st[nr][nc] === info.actor) continue;
                         if (!isGoal(nr, nc) && b[nr][nc] <= 0) continue;
 
                         const nb = b.map(row => row.slice());
-                        if (!isGoal(r, c)) nb[r][c]--;
+                        const nst = st.map(row => row.slice());
+                        if (!isGoal(r, c)) {
+                            if (nb[r][c] === 2) nst[r][c] = info.actor;
+                            nb[r][c]--;
+                        }
 
                         const nA = info.actor === 'A' ? [nr, nc] : pA;
                         const nB = info.actor === 'B' ? [nr, nc] : pB;
                         const nLA = info.actor === 'A' ? [r, c] : lA;
                         const nLB = info.actor === 'B' ? [r, c] : lB;
 
-                        const res = dfs(nb, nA, nB, nLA, nLB, path.concat([{ actor: info.actor, to: [nr, nc] }]));
+                        const res = dfs(nb, nst, nA, nB, nLA, nLB, path.concat([{ actor: info.actor, to: [nr, nc] }]));
                         if (res) return res;
                     }
                 }
@@ -1595,6 +1699,7 @@
 
             return dfs(
                 startIce.map(row => row.slice()),
+                startStepped.map(row => row.slice()),
                 startA.slice(),
                 startB.slice(),
                 startLastA ? startLastA.slice() : null,
@@ -1613,7 +1718,7 @@
 
             let nextMoves = null;
 
-            // 1단계: 기존 생성된 정답 경로와 정확히 일치하는지 확인 (가장 빠름)
+            // 1단계: 기존 생성된 정답 경로와 정확히 일치하는지 확인
             if (currentPuzzle.solution && currentPuzzle.solution.length && solutionStates.length) {
                 const curKey = currentSnapKey();
                 const idx = solutionStates.indexOf(curKey);
@@ -1624,13 +1729,12 @@
 
             // 2단계: 순서가 달랐다면 현재 위치에서 실시간 탐색기 실행
             if (!nextMoves) {
-                const livePath = solveFromCurrent(ice, posA, posB, lastPosA, lastPosB);
+                const livePath = solveFromCurrent(ice, steppedBy, posA, posB, lastPosA, lastPosB);
                 if (livePath && livePath.length) {
                     nextMoves = livePath.slice(0, 3);
                 }
             }
 
-            // 해답(기존 또는 실시간)을 찾았으면 토큰 차감 후 ①②③ 오버레이 표시
             if (nextMoves && nextMoves.length) {
                 hintsUsed++;
                 setTokens(tokens - 1);
@@ -1648,12 +1752,12 @@
                 return;
             }
 
-            // 3단계: 실시간 탐색으로도 풀리지 않는 진짜 막힌 상태일 때만 되돌리기 안내
+            // 3단계: 진짜 막힌 상태일 때만 되돌리기 안내
             let undoCount = 0;
             for (let i = history.length - 1; i >= 0; i--) {
                 undoCount++;
                 const h = history[i];
-                const hKey = JSON.stringify({ b: h.ice, a: h.posA, bPos: h.posB, la: h.lastPosA, lb: h.lastPosB });
+                const hKey = JSON.stringify({ b: h.ice, st: h.steppedBy, a: h.posA, bPos: h.posB, la: h.lastPosA, lb: h.lastPosB });
                 if (solutionStates.includes(hKey)) {
                     showToast(`막힌 경로입니다! '되돌리기'를 ${undoCount}번 눌러보세요. (토큰 미차감)`);
                     return;
@@ -1687,6 +1791,7 @@
             for (let r = 0; r < size; r++) {
                 for (let c = 0; c < size; c++) {
                     const val = ice[r][c];
+                    const firstBy = steppedBy[r][c];
                     const cell = document.createElement('div');
                     cell.className = 'cell';
 
@@ -1695,6 +1800,8 @@
                     else if (val === 0) cell.classList.add('water');
                     else if (val === 1) {
                         cell.classList.add('ice-1');
+                        if (firstBy === 'A') cell.classList.add('need-b');
+                        else if (firstBy === 'B') cell.classList.add('need-a');
                         cell.innerHTML = SVG_CRACK;
                     } else {
                         cell.classList.add('ice-2');
@@ -1705,11 +1812,17 @@
                         cell.addEventListener('click', () => moveActor(activeActor, r, c));
                     }
 
-                    // 좌상단 두께 배지 (캐릭터가 올라가 있어도 항상 보임)
+                    // 좌상단 두께 배지 (2칸 또는 A·B 중 한 명이 이미 밟은 칸 표시)
                     if (!isGoal(r, c) && val >= 2) {
                         const badge = document.createElement('span');
                         badge.className = 'ice-badge';
                         badge.textContent = val;
+                        cell.appendChild(badge);
+                    } else if (!isGoal(r, c) && val === 1 && firstBy) {
+                        const badge = document.createElement('span');
+                        const need = firstBy === 'A' ? 'B' : 'A';
+                        badge.className = `ice-badge ${need === 'A' ? 'badge-a' : 'badge-b'}`;
+                        badge.textContent = need;
                         cell.appendChild(badge);
                     }
 
@@ -1792,6 +1905,7 @@
             if (!history.length || cleared) return;
             const last = history.pop();
             ice = last.ice;
+            steppedBy = last.steppedBy || Array.from({ length: size }, () => Array(size).fill(null));
             posA = last.posA;
             posB = last.posB;
             lastPosA = last.lastPosA || null;

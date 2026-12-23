@@ -354,6 +354,13 @@
       animation: pulseHint 0.8s ease;
     }
 
+    .cell.locked {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: rgba(245, 158, 11, 0.08);
+      cursor: default;
+      opacity: 0.42;
+    }
+
     @keyframes pulseHint {
       0% {
         box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
@@ -759,6 +766,7 @@
         hintsUsed,
         board,
         removed,
+        locked,
         solutionRemove,
         elapsedMs: Math.max(0, performance.now() - startTime)
       });
@@ -794,6 +802,7 @@
       hintsUsed = saved.hintsUsed || 0;
       board = saved.board;
       removed = saved.removed;
+      locked = saved.locked || Array.from({ length: size }, () => Array(size).fill(false));
       solutionRemove = saved.solutionRemove;
 
       modePill.textContent = modeLabel;
@@ -868,6 +877,7 @@
 
     let board = [];
     let removed = [];
+    let locked = []; // 힌트로 고정된 칸
     let solutionRemove = [];
     let cleared = false;
     let startTime = 0;
@@ -1021,12 +1031,35 @@
         }
       }
 
-      // 3. 지울 칸에 방해 숫자 채우기
+      // 3. 지울 칸에 방해 숫자 채우기 (중복·상쇄 쌍 비중 강화로 난이도 상승)
       solutionRemove = mask;
       removed = Array.from({ length: size }, () => Array(size).fill(false));
-      board = validBoard.map((row, r) =>
-        row.map((val, c) => (mask[r][c] ? nonZeroRand(4) : val))
-      );
+      locked = Array.from({ length: size }, () => Array(size).fill(false));
+      board = validBoard.map(row => [...row]);
+
+      for (let r = 0; r < size; r++) {
+        // 같은 행의 활성화된 칸(남길 칸)에 들어있는 0이 아닌 숫자 후보 모으기
+        const rowCandidates = [];
+        for (let c = 0; c < size; c++) {
+          if (!mask[r][c] && validBoard[r][c] !== 0) {
+            rowCandidates.push(validBoard[r][c]);
+          }
+        }
+
+        for (let c = 0; c < size; c++) {
+          if (!mask[r][c]) continue;
+
+          // 80% 확률로 같은 행에 있는 숫자와 같거나 부호만 반대(상쇄 쌍)로 배치
+          if (rowCandidates.length > 0 && Math.random() < 0.8) {
+            const pick = rowCandidates[randInt(0, rowCandidates.length - 1)];
+            board[r][c] = Math.random() < 0.5 ? pick : -pick;
+          } else {
+            // 나머지는 작은 정수(-3 ~ +3) 위주로 채우기
+            board[r][c] = nonZeroRand(3);
+          }
+        }
+      }
+
 
       targetRemoveEl.textContent = targetRemoveCount;
       totalLinesEl.textContent = size * 2;
@@ -1060,12 +1093,13 @@
           const cell = document.createElement('button');
           cell.className = 'cell ' + (val > 0 ? 'pos' : 'neg');
           if (removed[r][c]) cell.classList.add('removed');
+          if (locked[r][c]) cell.classList.add('locked');
           if (lastHintCell && lastHintCell.r === r && lastHintCell.c === c) {
             cell.classList.add('hinted');
           }
           cell.textContent = val > 0 ? `+${val}` : `${val}`;
           cell.addEventListener('click', () => {
-            if (cleared) return;
+            if (cleared || locked[r][c]) return; // 잠긴 칸은 클릭 무시
             lastHintCell = null;
             removed[r][c] = !removed[r][c];
             saveCurrentGame();
@@ -1142,7 +1176,9 @@
     document.getElementById('resetBtn').addEventListener('click', () => {
       if (cleared) return;
       lastHintCell = null;
-      removed = Array.from({ length: size }, () => Array(size).fill(false));
+      removed = Array.from({ length: size }, (_, r) =>
+        Array.from({ length: size }, (_, c) => locked[r][c])
+      );
       saveCurrentGame();
       render();
     });
@@ -1159,9 +1195,11 @@
         for (let c = 0; c < size; c++) {
           if (solutionRemove[r][c] && !removed[r][c]) {
             removed[r][c] = true;
+            locked[r][c] = true; // 힌트 칸 잠금
             hintsUsed++;
             lastHintCell = { r, c };
             setTokens(currentTokens - 1);
+            saveCurrentGame(); // 잠금 상태 저장
             render();
             return;
           }
