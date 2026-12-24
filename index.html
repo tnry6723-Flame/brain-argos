@@ -2208,7 +2208,7 @@
           selectedIcon = p?.avatar_icon || '✦';
           document.querySelectorAll('#iconGrid .ba-stage-opt').forEach(b => {
             b.classList.toggle('active', b.dataset.icon === selectedIcon);
-          }); <a href="#about">소개</a>
+          });
           nickMsg.textContent = '';
           nickMsg.className = 'ba-msg';
           openModal('nickModal');
