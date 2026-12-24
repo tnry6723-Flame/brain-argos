@@ -1242,6 +1242,43 @@
     .google-badge-dot {
       font-weight: 800;
     }
+
+    /* 헤더 구글 로그인 알약 버튼 (PC 전용) */
+    .header-google-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background-color: #ffffff;
+      color: #1f2937;
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .header-google-btn:hover {
+      background-color: #f3f4f6;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    /* 연동 완료 시 초록색 알약 뱃지 스타일 */
+    .header-google-btn.linked {
+      background-color: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    /* 모바일(아이폰 포함)에서는 헤더 줄바꿈 방지를 위해 숨김 */
+    @media (max-width: 640px) {
+      .header-google-btn {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 
@@ -1258,6 +1295,20 @@
         <a href="#games">게임 목록</a>
         <a href="#notes">개발 노트</a>
         <a href="#about">소개</a>
+        <!-- 헤더 구글 로그인/연동 버튼 (PC 전용) -->
+        <button type="button" id="header-google-btn" class="header-google-btn" style="display: none;">
+          <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4"
+              d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z" />
+            <path fill="#34A853"
+              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z" />
+            <path fill="#FBBC05"
+              d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z" />
+            <path fill="#EA4335"
+              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
+          </svg>
+          <span id="header-google-text">Google 로그인</span>
+        </button>
       </nav>
     </div>
   </header>
@@ -2079,20 +2130,51 @@
           const btnLink = document.getElementById('btn-link-google');
           const btnSignIn = document.getElementById('btn-signin-google');
 
-          if (!unlinkedView || !linkedView || !window.BrainArgosRecords) return;
+          // 헤더 버튼 요소
+          const headerBtn = document.getElementById('header-google-btn');
+          const headerText = document.getElementById('header-google-text');
+
+          if (!window.BrainArgosRecords) return;
 
           await window.BrainArgosRecords.init();
           const status = await window.BrainArgosRecords.getGoogleLinkStatus();
 
-          if (status.linked) {
-            unlinkedView.style.display = 'none';
-            linkedView.style.display = 'inline-flex';
-            linkedText.textContent = status.email ? `구글 연동됨 (${status.email})` : '구글 연동됨';
-          } else {
-            linkedView.style.display = 'none';
-            unlinkedView.style.display = 'flex';
+          // 1) 닉네임 모달 안 UI 갱신
+          if (unlinkedView && linkedView) {
+            if (status.linked) {
+              unlinkedView.style.display = 'none';
+              linkedView.style.display = 'inline-flex';
+              linkedText.textContent = status.email ? `구글 연동됨 (${status.email})` : '구글 연동됨';
+            } else {
+              linkedView.style.display = 'none';
+              unlinkedView.style.display = 'flex';
+            }
           }
 
+          // 2) 헤더 알약 버튼 UI 갱신 (PC 전용)
+          if (headerBtn && headerText) {
+            headerBtn.style.display = 'inline-flex';
+            if (status.linked) {
+              headerBtn.classList.add('linked');
+              headerText.textContent = '✓ 연동됨';
+            } else {
+              headerBtn.classList.remove('linked');
+              headerText.textContent = 'Google 로그인';
+            }
+
+            if (!headerBtn.dataset.bound) {
+              headerBtn.dataset.bound = '1';
+              headerBtn.addEventListener('click', () => {
+                // 클릭 시 닉네임/계정 모달을 열어 연동·불러오기·상태 확인을 한곳에서 처리
+                if (typeof openModal === 'function') {
+                  openModal('nickModal');
+                  if (typeof updateArgosStageUI === 'function') updateArgosStageUI();
+                }
+              });
+            }
+          }
+
+          // 3) 모달 안 버튼 이벤트 연결
           if (btnLink && !btnLink.dataset.bound) {
             btnLink.dataset.bound = '1';
             btnLink.addEventListener('click', async () => {
@@ -2126,7 +2208,7 @@
           selectedIcon = p?.avatar_icon || '✦';
           document.querySelectorAll('#iconGrid .ba-stage-opt').forEach(b => {
             b.classList.toggle('active', b.dataset.icon === selectedIcon);
-          });
+          }); <a href="#about">소개</a>
           nickMsg.textContent = '';
           nickMsg.className = 'ba-msg';
           openModal('nickModal');
