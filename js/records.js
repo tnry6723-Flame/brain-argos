@@ -211,7 +211,7 @@ async function linkGoogleAccount() {
     if (error) {
         // 이미 연동된 구글 계정이면 에러 창 대신 바로 로그인(전환) 시도
         if (error.message?.includes('already linked') || error.message?.includes('identity_already_exists')) {
-            return await signInWithGoogle();
+            return await signInWithGoogle(false);
         }
         alert(`구글 로그인 중 오류가 발생했습니다: ${error.message}`);
         return { ok: false, error };
@@ -236,6 +236,55 @@ async function signInWithGoogle(forceSelect = true) {
         return { ok: false, error };
     }
     return { ok: true, data };
+}
+
+// 익명 기록(닉네임 또는 클리어 기록)이 있는지 확인 후 스마트 로그인/연동
+async function loginOrLinkGoogle() {
+    if (!_sb || !_currentUser) await initBrainArgosRecords();
+
+    // 1) 이미 연동된(익명이 아닌) 계정이면 바로 일반 로그인
+    const isAnon = Boolean(_currentUser?.is_anonymous);
+    if (!isAnon) {
+        return await signInWithGoogle(true);
+    }
+
+    // 2) 익명 계정일 때: 닉네임이 있거나, 클리어한 스테이지 기록이 1개 이상 있는지 확인
+    let hasAnonData = Boolean(_currentProfile && _currentProfile.nickname);
+
+    if (!hasAnonData && _currentUser?.id) {
+        const { count } = await _sb
+            .from('user_cleared_stages')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', _currentUser.id);
+        if (count && count > 0) {
+            hasAnonData = true;
+        }
+    }
+
+    // 3) 익명 기록이 있는 신규 유저만 linkIdentity 시도 (기록 유지)
+    if (hasAnonData) {
+        const { data, error } = await _sb.auth.linkIdentity({
+            provider: 'google',
+            options: {
+                redirectTo: window.location.origin + window.location.pathname,
+                queryParams: {
+                    prompt: 'select_account'
+                }
+            }
+        });
+
+        if (error) {
+            if (error.message?.includes('already linked') || error.message?.includes('identity_already_exists')) {
+                return await signInWithGoogle(false);
+            }
+            alert(`구글 로그인 중 오류가 발생했습니다: ${error.message}`);
+            return { ok: false, error };
+        }
+        return { ok: true, data };
+    }
+
+    // 4) 기록이 없는 상태면 바로 signInWithOAuth (기존 유저 포함 무조건 1번만 선택!)
+    return await signInWithGoogle(true);
 }
 
 async function signOutGoogle() {
@@ -333,6 +382,7 @@ window.BrainArgosRecords = {
     getGoogleLinkStatus,
     linkGoogleAccount,
     signInWithGoogle,
+    loginOrLinkGoogle,
     signOutGoogle,
     getMyArgosProgress,
     getClearedStages,

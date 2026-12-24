@@ -2185,7 +2185,7 @@
           btnLink.dataset.bound = '1';
           btnLink.addEventListener('click', async () => {
             btnLink.disabled = true;
-            const res = await window.BrainArgosRecords.linkGoogleAccount();
+            const res = await window.BrainArgosRecords.loginOrLinkGoogle();
             if (res && !res.ok) btnLink.disabled = false;
           });
         }
