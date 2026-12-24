@@ -226,10 +226,16 @@ async function signInWithGoogle() {
 }
 
 async function signOutGoogle() {
-    if (!sb) return { ok: false, message: '초기화되지 않았습니다.' };
+    if (!_sb) await initBrainArgosRecords();
     try {
-        const { error } = await sb.auth.signOut();
+        const { error } = await _sb.auth.signOut();
         if (error) return { ok: false, message: error.message };
+        // 브라우저에 남은 세션 토큰까지 확실히 정리
+        Object.keys(localStorage).forEach((key) => {
+            if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
+                localStorage.removeItem(key);
+            }
+        });
         window.location.reload();
         return { ok: true };
     } catch (err) {
