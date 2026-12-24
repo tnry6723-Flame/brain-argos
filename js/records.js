@@ -294,6 +294,22 @@ async function recordStageClear(gameId, difficulty, stageNo) {
     }
     return { ok: true, ...data };
 }
+async function fetchGameChampions() {
+    if (!_sb) await initBrainArgosRecords();
+
+    const { data, error } = await _sb.rpc('get_game_champions');
+    if (error) {
+        console.error('게임별 1위 조회 오류:', error.message);
+        return {};
+    }
+
+    // { 'zero-sum': { nickname, record_count, total_defense, ... }, ... } 형태로 변환
+    const map = {};
+    (data || []).forEach(row => {
+        map[row.game_id] = row;
+    });
+    return map;
+}
 
 window.BrainArgosRecords = {
     init: initBrainArgosRecords,
@@ -308,4 +324,5 @@ window.BrainArgosRecords = {
     getMyArgosProgress,
     getClearedStages,
     recordStageClear
+    fetchGameChampions
 };
