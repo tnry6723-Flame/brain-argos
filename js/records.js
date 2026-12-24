@@ -21,7 +21,7 @@ async function initBrainArgosRecords() {
     const search = window.location.search || '';
     if (hash.includes('identity_already_exists') || search.includes('identity_already_exists')) {
         window.history.replaceState({}, document.title, window.location.pathname);
-        return await signInWithGoogle();
+        return await signInWithGoogle(false);
     }
 
     const { data: sessionData } = await _sb.auth.getSession();
@@ -219,18 +219,18 @@ async function linkGoogleAccount() {
     return { ok: true, data };
 }
 
-async function signInWithGoogle() {
+async function signInWithGoogle(forceSelect = true) {
     if (!_sb) await initBrainArgosRecords();
+    const options = {
+        redirectTo: window.location.origin + window.location.pathname
+    };
+    if (forceSelect) {
+        options.queryParams = { prompt: 'select_account' };
+    }
     const { data, error } = await _sb.auth.signInWithOAuth({
         provider: 'google',
-        options: {
-            redirectTo: window.location.origin + window.location.pathname,
-            queryParams: {
-                prompt: 'select_account'
-            }
-        }
+        options
     });
-
     if (error) {
         alert(`구글 로그인 중 오류가 발생했습니다: ${error.message}`);
         return { ok: false, error };
