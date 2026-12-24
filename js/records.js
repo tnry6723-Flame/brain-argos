@@ -176,10 +176,53 @@ async function submitStageRecord({ gameId, difficulty, stageNo, mapVersion = 1, 
     return data;
 }
 
-// 6) 구글 계정 연동용
+// 6) 구글 계정 연동 상태 확인 / 최초 연동 / 기존 계정 불러오기
+async function getGoogleLinkStatus() {
+    if (!_sb) await initBrainArgosRecords();
+    const { data: { user }, error } = await _sb.auth.getUser();
+    if (error || !user) return { linked: false, email: null };
+
+    const googleIdentity = user.identities?.find(id => id.provider === 'google');
+    return {
+        linked: Boolean(googleIdentity),
+        email: googleIdentity?.identity_data?.email || user.email || null
+    };
+}
+
 async function linkGoogleAccount() {
     if (!_sb) await initBrainArgosRecords();
-    return await _sb.auth.linkIdentity({ provider: 'google' });
+    const { data, error } = await _sb.auth.linkIdentity({
+        provider: 'google',
+        options: {
+            redirectTo: window.location.origin + window.location.pathname
+        }
+    });
+
+    if (error) {
+        if (error.message?.includes('already linked') || error.message?.includes('identity_already_exists')) {
+            alert('이미 다른 브레인 아르고스 계정에 연동된 구글 계정입니다.\n"기존 구글 계정 불러오기"로 로그인해 주세요.');
+        } else {
+            alert(`구글 계정 연동 중 오류가 발생했습니다: ${error.message}`);
+        }
+        return { ok: false, error };
+    }
+    return { ok: true, data };
+}
+
+async function signInWithGoogle() {
+    if (!_sb) await initBrainArgosRecords();
+    const { data, error } = await _sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+            redirectTo: window.location.origin + window.location.pathname
+        }
+    });
+
+    if (error) {
+        alert(`구글 로그인 중 오류가 발생했습니다: ${error.message}`);
+        return { ok: false, error };
+    }
+    return { ok: true, data };
 }
 
 // 7) 내 아르고스 단계 및 난이도별 클리어 현황 조회
@@ -240,7 +283,9 @@ window.BrainArgosRecords = {
     saveNickname,
     getStageRecord,
     submitStageRecord,
+    getGoogleLinkStatus,
     linkGoogleAccount,
+    signInWithGoogle,
     getMyArgosProgress,
     getClearedStages,
     recordStageClear
