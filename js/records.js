@@ -214,7 +214,10 @@ async function signInWithGoogle() {
     const { data, error } = await _sb.auth.signInWithOAuth({
         provider: 'google',
         options: {
-            redirectTo: window.location.origin + window.location.pathname
+            redirectTo: window.location.origin + window.location.pathname,
+            queryParams: {
+                prompt: 'select_account'
+            }
         }
     });
 
