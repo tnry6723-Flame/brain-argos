@@ -17,6 +17,13 @@ async function initBrainArgosRecords() {
         _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     }
 
+    const hash = window.location.hash || '';
+    const search = window.location.search || '';
+    if (hash.includes('identity_already_exists') || search.includes('identity_already_exists')) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return await signInWithGoogle();
+    }
+
     const { data: sessionData } = await _sb.auth.getSession();
     if (sessionData && sessionData.session) {
         _currentUser = sessionData.session.user;
@@ -194,16 +201,19 @@ async function linkGoogleAccount() {
     const { data, error } = await _sb.auth.linkIdentity({
         provider: 'google',
         options: {
-            redirectTo: window.location.origin + window.location.pathname
+            redirectTo: window.location.origin + window.location.pathname,
+            queryParams: {
+                prompt: 'select_account'
+            }
         }
     });
 
     if (error) {
+        // 이미 연동된 구글 계정이면 에러 창 대신 바로 로그인(전환) 시도
         if (error.message?.includes('already linked') || error.message?.includes('identity_already_exists')) {
-            alert('이미 다른 브레인 아르고스 계정에 연동된 구글 계정입니다.\n"기존 구글 계정 불러오기"로 로그인해 주세요.');
-        } else {
-            alert(`구글 계정 연동 중 오류가 발생했습니다: ${error.message}`);
+            return await signInWithGoogle();
         }
+        alert(`구글 로그인 중 오류가 발생했습니다: ${error.message}`);
         return { ok: false, error };
     }
     return { ok: true, data };

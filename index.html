@@ -1310,7 +1310,7 @@
             <path fill="#EA4335"
               d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
           </svg>
-          <span id="header-google-text">Google 로그인</span>
+          <span id="header-google-text">구글 계정으로 로그인</span>
         </button>
       </nav>
     </div>
@@ -1975,7 +1975,7 @@
               <path fill="#EA4335"
                 d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
             </svg>
-            <span>구글 계정으로 기록 저장</span>
+            <span>구글 계정으로 로그인</span>
           </button>
           <button type="button" id="btn-signin-google" class="btn-google-restore">
             이미 연동한 계정이 있나요? 불러오기
@@ -2168,7 +2168,7 @@
           } else {
             headerBtn.style.display = 'inline-flex';
             headerBtn.classList.remove('linked');
-            headerText.textContent = 'Google 로그인';
+            headerText.textContent = '구글 계정으로 로그인';
           }
 
           if (!headerBtn.dataset.bound) {
@@ -2187,18 +2187,11 @@
           btnLink.dataset.bound = '1';
           btnLink.addEventListener('click', async () => {
             btnLink.disabled = true;
-            const res = await window.BrainArgosRecords.signInWithGoogle();
+            const res = await window.BrainArgosRecords.linkGoogleAccount();
             if (res && !res.ok) btnLink.disabled = false;
           });
         }
 
-        if (btnSignIn && !btnSignIn.dataset.bound) {
-          btnSignIn.dataset.bound = '1';
-          btnSignIn.addEventListener('click', async () => {
-            if (!confirm('이미 다른 기기에서 연동해 둔 구글 계정을 불러올까요?\n현재 기기의 임시 기록은 전환됩니다.')) return;
-            await window.BrainArgosRecords.signInWithGoogle();
-          });
-        }
         if (btnSignOut && !btnSignOut.dataset.bound) {
           btnSignOut.dataset.bound = '1';
           btnSignOut.addEventListener('click', async () => {
