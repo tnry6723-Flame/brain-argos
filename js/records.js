@@ -106,7 +106,7 @@ async function saveNickname(nickname, icon = 'argos_1') {
     const RESERVED_NICKS = ['argos', '아르고스', '운영자', '관리자', 'admin'];
     const lowerNick = clean.toLowerCase();
 
-    if (RESERVED_NICKS.includes(lowerNick) && _currentUser?.id !== '61c5c952-d7af-41fd-88d8-3e6084f2bef3') {
+    if (RESERVED_NICKS.includes(lowerNick) && _currentUser?.id !== 'd6b8f973-ede4-4fcc-912d-9a6f93a6f77f') {
         return { ok: false, message: '사용할 수 없는 닉네임입니다.' };
     }
 
