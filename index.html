@@ -1168,6 +1168,80 @@
       color: #dbeafe;
       box-shadow: 0 0 0 1px var(--accent);
     }
+
+    .google-auth-box {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .google-auth-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-google-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background-color: #ffffff;
+      color: #1f2937;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-google-link:hover:not(:disabled) {
+      background-color: #f9fafb;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .btn-google-link:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .btn-google-restore {
+      background: none;
+      border: none;
+      padding: 2px 4px;
+      color: #6b7280;
+      font-size: 11px;
+      text-decoration: underline;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .btn-google-restore:hover {
+      color: #374151;
+    }
+
+    .google-auth-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background-color: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .google-badge-dot {
+      font-weight: 800;
+    }
   </style>
 </head>
 
@@ -1832,6 +1906,34 @@
       </div>
       <div class="ba-msg" id="nickMsg"></div>
       <button class="ba-primary-btn" id="btnSaveNick">저장하기</button>
+      <!-- 구글 계정 연동 / 불러오기 영역 -->
+      <div id="google-auth-box" class="google-auth-box" aria-live="polite">
+        <!-- 연동 전 상태 -->
+        <div id="google-unlinked-view" class="google-auth-group" style="display: none;">
+          <button type="button" id="btn-link-google" class="btn-google-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4"
+                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z" />
+              <path fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z" />
+              <path fill="#FBBC05"
+                d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z" />
+              <path fill="#EA4335"
+                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
+            </svg>
+            <span>구글 계정으로 기록 저장</span>
+          </button>
+          <button type="button" id="btn-signin-google" class="btn-google-restore">
+            이미 연동한 계정이 있나요? 불러오기
+          </button>
+        </div>
+
+        <!-- 연동 완료 상태 -->
+        <div id="google-linked-view" class="google-auth-badge" style="display: none;">
+          <span class="google-badge-dot">✓</span>
+          <span id="google-linked-text">구글 연동됨</span>
+        </div>
+      </div>
     </div>
 
     <!-- 내 기록 보기 모달 -->
@@ -1970,11 +2072,51 @@
           refreshNickButton(window.BrainArgosRecords.getProfile());
         }
 
+        async function setupGoogleAuthUI() {
+          const unlinkedView = document.getElementById('google-unlinked-view');
+          const linkedView = document.getElementById('google-linked-view');
+          const linkedText = document.getElementById('google-linked-text');
+          const btnLink = document.getElementById('btn-link-google');
+          const btnSignIn = document.getElementById('btn-signin-google');
+
+          if (!unlinkedView || !linkedView || !window.BrainArgosRecords) return;
+
+          await window.BrainArgosRecords.init();
+          const status = await window.BrainArgosRecords.getGoogleLinkStatus();
+
+          if (status.linked) {
+            unlinkedView.style.display = 'none';
+            linkedView.style.display = 'inline-flex';
+            linkedText.textContent = status.email ? `구글 연동됨 (${status.email})` : '구글 연동됨';
+          } else {
+            linkedView.style.display = 'none';
+            unlinkedView.style.display = 'flex';
+          }
+
+          if (btnLink && !btnLink.dataset.bound) {
+            btnLink.dataset.bound = '1';
+            btnLink.addEventListener('click', async () => {
+              btnLink.disabled = true;
+              const res = await window.BrainArgosRecords.linkGoogleAccount();
+              if (res && !res.ok) btnLink.disabled = false;
+            });
+          }
+
+          if (btnSignIn && !btnSignIn.dataset.bound) {
+            btnSignIn.dataset.bound = '1';
+            btnSignIn.addEventListener('click', async () => {
+              if (!confirm('이미 다른 기기에서 연동해 둔 구글 계정을 불러올까요?\n현재 기기의 임시 기록은 전환됩니다.')) return;
+              await window.BrainArgosRecords.signInWithGoogle();
+            });
+          }
+        }
+
         // 페이지 진입 시 익명 로그인 & 프로필 로드
         window.addEventListener('DOMContentLoaded', async () => {
           if (!window.BrainArgosRecords) return;
           await window.BrainArgosRecords.init();
           refreshNickButton(window.BrainArgosRecords.getProfile());
+          setupGoogleAuthUI();
         });
 
         // 닉네임 모달 열기/저장
@@ -1989,6 +2131,7 @@
           nickMsg.className = 'ba-msg';
           openModal('nickModal');
           updateArgosStageUI();
+          setupGoogleAuthUI();
         });
 
         document.getElementById('btnSaveNick').addEventListener('click', async () => {
