@@ -323,6 +323,6 @@ window.BrainArgosRecords = {
     signOutGoogle,
     getMyArgosProgress,
     getClearedStages,
-    recordStageClear
+    recordStageClear,
     fetchGameChampions
 };
