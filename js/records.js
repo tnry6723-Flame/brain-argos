@@ -225,6 +225,18 @@ async function signInWithGoogle() {
     return { ok: true, data };
 }
 
+async function signOutGoogle() {
+    if (!sb) return { ok: false, message: '초기화되지 않았습니다.' };
+    try {
+        const { error } = await sb.auth.signOut();
+        if (error) return { ok: false, message: error.message };
+        window.location.reload();
+        return { ok: true };
+    } catch (err) {
+        return { ok: false, message: err.message || String(err) };
+    }
+}
+
 // 7) 내 아르고스 단계 및 난이도별 클리어 현황 조회
 async function getMyArgosProgress() {
     if (!_sb || !_currentUser) await initBrainArgosRecords();
@@ -286,6 +298,7 @@ window.BrainArgosRecords = {
     getGoogleLinkStatus,
     linkGoogleAccount,
     signInWithGoogle,
+    signOutGoogle,
     getMyArgosProgress,
     getClearedStages,
     recordStageClear
