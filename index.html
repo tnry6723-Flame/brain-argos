@@ -35,6 +35,10 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      /* 아이폰 Safari 폰트 자동 확대/축소 방지 & 한글 줄바꿈 깨짐 방지 */
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      word-break: keep-all;
     }
 
     a {
@@ -63,16 +67,19 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
       height: 64px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       font-weight: 800;
       font-size: 1.15rem;
       letter-spacing: -0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .brand-dot {
@@ -91,9 +98,11 @@
 
     nav {
       display: flex;
+      align-items: center;
       gap: 24px;
       font-size: 0.92rem;
       color: var(--text-muted);
+      white-space: nowrap;
     }
 
     nav a:hover {
@@ -653,162 +662,511 @@
 
     /* 모바일 2열 컴팩트 레이아웃 */
     @media (max-width: 640px) {
-      .container {
-        padding: 0 12px;
-      }
-
-      nav {
-        gap: 12px;
-        font-size: 0.82rem;
-      }
-
-      .brand span {
-        display: none;
-      }
-
-      .hero {
-        padding: 24px 0 16px;
-      }
-
-      .hero-badge {
-        font-size: 0.72rem;
-        padding: 4px 10px;
-        margin-bottom: 10px;
-      }
-
       .hero h1 {
-        font-size: 1.45rem;
-        margin-bottom: 6px;
+        font-size: 1.35rem;
+        /* 기존 1.45rem -> 1.35rem */
+        line-height: 1.35;
+      }
+    }
+
+    nav {
+      gap: 10px;
+      font-size: 0.8rem;
+    }
+
+    .nav-inner {
+      height: 56px;
+      gap: 8px;
+    }
+
+    nav a {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .header-token-pill {
+      font-size: 12px;
+      padding: 5px 10px;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-size: 1rem;
+      gap: 6px;
+    }
+
+    .brand span {
+      display: none;
+    }
+
+    .hero {
+      padding: 24px 0 16px;
+    }
+
+    .hero-badge {
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      margin-bottom: 10px;
+    }
+
+    .hero h1 {
+      font-size: 1.45rem;
+      margin-bottom: 6px;
+    }
+
+    .hero p {
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .seal-section {
+      margin-bottom: 16px;
+    }
+
+    .seal-card {
+      padding: 14px 16px;
+    }
+
+    .seal-card.empty {
+      padding: 12px 16px;
+    }
+
+    .seal-head {
+      margin-bottom: 10px;
+    }
+
+    .seal-icon {
+      width: 48px;
+      height: 48px;
+      font-size: 1.4rem;
+      border-radius: 12px;
+    }
+
+    .seal-title {
+      font-size: 1.1rem;
+    }
+
+    .seal-desc {
+      font-size: 0.78rem;
+    }
+
+    .filters {
+      margin: 12px 0 16px;
+      gap: 6px;
+    }
+
+    .filter-btn {
+      padding: 6px 14px;
+      font-size: 0.82rem;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+
+    .game-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      border-radius: 12px;
+    }
+
+    .card-thumb {
+      height: 92px;
+      font-size: 2rem;
+    }
+
+    .card-thumb .timer-ring {
+      width: 60px;
+      height: 60px;
+      font-size: 1.15rem;
+      border-width: 2px;
+    }
+
+    .card-thumb svg {
+      width: 84px;
+      height: 60px;
+    }
+
+    .card-original-badge {
+      top: 6px;
+      left: 6px;
+      font-size: 8.5px;
+      padding: 2px 6px;
+    }
+
+    .card-body {
+      padding: 10px;
+    }
+
+    .card-title {
+      font-size: 0.92rem;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .card-desc,
+    .card-meta span {
+      display: none;
+    }
+
+    .card-meta {
+      padding-top: 0;
+      border-top: none;
+      justify-content: center;
+    }
+
+    .play-btn {
+      width: 100%;
+      justify-content: center;
+      padding: 6px 0;
+      font-size: 0.78rem;
+      border-radius: 7px;
+    }
+
+    .stats-bar {
+      gap: 12px;
+      font-size: 0.8rem;
+      padding: 12px 14px;
+    }
+
+    .ba-toast {
+      white-space: normal;
+      width: calc(100% - 32px);
+      max-width: 340px;
+      text-align: center;
+      font-size: 13px;
+      border-radius: 14px;
+    }
+    }
+
+    /* 상단 닉네임 / 기록 버튼 바 */
+    .player-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .player-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .player-btn:hover {
+      border-color: var(--accent);
+      color: #dbeafe;
+    }
+
+    .player-btn.accent {
+      background: rgba(96, 165, 250, 0.14);
+      border-color: rgba(96, 165, 250, 0.45);
+      color: #dbeafe;
+    }
+
+    /* 공통 모달 */
+    .ba-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 14, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 2000;
+    }
+
+    .ba-modal-backdrop.open {
+      display: flex;
+    }
+
+    .ba-modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .ba-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .ba-modal-head h3 {
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+
+    .ba-modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.3rem;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    .ba-input {
+      width: 100%;
+      background: #0d111a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 11px 14px;
+      font-size: 0.95rem;
+      margin: 10px 0 6px;
+    }
+
+    .ba-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .ba-msg {
+      font-size: 0.82rem;
+      color: var(--teal);
+      min-height: 18px;
+      margin-bottom: 12px;
+    }
+
+    .ba-msg.err {
+      color: #fca5a5;
+    }
+
+    .ba-primary-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #0b0e14;
+      border: none;
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .ba-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .ba-tab {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .ba-tab.active {
+      background: var(--accent);
+      color: #0b0e14;
+      border-color: var(--accent);
+    }
+
+    .ba-stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .ba-stat-box {
+      background: #0d111a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .ba-stat-box strong {
+      display: block;
+      font-size: 1.15rem;
+      color: var(--teal);
+    }
+
+    .ba-stat-box span {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .ba-list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #101522;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+    }
+
+    .ba-list-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .ba-empty {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      padding: 24px 0;
+    }
+
+    .ba-icon-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin: 12px 0 6px;
+    }
+
+    .ba-icon-opt {
+      background: #0d111a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 0;
+      font-size: 1.15rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .ba-icon-opt:hover {
+      border-color: var(--accent);
+    }
+
+    .ba-icon-opt.active {
+      background: rgba(96, 165, 250, 0.2);
+      border-color: var(--accent);
+      color: #dbeafe;
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    /* 아르고스의 눈 배지 공통 */
+    .argos-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #0d111a;
+      border: 1.5px solid #334155;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .argos-badge.lg {
+      width: 40px;
+      height: 40px;
+    }
+
+    .argos-badge svg {
+      width: 72%;
+      height: 72%;
+      display: block;
+    }
+
+    /* 업적 테두리 (프레임) */
+    .argos-badge.frame-default {
+      border-color: #475569;
+      color: #cbd5e1;
+    }
+
+    .argos-badge.frame-holder {
+      border-color: #2dd4bf;
+      color: #5eead4;
+      box-shadow: 0 0 8px rgba(45, 212, 191, 0.45);
+    }
+
+    .argos-badge.frame-defender {
+      border-color: #f59e0b;
+      color: #fbbf24;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25), 0 0 10px rgba(245, 158, 11, 0.5);
+    }
+
+    .argos-badge.frame-golden {
+      border-color: #fde047;
+      color: #fef08a;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
+      animation: argosPulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes argosPulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 6px rgba(250, 204, 21, 0.45);
       }
 
-      .hero p {
-        font-size: 0.82rem;
-        line-height: 1.45;
+      50% {
+        box-shadow: 0 0 14px rgba(253, 224, 71, 0.9);
       }
+    }
 
-      .seal-section {
-        margin-bottom: 16px;
-      }
+    /* 5단계 선택 그리드 (5칸) */
+    .ba-icon-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin: 12px 0 6px;
+    }
 
-      .seal-card {
-        padding: 14px 16px;
-      }
+    .ba-stage-opt {
+      background: #0d111a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
 
-      .seal-card.empty {
-        padding: 12px 16px;
-      }
-
-      .seal-head {
-        margin-bottom: 10px;
-      }
-
-      .seal-icon {
-        width: 48px;
-        height: 48px;
-        font-size: 1.4rem;
-        border-radius: 12px;
-      }
-
-      .seal-title {
-        font-size: 1.1rem;
-      }
-
-      .seal-desc {
-        font-size: 0.78rem;
-      }
-
-      .filters {
-        margin: 12px 0 16px;
-        gap: 6px;
-      }
-
-      .filter-btn {
-        padding: 6px 14px;
-        font-size: 0.82rem;
-      }
-
-      .section-title {
-        font-size: 1rem;
-        margin-bottom: 10px;
-      }
-
-      .game-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
-        margin-bottom: 24px;
-      }
-
-      .card {
-        border-radius: 12px;
-      }
-
-      .card-thumb {
-        height: 92px;
-        font-size: 2rem;
-      }
-
-      .card-thumb .timer-ring {
-        width: 60px;
-        height: 60px;
-        font-size: 1.15rem;
-        border-width: 2px;
-      }
-
-      .card-thumb svg {
-        width: 84px;
-        height: 60px;
-      }
-
-      .card-original-badge {
-        top: 6px;
-        left: 6px;
-        font-size: 8.5px;
-        padding: 2px 6px;
-      }
-
-      .card-body {
-        padding: 10px;
-      }
-
-      .card-title {
-        font-size: 0.92rem;
-        margin-bottom: 8px;
-        text-align: center;
-      }
-
-      .card-desc,
-      .card-meta span {
-        display: none;
-      }
-
-      .card-meta {
-        padding-top: 0;
-        border-top: none;
-        justify-content: center;
-      }
-
-      .play-btn {
-        width: 100%;
-        justify-content: center;
-        padding: 6px 0;
-        font-size: 0.78rem;
-        border-radius: 7px;
-      }
-
-      .stats-bar {
-        gap: 12px;
-        font-size: 0.8rem;
-        padding: 12px 14px;
-      }
-
-      .ba-toast {
-        white-space: normal;
-        width: calc(100% - 32px);
-        max-width: 340px;
-        text-align: center;
-        font-size: 13px;
-        border-radius: 14px;
-      }
+    .ba-stage-opt.active {
+      background: rgba(96, 165, 250, 0.16);
+      border-color: var(--accent);
+      color: #dbeafe;
+      box-shadow: 0 0 0 1px var(--accent);
     }
   </style>
 </head>
@@ -833,11 +1191,16 @@
   <main class="container">
     <section class="hero">
       <div class="hero-badge">가입 없이 브라우저에서 바로 플레이</div>
-      <h1>감각을 깨우고 생각을 넓히는 게임 공간</h1>
+      <h1>감각을 깨우고<br />생각을 넓히는 게임 공간</h1>
       <p>
         휴먼 센스를 깨우는 가벼운 놀이부터 깊은 생각의 두뇌 게임까지,<br />
         혼자서 집중해도, 함께 즐겨도 좋은 브레인 아르고스입니다.
       </p>
+      <div class="player-bar">
+        <button class="player-btn accent" id="btnOpenNick">👤 닉네임 설정</button>
+        <button class="player-btn" id="btnOpenMyRecords">📋 내 기록 보기</button>
+        <button class="player-btn" id="btnOpenHallOfFame">🏆 명예의 전당</button>
+      </div>
     </section>
 
     <!-- 나의 추적 인장 섹션 (소개말 바로 아래, 게임 목록 위) -->
@@ -1040,7 +1403,7 @@
           </div>
         </article>
 
-        
+
         <!-- 스노우볼 -->
         <article class="card" data-category="deduction">
           <div class="card-thumb"
@@ -1051,26 +1414,31 @@
               <!-- 배경 -->
               <rect width="116" height="82" fill="#0b1322" />
               <!-- 1행 1열: 출발지 + 눈덩이(1) -->
-              <rect x="10" y="9" width="28" height="28" rx="6" fill="rgba(59,130,246,0.22)" stroke="#60a5fa" stroke-width="1.5" />
+              <rect x="10" y="9" width="28" height="28" rx="6" fill="rgba(59,130,246,0.22)" stroke="#60a5fa"
+                stroke-width="1.5" />
               <circle cx="24" cy="23" r="8" fill="#e0f2fe" stroke="#ffffff" stroke-width="1.5" />
               <text x="24" y="26.5" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="900">1</text>
               <!-- 1행 2열: 눈 칸(+1) -->
               <rect x="44" y="9" width="28" height="28" rx="6" fill="#bae6fd" stroke="#e0f2fe" stroke-width="1.5" />
               <text x="64" y="33" text-anchor="middle" fill="#0369a1" font-size="7" font-weight="900">+1</text>
               <!-- 1행 3열: 주황 경사판(\) -->
-              <rect x="78" y="9" width="28" height="28" rx="6" fill="rgba(245,158,11,0.16)" stroke="rgba(251,191,36,0.5)" stroke-width="1.2" />
+              <rect x="78" y="9" width="28" height="28" rx="6" fill="rgba(245,158,11,0.16)"
+                stroke="rgba(251,191,36,0.5)" stroke-width="1.2" />
               <line x1="84" y1="15" x2="100" y2="31" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round" />
               <!-- 2행 1열: 바위 장애물 -->
               <rect x="10" y="45" width="28" height="28" rx="6" fill="#131c2e" stroke="#2c3a54" stroke-width="1.2" />
-              <polygon points="15,66 19,53 26,49 33,55 34,66" fill="#475569" stroke="#94a3b8" stroke-width="1" stroke-linejoin="round" />
+              <polygon points="15,66 19,53 26,49 33,55 34,66" fill="#475569" stroke="#94a3b8" stroke-width="1"
+                stroke-linejoin="round" />
               <!-- 2행 2열: 도착지 + 완성된 눈사람 -->
-              <rect x="44" y="45" width="28" height="28" rx="6" fill="rgba(34,197,94,0.22)" stroke="#4ade80" stroke-width="1.5" stroke-dasharray="3 2" />
+              <rect x="44" y="45" width="28" height="28" rx="6" fill="rgba(34,197,94,0.22)" stroke="#4ade80"
+                stroke-width="1.5" stroke-dasharray="3 2" />
               <circle cx="58" cy="64" r="6" fill="#f8fafc" stroke="#93c5fd" stroke-width="1" />
               <circle cx="58" cy="56" r="4.2" fill="#ffffff" stroke="#93c5fd" stroke-width="1" />
               <rect x="53.5" y="59" width="9" height="2.2" rx="1" fill="#ef4444" />
               <rect x="54.5" y="50.5" width="7" height="2" rx="0.8" fill="#1e293b" />
               <!-- 2행 3열: 파랑 경사판(/) -->
-              <rect x="78" y="45" width="28" height="28" rx="6" fill="rgba(59,130,246,0.16)" stroke="rgba(96,165,250,0.5)" stroke-width="1.2" />
+              <rect x="78" y="45" width="28" height="28" rx="6" fill="rgba(59,130,246,0.16)"
+                stroke="rgba(96,165,250,0.5)" stroke-width="1.2" />
               <line x1="84" y1="67" x2="100" y2="51" stroke="#60a5fa" stroke-width="4.5" stroke-linecap="round" />
             </svg>
           </div>
@@ -1424,6 +1792,339 @@
       });
     }
   </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/records.js"></script>
+  <!-- 닉네임 설정 모달 -->
+  <div class="ba-modal-backdrop" id="nickModal">
+    <div class="ba-modal">
+      <div class="ba-modal-head">
+        <h3>플레이어 닉네임 설정</h3>
+        <button class="ba-modal-close" data-close="nickModal">×</button>
+      </div>
+      <p style="font-size:0.84rem; color:var(--text-muted);">
+        기준 기록, 최초 개척자, 방어 횟수에 표시될 닉네임입니다. (2~10자)
+      </p>
+      <input type="text" class="ba-input" id="nickInput" maxlength="10" placeholder="예: 아르고스" />
+      <p style="font-size:0.78rem; color:var(--text-muted); margin-top:8px;">
+        아르고스의 눈 단계 <span id="argosProgressText" style="color:var(--accent, #60a5fa); margin-left:6px;"></span>
+      </p>
+      <div class="ba-icon-grid" id="iconGrid">
+        <button type="button" class="ba-stage-opt active" data-icon="argos_1">
+          <span class="argos-badge lg frame-default" data-preview="argos_1"></span>
+          <span>1단계</span>
+        </button>
+        <button type="button" class="ba-stage-opt" data-icon="argos_2">
+          <span class="argos-badge lg frame-default" data-preview="argos_2"></span>
+          <span>2단계</span>
+        </button>
+        <button type="button" class="ba-stage-opt" data-icon="argos_3">
+          <span class="argos-badge lg frame-holder" data-preview="argos_3"></span>
+          <span>3단계</span>
+        </button>
+        <button type="button" class="ba-stage-opt" data-icon="argos_4">
+          <span class="argos-badge lg frame-defender" data-preview="argos_4"></span>
+          <span>4단계</span>
+        </button>
+        <button type="button" class="ba-stage-opt" data-icon="argos_5">
+          <span class="argos-badge lg frame-golden" data-preview="argos_5"></span>
+          <span>5단계</span>
+        </button>
+      </div>
+      <div class="ba-msg" id="nickMsg"></div>
+      <button class="ba-primary-btn" id="btnSaveNick">저장하기</button>
+    </div>
+
+    <!-- 내 기록 보기 모달 -->
+    <div class="ba-modal-backdrop" id="myRecordsModal">
+      <div class="ba-modal">
+        <div class="ba-modal-head">
+          <h3>내 기록 보기</h3>
+          <button class="ba-modal-close" data-close="myRecordsModal">×</button>
+        </div>
+        <div class="ba-stat-row">
+          <div class="ba-stat-box"><strong id="myBestCount">0</strong><span>보유 기준 기록</span></div>
+          <div class="ba-stat-box"><strong id="myDefenseSum">0</strong><span>총 방어 횟수</span></div>
+          <div class="ba-stat-box"><strong id="myNoHintCount">0</strong><span>노힌트 인장</span></div>
+        </div>
+        <div id="myRecordsList">
+          <div class="ba-empty">불러오는 중...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 명예의 전당 모달 -->
+    <div class="ba-modal-backdrop" id="hofModal">
+      <div class="ba-modal">
+        <div class="ba-modal-head">
+          <h3>🏆 명예의 전당</h3>
+          <button class="ba-modal-close" data-close="hofModal">×</button>
+        </div>
+        <div class="ba-tabs">
+          <button class="ba-tab active" data-hof="records">최다 기록 보유</button>
+          <button class="ba-tab" data-hof="defense">최장 방어 명기록</button>
+          <button class="ba-tab" data-hof="nohint">노힌트 마스터</button>
+        </div>
+        <div id="hofList">
+          <div class="ba-empty">불러오는 중...</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const nickBtn = document.getElementById('btnOpenNick');
+        const nickInput = document.getElementById('nickInput');
+        const nickMsg = document.getElementById('nickMsg');
+
+        function openModal(id) {
+          document.getElementById(id).classList.add('open');
+        }
+        function closeModal(id) {
+          document.getElementById(id).classList.remove('open');
+        }
+
+        document.querySelectorAll('[data-close]').forEach(btn => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.close));
+        });
+        document.querySelectorAll('.ba-modal-backdrop').forEach(bg => {
+          bg.addEventListener('click', (e) => {
+            if (e.target === bg) bg.classList.remove('open');
+          });
+        });
+
+        // 아르고스의 눈 1~5단계 SVG 도안
+        const ARGOS_SVGS = {
+          argos_1: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="2.8" fill="currentColor"/></svg>`,
+          argos_2: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 4L20 12L12 20L4 12Z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>`,
+          argos_3: `<svg viewBox="0 0 24 24" fill="none"><path d="M2.5 12C5 7 8.5 5 12 5C15.5 5 19 7 21.5 12C19 17 15.5 19 12 19C8.5 19 5 17 2.5 12Z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>`,
+          argos_4: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2V4.5M12 19.5V22M2 12H4.5M19.5 12H22" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 12C6 8 8.8 6.5 12 6.5C15.2 6.5 18 8 20 12C18 16 15.2 17.5 12 17.5C8.8 17.5 6 16 4 12Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/></svg>`,
+          argos_5: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 2"/><path d="M12 1.8V4M12 20V22.2M1.8 12H4M20 12H22.2M4.8 4.8L6.4 6.4M17.6 17.6L19.2 19.2M19.2 4.8L17.6 6.4M6.4 17.6L4.8 19.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M5 12C6.8 8.5 9.2 7 12 7C14.8 7 17.2 8.5 19 12C17.2 15.5 14.8 17 12 17C9.2 17 6.8 15.5 5 12Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>`
+        };
+
+        function renderArgosBadge(iconCode = 'argos_1', frame = 'default') {
+          const code = ARGOS_SVGS[iconCode] ? iconCode : 'argos_1';
+          const f = frame || 'default';
+          return `<span class="argos-badge frame-${f}">${ARGOS_SVGS[code]}</span>`;
+        }
+
+        // 모달 안 1~5단계 미리보기 SVG 채우기
+        document.querySelectorAll('[data-preview]').forEach(el => {
+          el.innerHTML = ARGOS_SVGS[el.dataset.preview] || ARGOS_SVGS.argos_1;
+        });
+
+        let selectedIcon = 'argos_1';
+
+        document.querySelectorAll('#iconGrid .ba-stage-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#iconGrid .ba-stage-opt').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedIcon = btn.dataset.icon;
+          });
+        });
+
+        const STAGE_DEFAULT_FRAME = {
+          argos_1: 'default',
+          argos_2: 'default',
+          argos_3: 'holder',
+          argos_4: 'defender',
+          argos_5: 'golden'
+        };
+
+        function refreshNickButton(profile) {
+          if (profile && profile.nickname) {
+            const icon = profile.avatar_icon || 'argos_1';
+            // equipped_frame이 'default'이거나 비어 있으면, 테스트용으로 선택한 단계의 색상을 그대로 표시
+            const frame = (profile.equipped_frame && profile.equipped_frame !== 'default')
+              ? profile.equipped_frame
+              : (STAGE_DEFAULT_FRAME[icon] || 'default');
+            nickBtn.innerHTML = `${renderArgosBadge(icon, frame)}<span>${profile.nickname}</span>`;
+          } else {
+            nickBtn.innerHTML = `${renderArgosBadge('argos_1', 'default')}<span>닉네임 설정</span>`;
+          }
+        }
+
+        // 👉 여기에 붙여넣기!
+        async function updateArgosStageUI() {
+          const progress = await window.BrainArgosRecords.getMyArgosProgress();
+          if (!progress) return;
+
+          const myStage = progress.stage || 1;
+          const { easy = 0, normal = 0, hard = 0 } = progress.counts || {};
+
+          // 진행도 텍스트 표시
+          const infoEl = document.getElementById('argosProgressText');
+          if (infoEl) {
+            infoEl.textContent = `입문 ${easy}/10 · 보통 ${normal}/10 · 도전 ${hard}/${myStage >= 4 ? 50 : 10}`;
+          }
+
+          // 아이콘 잠금/해금 시각화 (수동 변경 불가)
+          document.querySelectorAll('#iconGrid .ba-stage-opt').forEach(btn => {
+            const icon = btn.dataset.icon; // 'argos_1' ~ 'argos_5'
+            const num = parseInt(icon.split('_')[1], 10);
+            btn.classList.toggle('active', num === myStage);
+            btn.style.pointerEvents = 'none';
+            btn.style.opacity = num <= myStage ? '1' : '0.3';
+          });
+
+          // 상단 닉네임 버튼도 즉시 동기화
+          refreshNickButton(window.BrainArgosRecords.getProfile());
+        }
+
+        // 페이지 진입 시 익명 로그인 & 프로필 로드
+        window.addEventListener('DOMContentLoaded', async () => {
+          if (!window.BrainArgosRecords) return;
+          await window.BrainArgosRecords.init();
+          refreshNickButton(window.BrainArgosRecords.getProfile());
+        });
+
+        // 닉네임 모달 열기/저장
+        nickBtn.addEventListener('click', () => {
+          const p = window.BrainArgosRecords?.getProfile();
+          nickInput.value = p?.nickname || '';
+          selectedIcon = p?.avatar_icon || '✦';
+          document.querySelectorAll('#iconGrid .ba-stage-opt').forEach(b => {
+            b.classList.toggle('active', b.dataset.icon === selectedIcon);
+          });
+          nickMsg.textContent = '';
+          nickMsg.className = 'ba-msg';
+          openModal('nickModal');
+          updateArgosStageUI();
+        });
+
+        document.getElementById('btnSaveNick').addEventListener('click', async () => {
+          const btn = document.getElementById('btnSaveNick');
+          btn.disabled = true;
+          nickMsg.textContent = '';
+          nickMsg.className = 'ba-msg';
+
+          try {
+            const res = await window.BrainArgosRecords.saveNickname(nickInput.value);
+            if (res && res.ok) {
+              refreshNickButton(res.profile);
+              await updateArgosStageUI();
+              nickMsg.textContent = '저장되었습니다!';
+              setTimeout(() => closeModal('nickModal'), 600);
+            } else {
+              nickMsg.textContent = res?.message || '저장에 실패했습니다.';
+              nickMsg.className = 'ba-msg err';
+            }
+          } catch (err) {
+            console.error('저장 오류:', err);
+            nickMsg.textContent = '오류: ' + (err.message || err);
+            nickMsg.className = 'ba-msg err';
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        function fmtMs(ms) {
+          const s = (ms / 1000).toFixed(2);
+          return `${s}s`;
+        }
+
+        // 내 기록 보기 모달
+        document.getElementById('btnOpenMyRecords').addEventListener('click', async () => {
+          openModal('myRecordsModal');
+          const listEl = document.getElementById('myRecordsList');
+          listEl.innerHTML = '<div class="ba-empty">불러오는 중...</div>';
+
+          const p = window.BrainArgosRecords?.getProfile();
+          if (!p) {
+            listEl.innerHTML = '<div class="ba-empty">먼저 닉네임을 설정해 주세요!</div>';
+            return;
+          }
+
+          const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+          const { data, error } = await sb
+            .from('stage_records')
+            .select('*')
+            .eq('best_user_id', p.user_id)
+            .order('updated_at', { ascending: false });
+
+          if (error || !data || data.length === 0) {
+            document.getElementById('myBestCount').textContent = '0';
+            document.getElementById('myDefenseSum').textContent = p.total_defenses || '0';
+            document.getElementById('myNoHintCount').textContent = '0';
+            listEl.innerHTML = '<div class="ba-empty">아직 보유한 기준 기록이 없습니다.</div>';
+            return;
+          }
+
+          const noHintCnt = data.filter(r => r.best_no_hint).length;
+          document.getElementById('myBestCount').textContent = data.length;
+          document.getElementById('myDefenseSum').textContent = p.total_defenses || '0';
+          document.getElementById('myNoHintCount').textContent = noHintCnt;
+
+          listEl.innerHTML = data.map(r => `
+        <div class="ba-list-item">
+          <div>
+            <strong>${r.game_id} · ${r.difficulty} #${r.stage_no}</strong>
+            <div class="ba-list-sub">
+              ${r.best_no_hint ? '🟡 노힌트 · ' : ''}방어 ${r.defense_count}회 · 최초: ${r.first_nickname}
+            </div>
+          </div>
+          <strong style="color:var(--teal);">${fmtMs(r.best_ms)}</strong>
+        </div>
+      `).join('');
+        });
+
+        // 명예의 전당 모달
+        async function loadHallOfFame(mode) {
+          const listEl = document.getElementById('hofList');
+          listEl.innerHTML = '<div class="ba-empty">불러오는 중...</div>';
+          const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+          const { data } = await sb.from('stage_records').select('*');
+
+          if (!data || data.length === 0) {
+            listEl.innerHTML = '<div class="ba-empty">아직 등록된 기준 기록이 없습니다.</div>';
+            return;
+          }
+
+          if (mode === 'defense') {
+            const sorted = [...data].sort((a, b) => b.defense_count - a.defense_count).slice(0, 10);
+            listEl.innerHTML = sorted.map((r, i) => `
+          <div class="ba-list-item">
+            <div>
+              <strong>${i + 1}. ${r.best_nickname}</strong>
+              <div class="ba-list-sub">${r.game_id} · ${r.difficulty} #${r.stage_no} (${fmtMs(r.best_ms)})</div>
+            </div>
+            <strong style="color:var(--gold);">방어 ${r.defense_count}회</strong>
+          </div>
+        `).join('');
+            return;
+          }
+
+          const map = new Map();
+          data.forEach(r => {
+            if (mode === 'nohint' && !r.best_no_hint) return;
+            map.set(r.best_nickname, (map.get(r.best_nickname) || 0) + 1);
+          });
+          const ranked = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+          if (ranked.length === 0) {
+            listEl.innerHTML = '<div class="ba-empty">해당 부문의 기록이 아직 없습니다.</div>';
+            return;
+          }
+          listEl.innerHTML = ranked.map(([nick, cnt], i) => `
+        <div class="ba-list-item">
+          <strong>${i + 1}. ${nick}</strong>
+          <strong style="color:var(--teal);">${cnt}개</strong>
+        </div>
+      `).join('');
+        }
+
+        document.getElementById('btnOpenHallOfFame').addEventListener('click', () => {
+          openModal('hofModal');
+          loadHallOfFame('records');
+        });
+
+        document.querySelectorAll('[data-hof]').forEach(tab => {
+          tab.addEventListener('click', () => {
+            document.querySelectorAll('[data-hof]').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            loadHallOfFame(tab.dataset.hof);
+          });
+        });
+      })();
+    </script>
 </body>
 
 </html>

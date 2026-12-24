@@ -1,0 +1,247 @@
+// js/records.js — 브레인 아르고스 공통 기록 / 닉네임 / 기준 기록 모듈
+
+const SUPABASE_URL = 'https://sgnelbxyxwdapywnhwfg.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_zt8lJgShKQtF3pmUo5flXQ_c0nT49Y8';
+
+let _sb = null;
+let _currentUser = null;
+let _currentProfile = null;
+
+// 1) Supabase 초기화 + 익명 자동 로그인
+async function initBrainArgosRecords() {
+    if (!window.supabase) {
+        console.warn('Supabase CDN 스크립트가 먼저 로드되어야 합니다.');
+        return null;
+    }
+    if (!_sb) {
+        _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    const { data: sessionData } = await _sb.auth.getSession();
+    if (sessionData && sessionData.session) {
+        _currentUser = sessionData.session.user;
+    } else {
+        const { data: anonData, error } = await _sb.auth.signInAnonymously();
+        if (error) {
+            console.error('익명 로그인 실패:', error.message);
+            return null;
+        }
+        _currentUser = anonData.user;
+    }
+
+    await fetchMyProfile();
+    return _currentUser;
+}
+
+// 2) 내 프로필(닉네임, 칭호 등) 조회
+async function fetchMyProfile() {
+    if (!_sb || !_currentUser) return null;
+    const { data } = await _sb
+        .from('user_profiles')
+        .select('*')
+        .eq('user_id', _currentUser.id)
+        .maybeSingle();
+
+    _currentProfile = data || null;
+    return _currentProfile;
+}
+
+// 금지어 / 사칭 방지 목록
+const BANNED_NICK_WORDS = [
+    '운영자', '관리자', 'admin', 'master', '브레인아르고스',
+    '시발', '씨발', '병신', '개새', '존나', '좆', '섹스', '야동',
+    'gm', 'moderator', 'mod', 'staff', 'support',
+    'official', 'system', 'root', 'owner', 'developer',
+    'dev', '개발자', '공식', '아르고스팀', 'brainargos',
+    '씨팔', '시팔', 'ㅅㅂ', 'ㅆㅂ', '병싄',
+    'ㅂㅅ', '개새끼', '새끼', '개색', '개자식',
+    'ㅈㄴ', '존니', '미친놈', '미친년',
+    '꺼져', '닥쳐', '뒤져', '디져', '죽어라',
+    '느금', '느개비', '니애미', '니애비', '애미',
+    '애비', '엠창', 'ㄴㄱㅁ', 'ㅅㄲ', '지랄',
+    'ㅈㄹ', '옘병', '염병', '호구', '찐따',
+    'sex', 'porn', 'xxx', '자위', '자지',
+    '보지', 'ㅈㅈ', 'ㅂㅈ', '떡치', '야사',
+    '조건만남', '성매매', '원조교제', '변태', '음란',
+    '한남', '한녀', '김치녀', '틀딱', '급식충',
+    '맘충', '일베', '메갈', '워마드', '장애인비하',
+    '흑형', '쪽바리', '짱깨', '김치맨', '느개',
+    '토토', '카지노', '바카라', '슬롯머신', '먹튀',
+    '대출', '텔레그램', '카톡문의', '광고', '홍보',
+    'null', 'undefined', 'anonymous', 'guest', '익명',
+    '테스트', 'test', 'script', 'http', 'https'
+];
+
+function validateNickname(raw) {
+    const clean = (raw || '').trim();
+    if (clean.length < 2 || clean.length > 10) {
+        return { ok: false, message: '닉네임은 2~10자로 입력해 주세요.' };
+    }
+
+    // 완성형 한글, 영문, 숫자만 허용 (자음·모음 단독, 공백, 특수문자 차단)
+    if (!/^[가-힣a-zA-Z0-9]+$/.test(clean)) {
+        return { ok: false, message: '닉네임은 한글, 영문, 숫자만 사용할 수 있습니다. (자음/모음 불가)' };
+    }
+
+    const normalized = clean.toLowerCase().replace(/[\s._\-*]/g, '');
+    if (BANNED_NICK_WORDS.some(w => normalized.includes(w.toLowerCase()))) {
+        return { ok: false, message: '사용할 수 없는 단어가 포함되어 있습니다.' };
+    }
+
+    return { ok: true, value: clean };
+}
+
+}
+// 3) 닉네임 최초 등록 / 변경
+async function saveNickname(nickname, icon = 'argos_1') {
+    const check = validateNickname(nickname);
+    if (!check.ok) {
+        return check;
+    }
+    const clean = check.value;
+    if (!_sb || !_currentUser) {
+        await initBrainArgosRecords();
+    }
+
+    const RESERVED_NICKS = ['argos', '아르고스', '운영자', '관리자', 'admin'];
+    const lowerNick = clean.toLowerCase();
+
+    if (RESERVED_NICKS.includes(lowerNick) && _currentUser?.id !== '61c5c952-d7af-41fd-88d8-3e6084f2bef3') {
+        return { ok: false, message: '사용할 수 없는 닉네임입니다.' };
+    }
+
+    const { data, error } = await _sb
+        .from('user_profiles')
+        .upsert({
+            user_id: _currentUser.id,
+            nickname: clean,
+            avatar_icon: icon,
+            updated_at: new Date().toISOString()
+        })
+        .select()
+        .single();
+
+    if (error) {
+        if (error.code === '23505') {
+            return { ok: false, message: '이미 사용 중인 닉네임입니다.' };
+        }
+        return { ok: false, message: error.message };
+    }
+
+    await _sb.rpc('sync_my_nickname_to_records', { p_new_nick: clean });
+
+    _currentProfile = data;
+    return { ok: true, profile: data };
+}
+
+// 4) 특정 맵의 현재 기준 기록 / 최초 개척자 / 방어 횟수 불러오기
+async function getStageRecord(gameId, difficulty, stageNo) {
+    if (!_sb) await initBrainArgosRecords();
+    const { data, error } = await _sb
+        .from('stage_records')
+        .select('*')
+        .eq('game_id', gameId)
+        .eq('difficulty', difficulty)
+        .eq('stage_no', stageNo)
+        .maybeSingle();
+
+    if (error) {
+        console.error('기록 조회 실패:', error.message);
+        return null;
+    }
+    return data;
+}
+
+// 5) 클리어 시 기록 제출
+async function submitStageRecord({ gameId, difficulty, stageNo, mapVersion = 1, clearMs, noHint = false, minMs = 1500 }) {
+    if (!_sb || !_currentUser) await initBrainArgosRecords();
+    if (!_currentProfile) {
+        return { status: 'NO_NICKNAME' };
+    }
+
+    const { data, error } = await _sb.rpc('submit_stage_record', {
+        p_game_id: gameId,
+        p_difficulty: difficulty,
+        p_stage_no: stageNo,
+        p_map_version: mapVersion,
+        p_clear_ms: Math.round(clearMs),
+        p_no_hint: !!noHint,
+        p_min_ms: minMs
+    });
+
+    if (error) {
+        console.error('기록 제출 오류:', error.message);
+        return { status: 'ERROR', message: error.message };
+    }
+    return data;
+}
+
+// 6) 구글 계정 연동용
+async function linkGoogleAccount() {
+    if (!_sb) await initBrainArgosRecords();
+    return await _sb.auth.linkIdentity({ provider: 'google' });
+}
+
+// 7) 내 아르고스 단계 및 난이도별 클리어 현황 조회
+async function getMyArgosProgress() {
+    if (!_sb || !_currentUser) await initBrainArgosRecords();
+    const { data, error } = await _sb.rpc('refresh_my_argos_stage');
+    if (error) {
+        console.error('단계 조회 실패:', error.message);
+        return null;
+    }
+    if (_currentProfile && data) {
+        _currentProfile.avatar_icon = data.avatar_icon;
+        _currentProfile.equipped_frame = data.equipped_frame;
+    }
+    return data;
+}
+
+// 8) 특정 게임·난이도에서 이미 깬 스테이지 번호 목록 가져오기 (재출제 방지용)
+async function getClearedStages(gameId, difficulty) {
+    if (!_sb || !_currentUser) await initBrainArgosRecords();
+    const { data, error } = await _sb
+        .from('user_cleared_stages')
+        .select('stage_no')
+        .eq('user_id', _currentUser.id)
+        .eq('game_id', gameId)
+        .eq('difficulty', difficulty.toLowerCase());
+
+    if (error) {
+        console.error('클리어 목록 조회 실패:', error.message);
+        return [];
+    }
+    return (data || []).map(row => row.stage_no);
+}
+
+// 9) 맵 클리어 기록 (중복 제외 + 자동 승급 판정)
+async function recordStageClear(gameId, difficulty, stageNo) {
+    if (!_sb || !_currentUser) await initBrainArgosRecords();
+    const { data, error } = await _sb.rpc('record_stage_clear', {
+        p_game_id: gameId,
+        p_difficulty: difficulty.toLowerCase(),
+        p_stage_no: stageNo
+    });
+
+    if (error) {
+        console.error('클리어 저장 실패:', error.message);
+        return { ok: false, message: error.message };
+    }
+    if (_currentProfile && data?.progress) {
+        _currentProfile.avatar_icon = data.progress.avatar_icon;
+        _currentProfile.equipped_frame = data.progress.equipped_frame;
+    }
+    return { ok: true, ...data };
+}
+
+window.BrainArgosRecords = {
+    init: initBrainArgosRecords,
+    getProfile: () => _currentProfile,
+    saveNickname,
+    getStageRecord,
+    submitStageRecord,
+    linkGoogleAccount,
+    getMyArgosProgress,
+    getClearedStages,
+    recordStageClear
+};
