@@ -91,7 +91,7 @@ function validateNickname(raw) {
     return { ok: true, value: clean };
 }
 
-}
+
 // 3) 닉네임 최초 등록 / 변경
 async function saveNickname(nickname, icon = 'argos_1') {
     const check = validateNickname(nickname);
