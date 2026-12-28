@@ -1998,8 +1998,8 @@
       <button class="ba-primary-btn" id="btnSaveNick">저장하기</button>
       <!-- 구글 계정 연동 / 불러오기 영역 -->
       <div id="google-auth-box" class="google-auth-box" aria-live="polite">
-        <!-- 연동 전 상태 -->
-        <div id="google-unlinked-view" class="google-auth-group" style="display: none;">
+        <!-- 연동 전 상태 (기본으로 보이게 둠) -->
+        <div id="google-unlinked-view" class="google-auth-group">
           <button type="button" id="btn-link-google" class="btn-google-link">
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#4285F4"
@@ -2013,10 +2013,9 @@
             </svg>
             <span>구글 계정으로 로그인</span>
           </button>
-          </button>
         </div>
 
-        <!-- 연동 완료 상태 -->
+        <!-- 연동 완료 상태 (기본은 숨김) -->
         <div id="google-linked-view" class="google-auth-group" style="display: none;">
           <div class="google-auth-badge">
             <span class="google-badge-dot">✓</span>

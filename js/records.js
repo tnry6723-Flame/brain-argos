@@ -419,7 +419,7 @@ window.BrainArgosRecords = {
     getMyArgosProgress,
     getClearedStages,
     recordStageClear,
-    fetchGameChampions
+    fetchGameChampions,
     getStageAvg,
     submitStageAvg
 };
