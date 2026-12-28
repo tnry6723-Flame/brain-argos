@@ -372,6 +372,38 @@ async function fetchGameChampions() {
     });
     return map;
 }
+// 10) 스테이지 평균 클리어 시간 조회
+async function getStageAvg(gameId, stageKey) {
+    if (!_sb) await initBrainArgosRecords();
+    const { data, error } = await _sb
+        .from('stage_stats')
+        .select('clear_count, total_ms')
+        .eq('game', gameId)
+        .eq('stage_key', stageKey)
+        .maybeSingle();
+
+    if (error || !data || data.clear_count <= 0) return null;
+    return {
+        avgMs: Math.round(data.total_ms / data.clear_count),
+        clearCount: data.clear_count
+    };
+}
+
+// 11) 스테이지 평균 클리어 시간 누적 저장
+async function submitStageAvg(gameId, stageKey, clearMs) {
+    if (!_sb) await initBrainArgosRecords();
+    const { data, error } = await _sb.rpc('record_stage_avg', {
+        p_game: gameId,
+        p_stage_key: stageKey,
+        p_clear_ms: Math.round(clearMs)
+    });
+
+    if (error || !data || !data.length) return null;
+    return {
+        avgMs: Math.round(data[0].avg_ms),
+        clearCount: data[0].clear_count
+    };
+}
 
 window.BrainArgosRecords = {
     init: initBrainArgosRecords,
@@ -388,4 +420,6 @@ window.BrainArgosRecords = {
     getClearedStages,
     recordStageClear,
     fetchGameChampions
+    getStageAvg,
+    submitStageAvg
 };
