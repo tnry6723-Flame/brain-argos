@@ -1750,6 +1750,27 @@
       btn.classList.remove("hidden");
     }
 
+    function refreshResumeCardOnRestore() {
+      if (typeof updateResumeUI === "function") {
+        updateResumeUI();
+      }
+      if (typeof updateDiffProgress === "function") {
+        updateDiffProgress();
+      }
+    }
+
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) {
+        refreshResumeCardOnRestore();
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        refreshResumeCardOnRestore();
+      }
+    });
+
     function generatePuzzle(stageNum = null, saved = null) {
       clearOverlay.classList.add("hidden");
       setHintMode(false);
