@@ -108,7 +108,6 @@
       line-height: 1;
     }
 
-    /* ===== 인트로 화면 ===== */
     .intro-top {
       display: flex;
       justify-content: space-between;
@@ -334,7 +333,6 @@
       color: #fde68a;
     }
 
-    /* ===== 게임 화면 (2컬럼 통일) ===== */
     .game-header {
       display: flex;
       justify-content: space-between;
@@ -792,7 +790,6 @@
       color: #fde68a;
     }
 
-    /* ===== 클리어 모달 ===== */
     .clear-overlay {
       position: fixed;
       inset: 0;
@@ -912,7 +909,6 @@
     }
 
     @media (max-width: 820px) {
-
       .card,
       .card.game-wide {
         padding: 16px 14px;
@@ -959,7 +955,7 @@
 
 <body>
   <audio id="bgmAudio" src="./bgm.mp3" loop preload="none"></audio>
-  <!-- 1. 인트로 화면 -->
+
   <div id="introScreen" class="card">
     <div class="intro-top">
       <div class="brand-row">
@@ -1028,7 +1024,6 @@
     </div>
   </div>
 
-  <!-- 2. 게임 화면 -->
   <div id="gameScreen" class="card game-wide hidden">
     <div class="game-header">
       <div class="game-header-left">
@@ -1123,7 +1118,6 @@
     </div>
   </div>
 
-  <!-- 3. 클리어 모달 -->
   <div id="clearOverlay" class="clear-overlay hidden">
     <div class="clear-modal">
       <h2 class="clear-title">✓ 클리어!</h2>
@@ -1149,7 +1143,8 @@
 
   <script src="../../js/share.js?v=2"></script>
   <script>
-    const GAME_ID = "ripening-garden";
+    const GAME_ID = "ripening_orchard";
+    const PROGRESS_RECORD_KEY = "ripening_orchard_progress";
     const SEED_VERSION = "garden-v2";
     const STAGE_COUNTS = { easy: 100, normal: 100, hard: 100 };
     const STATES = [
@@ -1173,6 +1168,7 @@
     const bgmAudio = document.getElementById("bgmAudio");
     const bgmBtn = document.getElementById("bgmBtn");
     let bgmOn = false;
+    let cloudSyncInFlight = false;
 
     function toggleBgm() {
       if (!bgmAudio || !bgmBtn) return;
@@ -1274,6 +1270,183 @@
       return min > 0 ? `${min}분 ${String(rem).padStart(2, "0")}.${t % 10}초` : `${sec}.${t % 10}초`;
     }
 
+    async function getAuthedSupabaseContext() {
+      const rec = window.BrainArgosRecords;
+      const sb = rec?.supabase || rec?._sb || window._sb || null;
+      if (!sb || !sb.auth) return null;
+      try {
+        const { data, error } = await sb.auth.getUser();
+        if (error || !data?.user?.id) return null;
+        return { sb, userId: data.user.id };
+      } catch {
+        return null;
+      }
+    }
+
+    async function recordClearedStageToCloud(diff, stageNum, clearMs) {
+      const ctx = await getAuthedSupabaseContext();
+      if (!ctx) return;
+      const { sb, userId } = ctx;
+      try {
+        const { error } = await sb
+          .from("user_cleared_stages")
+          .upsert(
+            {
+              user_id: userId,
+              game_id: GAME_ID,
+              difficulty: diff,
+              stage_no: Number(stageNum),
+              cleared_at: new Date().toISOString()
+            },
+            { onConflict: "user_id,game_id,difficulty,stage_no" }
+          );
+        if (error) {
+          console.warn("[ripening_orchard] user_cleared_stages 저장 실패:", error.message);
+        }
+      } catch (err) {
+        console.warn("[ripening_orchard] user_cleared_stages 예외:", err);
+      }
+    }
+
+    async function loadCloudClearedStages() {
+      const ctx = await getAuthedSupabaseContext();
+      if (!ctx) return;
+      const { sb, userId } = ctx;
+      try {
+        const { data, error } = await sb
+          .from("user_cleared_stages")
+          .select("difficulty, stage_no, cleared_at")
+          .eq("user_id", userId)
+          .eq("game_id", GAME_ID);
+        if (error || !Array.isArray(data)) return;
+        const recs = getBestRecords();
+        let changed = false;
+        data.forEach((row) => {
+          if (!DIFF_CONFIG[row.difficulty]) return;
+          const key = getStageKey(row.difficulty, Number(row.stage_no));
+          if (typeof recs[key] !== "number") {
+            recs[key] = 0;
+            changed = true;
+          }
+        });
+        if (changed) {
+          saveJson(BEST_KEY, recs);
+        }
+      } catch (err) {
+        console.warn("[ripening_orchard] user_cleared_stages 조회 실패:", err);
+      }
+    }
+
+    async function syncProgressToUserSyncState(savePayloadOrNull) {
+      const ctx = await getAuthedSupabaseContext();
+      if (!ctx) return;
+      const { sb, userId } = ctx;
+      try {
+        const { data: existing, error: selErr } = await sb
+          .from("user_sync_state")
+          .select("sense_records, tokens, last_checkin")
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (selErr) return;
+
+        const baseRecords = (existing?.sense_records && typeof existing.sense_records === "object")
+          ? { ...existing.sense_records }
+          : {};
+        const localBest = getBestRecords();
+        Object.keys(localBest).forEach((k) => {
+          if (typeof localBest[k] === "number" && localBest[k] > 0) {
+            const prev = Number(baseRecords[`ba_ro_best_${k}`] || 0);
+            baseRecords[`ba_ro_best_${k}`] = prev > 0 ? Math.min(prev, localBest[k]) : localBest[k];
+          }
+        });
+
+        if (savePayloadOrNull) {
+          baseRecords[PROGRESS_RECORD_KEY] = savePayloadOrNull;
+        } else {
+          delete baseRecords[PROGRESS_RECORD_KEY];
+        }
+
+        const mergedTokens = Math.max(Number(existing?.tokens || 0), Number(hintTokens || 0));
+        hintTokens = saveTokens(mergedTokens);
+
+        const { error: upErr } = await sb
+          .from("user_sync_state")
+          .upsert(
+            {
+              user_id: userId,
+              sense_records: baseRecords,
+              tokens: mergedTokens,
+              last_checkin: existing?.last_checkin || getTodayStr(),
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "user_id" }
+          );
+        if (upErr) {
+          console.warn("[ripening_orchard] user_sync_state 저장 실패:", upErr.message);
+        }
+      } catch (err) {
+        console.warn("[ripening_orchard] user_sync_state 동기화 예외:", err);
+      }
+    }
+
+    async function pullAndMergeCloudState() {
+      if (cloudSyncInFlight) return;
+      cloudSyncInFlight = true;
+      try {
+        await loadCloudClearedStages();
+        const ctx = await getAuthedSupabaseContext();
+        if (!ctx) return;
+        const { sb, userId } = ctx;
+        const { data, error } = await sb
+          .from("user_sync_state")
+          .select("sense_records, tokens")
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (error || !data) return;
+
+        if (typeof data.tokens === "number") {
+          const cloudTokens = Math.max(0, Number(data.tokens));
+          if (cloudTokens > hintTokens) {
+            hintTokens = saveTokens(cloudTokens);
+          }
+        }
+
+        const recs = getBestRecords();
+        const sr = (data.sense_records && typeof data.sense_records === "object") ? data.sense_records : {};
+        let bestChanged = false;
+        Object.keys(sr).forEach((k) => {
+          if (!k.startsWith("ba_ro_best_")) return;
+          const stageKey = k.replace("ba_ro_best_", "");
+          const val = Number(sr[k]);
+          if (!Number.isFinite(val) || val <= 0) return;
+          if (typeof recs[stageKey] !== "number" || recs[stageKey] === 0 || val < recs[stageKey]) {
+            recs[stageKey] = val;
+            bestChanged = true;
+          }
+        });
+        if (bestChanged) saveJson(BEST_KEY, recs);
+
+        const cloudSave = sr[PROGRESS_RECORD_KEY];
+        const localSave = loadJson(SAVE_KEY, null);
+        if (cloudSave && cloudSave.seedVersion === SEED_VERSION && DIFF_CONFIG[cloudSave.currentDiff]) {
+          const cloudTs = Number(cloudSave.updatedAt || 0);
+          const localTs = Number(localSave?.updatedAt || 0);
+          if (!localSave || cloudTs > localTs) {
+            saveJson(SAVE_KEY, cloudSave);
+          }
+        }
+
+        updateTokenUI();
+        updateResumeUI();
+        updateDiffProgress();
+        if (!gameScreen.classList.contains("hidden")) {
+          renderOverviewCard();
+        }
+      } finally {
+        cloudSyncInFlight = false;
+      }
+    }
+
     function createSeededRandom(seedStr) {
       let h = 2166136261 >>> 0;
       for (let i = 0; i < seedStr.length; i++) {
@@ -1324,8 +1497,8 @@
       document.getElementById("progFill").style.width = `${cleared}%`;
 
       const bestMs = recs[getStageKey(currentDiff, currentStageNum)];
-      document.getElementById("ovBestTime").textContent = typeof bestMs === "number" ? formatTimeMs(bestMs) : "-";
-      document.getElementById("bestTimeSub").textContent = typeof bestMs === "number" ? `최고 ${formatTimeMs(bestMs)}` : "최고 -";
+      document.getElementById("ovBestTime").textContent = (typeof bestMs === "number" && bestMs > 0) ? formatTimeMs(bestMs) : "-";
+      document.getElementById("bestTimeSub").textContent = (typeof bestMs === "number" && bestMs > 0) ? `최고 ${formatTimeMs(bestMs)}` : "최고 -";
 
       const avgMs = AVG_TIMES_MS[getStageKey(currentDiff, currentStageNum)];
       const avgEl = document.getElementById("ovAvgTime");
@@ -1491,13 +1664,17 @@
       document.getElementById("hintBtn").disabled = hintTokens <= 0 || !hasOpenCell || solvedInRound;
     }
 
-    function saveCurrentGame() {
+    function saveCurrentGame(pushCloud = false) {
       if (solvedInRound || !solutionDay0.length) return;
-      saveJson(SAVE_KEY, {
+      const payload = {
         seedVersion: SEED_VERSION, currentDiff, currentStageNum, gridSize, targetDays,
         solutionDay0, targetBoard, playerDay0, lockedCells, hintedCells, targetCounts,
         lockedCount, hintsUsedCount, elapsedMs, undoStack, updatedAt: Date.now()
-      });
+      };
+      saveJson(SAVE_KEY, payload);
+      if (pushCloud) {
+        syncProgressToUserSyncState(payload);
+      }
     }
 
     function updateResumeUI() {
@@ -1555,7 +1732,7 @@
       renderOverviewCard();
       fetchStageAvg(currentDiff, currentStageNum);
       startTimer();
-      saveCurrentGame();
+      saveCurrentGame(true);
     }
 
     function renderCountBadges() {
@@ -1595,12 +1772,12 @@
                   lastCheckDiffs = null;
                   setHintMode(false);
                   statusMsgEl.textContent = `(${r + 1}, ${c + 1}) 칸을 공개했습니다.`;
-                  saveCurrentGame(); render(); return;
+                  saveCurrentGame(true); render(); return;
                 }
                 undoStack.push({ r, c, prevVal: playerDay0[r][c] });
                 playerDay0[r][c] = (playerDay0[r][c] + 1) % 3;
                 lastCheckDiffs = null; statusMsgEl.textContent = "";
-                saveCurrentGame(); render();
+                saveCurrentGame(false); render();
               });
             }
           }
@@ -1619,7 +1796,7 @@
       renderGrid(targetGridEl, targetBoard, { diffMask: lastCheckDiffs });
     }
 
-    function checkAnswer() {
+    async function checkAnswer() {
       setHintMode(false);
       const sim = simulateDays(playerDay0, targetDays);
       const cur = countStates(playerDay0);
@@ -1638,7 +1815,8 @@
         const key = getStageKey(currentDiff, currentStageNum);
         const recs = getBestRecords();
         const clearMs = Math.floor(elapsedMs / 100) * 100;
-        const bestMs = typeof recs[key] === "number" ? Math.min(recs[key], clearMs) : clearMs;
+        const prevBest = recs[key];
+        const bestMs = (typeof prevBest === "number" && prevBest > 0) ? Math.min(prevBest, clearMs) : clearMs;
         recs[key] = bestMs;
         saveJson(BEST_KEY, recs);
 
@@ -1656,7 +1834,10 @@
           }
         }
 
-        submitStageClear(currentDiff, currentStageNum, clearMs);
+        await recordClearedStageToCloud(currentDiff, currentStageNum, clearMs);
+        await syncProgressToUserSyncState(null);
+        await submitStageClear(currentDiff, currentStageNum, clearMs);
+
         renderOverviewCard();
         updateDiffProgress();
         render();
@@ -1675,7 +1856,7 @@
     function goToMenu() {
       stopBgm();
       stopTimer(); setHintMode(false); clearOverlay.classList.add("hidden");
-      if (!solvedInRound && solutionDay0.length && !gameScreen.classList.contains("hidden")) saveCurrentGame();
+      if (!solvedInRound && solutionDay0.length && !gameScreen.classList.contains("hidden")) saveCurrentGame(true);
       gameScreen.classList.add("hidden"); introScreen.classList.remove("hidden");
       updateTokenUI(); updateResumeUI(); updateDiffProgress();
     }
@@ -1702,19 +1883,24 @@
     document.getElementById("hintBtn").addEventListener("click", () => { if (hintTokens > 0 && !solvedInRound) setHintMode(!hintMode); });
     document.getElementById("hintModeToggleBtn").addEventListener("click", () => { if (hintTokens > 0 && !solvedInRound) setHintMode(!hintMode); });
     if (bgmBtn) bgmBtn.addEventListener("click", toggleBgm);
-    window.addEventListener("beforeunload", stopBgm);
+    window.addEventListener("beforeunload", () => {
+      stopBgm();
+      if (!solvedInRound && solutionDay0.length && !gameScreen.classList.contains("hidden")) {
+        saveCurrentGame(false);
+      }
+    });
     document.getElementById("undoBtn").addEventListener("click", () => {
       if (!undoStack.length || solvedInRound) return;
       const last = undoStack.pop();
       playerDay0[last.r][last.c] = last.prevVal;
-      lastCheckDiffs = null; saveCurrentGame(); render();
+      lastCheckDiffs = null; saveCurrentGame(false); render();
     });
     document.getElementById("resetBtn").addEventListener("click", () => {
       if (solvedInRound) return;
       playerDay0 = Array.from({ length: gridSize }, (_, r) =>
         Array.from({ length: gridSize }, (_, c) => (lockedCells[r][c] || hintedCells[r][c]) ? solutionDay0[r][c] : 0)
       );
-      undoStack = []; lastCheckDiffs = null; saveCurrentGame(); render();
+      undoStack = []; lastCheckDiffs = null; saveCurrentGame(true); render();
     });
     const nextStage = () => generatePuzzle(getNextUnclearedStage(currentDiff, currentStageNum + 1));
     document.getElementById("nextPuzzleBtn").addEventListener("click", nextStage);
@@ -1730,6 +1916,7 @@
     updateTokenUI();
     updateResumeUI();
     updateDiffProgress();
+    pullAndMergeCloudState();
   </script>
 </body>
 
