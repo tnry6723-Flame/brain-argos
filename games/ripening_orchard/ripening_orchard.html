@@ -1865,8 +1865,8 @@
           }
         }
 
-        await recordClearedStageToCloud(currentDiff, currentStageNum, clearMs);
-        await syncProgressToUserSyncState(null);
+        void recordClearedStageToCloud(currentDiff, currentStageNum, clearMs);
+        void syncProgressToUserSyncState(null);
         void submitStageClear(currentDiff, currentStageNum, clearMs);
 
         renderOverviewCard();
