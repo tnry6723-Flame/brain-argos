@@ -1547,10 +1547,16 @@
     async function submitStageClear(diff, stageNum, clearMs) {
       if (!window.BrainArgosRecords?.submitStageAvg) return;
       const key = getStageKey(diff, stageNum);
-      const res = await window.BrainArgosRecords.submitStageAvg(GAME_ID, key, clearMs);
-      if (res && res.avgMs > 0) {
-        AVG_TIMES_MS[key] = res.avgMs;
-        renderOverviewCard();
+      try {
+        const res = await window.BrainArgosRecords.submitStageAvg(GAME_ID, key, clearMs);
+        if (res && res.avgMs > 0) {
+          AVG_TIMES_MS[key] = res.avgMs;
+          if (!overviewCard.classList.contains("hidden")) {
+            renderOverviewCard();
+          }
+        }
+      } catch (err) {
+        console.warn("[ripening_orchard] submitStageClear 예외:", err);
       }
     }
 
@@ -1861,7 +1867,7 @@
 
         await recordClearedStageToCloud(currentDiff, currentStageNum, clearMs);
         await syncProgressToUserSyncState(null);
-        await submitStageClear(currentDiff, currentStageNum, clearMs);
+        void submitStageClear(currentDiff, currentStageNum, clearMs);
 
         renderOverviewCard();
         updateDiffProgress();
