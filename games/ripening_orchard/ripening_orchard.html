@@ -1464,9 +1464,27 @@
           }
         }
 
-        if (localSave && !cloudSave && typeof isStageCleared === "function" && isStageCleared(localSave.currentDiff, localSave.currentStageNum)) {
-          localStorage.removeItem(SAVE_KEY);
+        if (localSave && DIFF_CONFIG[localSave.currentDiff]) {
+          const stageKey = getStageKey(localSave.currentDiff, localSave.currentStageNum);
+          const bestMap = getBestRecords();
+          const alreadyClearedInBest = typeof bestMap?.[stageKey] === "number" && bestMap[stageKey] > 0;
+          const alreadyClearedInFn = typeof isStageCleared === "function"
+            ? Boolean(isStageCleared(localSave.currentDiff, localSave.currentStageNum))
+            : false;
+          const cloudClearedSet = (typeof cloudClearedStages !== "undefined" && cloudClearedStages instanceof Set)
+            ? cloudClearedStages.has(stageKey)
+            : false;
+
+          if (!cloudSave && (alreadyClearedInBest || alreadyClearedInFn || cloudClearedSet)) {
+            localStorage.removeItem(SAVE_KEY);
+            localSave = null;
+          }
         }
+
+        updateTokenUI();
+        updateResumeUI();
+        updateDiffProgress();
+        if (!gameScreen.classList.contains("hidden")) renderOverviewCard();
 
         updateTokenUI();
         updateResumeUI();
@@ -1715,12 +1733,20 @@
 
     function updateResumeUI() {
       const btn = document.getElementById("resumeBtn");
+      if (!btn) return;
       const saved = loadJson(SAVE_KEY, null);
       if (!saved || saved.seedVersion !== SEED_VERSION || !DIFF_CONFIG[saved.currentDiff]) {
-        btn.classList.add("hidden"); return;
+        btn.classList.add("hidden");
+        return;
       }
-      document.getElementById("resumeTitle").textContent = `이어하기 · ${DIFF_CONFIG[saved.currentDiff].label} #${saved.currentStageNum}`;
-      document.getElementById("resumeSub").textContent = `경과 ${formatTimeMs(saved.elapsedMs || 0)} · 힌트 ${saved.hintsUsedCount || 0}회`;
+      const titleEl = document.getElementById("resumeTitle");
+      const subEl = document.getElementById("resumeSub");
+      if (titleEl) {
+        titleEl.textContent = `이어하기 · ${DIFF_CONFIG[saved.currentDiff].label} #${saved.currentStageNum}`;
+      }
+      if (subEl) {
+        subEl.textContent = `경과 ${formatTimeMs(saved.elapsedMs || 0)} · 힌트 ${saved.hintsUsedCount || 0}회`;
+      }
       btn.classList.remove("hidden");
     }
 
