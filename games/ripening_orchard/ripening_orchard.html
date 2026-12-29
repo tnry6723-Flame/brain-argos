@@ -909,6 +909,7 @@
     }
 
     @media (max-width: 820px) {
+
       .card,
       .card.game-wide {
         padding: 16px 14px;
@@ -1272,27 +1273,37 @@
 
     async function getAuthedSupabaseContext() {
       const rec = window.BrainArgosRecords;
-      const sb = rec?.supabase || rec?._sb || window._sb || null;
-      if (!sb || !sb.auth) return null;
+      if (!rec) return null;
       try {
+        if (typeof rec.init === "function") {
+          await rec.init();
+        }
+        const sb = typeof rec.getClient === "function" ? await rec.getClient() : null;
+        if (!sb?.auth) return null;
         const { data, error } = await sb.auth.getUser();
         if (error || !data?.user?.id) return null;
         return { sb, userId: data.user.id };
-      } catch {
+      } catch (err) {
+        console.warn("[ripening_orchard] 인증 컨텍스트 확인 실패:", err);
         return null;
       }
     }
 
     async function recordClearedStageToCloud(diff, stageNum, clearMs) {
-      const ctx = await getAuthedSupabaseContext();
-      if (!ctx) return;
-      const { sb, userId } = ctx;
+      const rec = window.BrainArgosRecords;
+      if (!rec) return;
       try {
-        const { error } = await sb
+        if (typeof rec.recordStageClear === "function") {
+          await rec.recordStageClear(GAME_ID, diff, Number(stageNum), Number(clearMs) || 0);
+          return;
+        }
+        const ctx = await getAuthedSupabaseContext();
+        if (!ctx) return;
+        const { error } = await ctx.sb
           .from("user_cleared_stages")
           .upsert(
             {
-              user_id: userId,
+              user_id: ctx.userId,
               game_id: GAME_ID,
               difficulty: diff,
               stage_no: Number(stageNum),
@@ -1300,27 +1311,46 @@
             },
             { onConflict: "user_id,game_id,difficulty,stage_no" }
           );
-        if (error) {
-          console.warn("[ripening_orchard] user_cleared_stages 저장 실패:", error.message);
-        }
+        if (error) console.warn("[ripening_orchard] user_cleared_stages 저장 실패:", error.message);
       } catch (err) {
-        console.warn("[ripening_orchard] user_cleared_stages 예외:", err);
+        console.warn("[ripening_orchard] recordClearedStageToCloud 예외:", err);
       }
     }
 
     async function loadCloudClearedStages() {
-      const ctx = await getAuthedSupabaseContext();
-      if (!ctx) return;
-      const { sb, userId } = ctx;
+      const rec = window.BrainArgosRecords;
+      if (!rec) return;
       try {
-        const { data, error } = await sb
-          .from("user_cleared_stages")
-          .select("difficulty, stage_no, cleared_at")
-          .eq("user_id", userId)
-          .eq("game_id", GAME_ID);
-        if (error || !Array.isArray(data)) return;
         const recs = getBestRecords();
         let changed = false;
+        const diffs = Object.keys(STAGE_COUNTS);
+
+        if (typeof rec.getClearedStages === "function") {
+          for (const diff of diffs) {
+            const stages = await rec.getClearedStages(GAME_ID, diff);
+            if (!Array.isArray(stages)) continue;
+            stages.forEach((stageNo) => {
+              const num = Number(stageNo);
+              if (!Number.isFinite(num) || num <= 0) return;
+              const key = getStageKey(diff, num);
+              if (typeof recs[key] !== "number") {
+                recs[key] = 0;
+                changed = true;
+              }
+            });
+          }
+          if (changed) saveJson(BEST_KEY, recs);
+          return;
+        }
+
+        const ctx = await getAuthedSupabaseContext();
+        if (!ctx) return;
+        const { data, error } = await ctx.sb
+          .from("user_cleared_stages")
+          .select("difficulty, stage_no")
+          .eq("user_id", ctx.userId)
+          .eq("game_id", GAME_ID);
+        if (error || !Array.isArray(data)) return;
         data.forEach((row) => {
           if (!DIFF_CONFIG[row.difficulty]) return;
           const key = getStageKey(row.difficulty, Number(row.stage_no));
@@ -1329,23 +1359,21 @@
             changed = true;
           }
         });
-        if (changed) {
-          saveJson(BEST_KEY, recs);
-        }
+        if (changed) saveJson(BEST_KEY, recs);
       } catch (err) {
-        console.warn("[ripening_orchard] user_cleared_stages 조회 실패:", err);
+        console.warn("[ripening_orchard] loadCloudClearedStages 예외:", err);
       }
     }
 
     async function syncProgressToUserSyncState(savePayloadOrNull) {
+      const rec = window.BrainArgosRecords;
       const ctx = await getAuthedSupabaseContext();
       if (!ctx) return;
-      const { sb, userId } = ctx;
       try {
-        const { data: existing, error: selErr } = await sb
+        const { data: existing, error: selErr } = await ctx.sb
           .from("user_sync_state")
           .select("sense_records, tokens, last_checkin")
-          .eq("user_id", userId)
+          .eq("user_id", ctx.userId)
           .maybeSingle();
         if (selErr) return;
 
@@ -1369,11 +1397,11 @@
         const mergedTokens = Math.max(Number(existing?.tokens || 0), Number(hintTokens || 0));
         hintTokens = saveTokens(mergedTokens);
 
-        const { error: upErr } = await sb
+        const { error: upErr } = await ctx.sb
           .from("user_sync_state")
           .upsert(
             {
-              user_id: userId,
+              user_id: ctx.userId,
               sense_records: baseRecords,
               tokens: mergedTokens,
               last_checkin: existing?.last_checkin || getTodayStr(),
@@ -1383,9 +1411,13 @@
           );
         if (upErr) {
           console.warn("[ripening_orchard] user_sync_state 저장 실패:", upErr.message);
+          return;
+        }
+        if (typeof rec?.syncLocalAndCloudState === "function") {
+          await rec.syncLocalAndCloudState();
         }
       } catch (err) {
-        console.warn("[ripening_orchard] user_sync_state 동기화 예외:", err);
+        console.warn("[ripening_orchard] syncProgressToUserSyncState 예외:", err);
       }
     }
 
@@ -1393,22 +1425,24 @@
       if (cloudSyncInFlight) return;
       cloudSyncInFlight = true;
       try {
+        const rec = window.BrainArgosRecords;
+        if (typeof rec?.syncLocalAndCloudState === "function") {
+          await rec.syncLocalAndCloudState();
+        }
         await loadCloudClearedStages();
+
         const ctx = await getAuthedSupabaseContext();
         if (!ctx) return;
-        const { sb, userId } = ctx;
-        const { data, error } = await sb
+        const { data, error } = await ctx.sb
           .from("user_sync_state")
           .select("sense_records, tokens")
-          .eq("user_id", userId)
+          .eq("user_id", ctx.userId)
           .maybeSingle();
         if (error || !data) return;
 
         if (typeof data.tokens === "number") {
           const cloudTokens = Math.max(0, Number(data.tokens));
-          if (cloudTokens > hintTokens) {
-            hintTokens = saveTokens(cloudTokens);
-          }
+          if (cloudTokens > hintTokens) hintTokens = saveTokens(cloudTokens);
         }
 
         const recs = getBestRecords();
@@ -1439,9 +1473,7 @@
         updateTokenUI();
         updateResumeUI();
         updateDiffProgress();
-        if (!gameScreen.classList.contains("hidden")) {
-          renderOverviewCard();
-        }
+        if (!gameScreen.classList.contains("hidden")) renderOverviewCard();
       } finally {
         cloudSyncInFlight = false;
       }
