@@ -1751,6 +1751,10 @@
     }
 
     function refreshResumeCardOnRestore() {
+      const btn = document.getElementById("resumeBtn");
+      if (btn) {
+        btn.classList.add("hidden");
+      }
       if (typeof updateResumeUI === "function") {
         updateResumeUI();
       }
