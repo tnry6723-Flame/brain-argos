@@ -24,6 +24,18 @@ async function initBrainArgosRecords() {
         return await signInWithGoogle(false);
     }
 
+    if (!_sb.__baAuthBound) {
+        _sb.__baAuthBound = true;
+        _sb.auth.onAuthStateChange(async (_event, session) => {
+            _currentUser = session?.user || null;
+            if (_currentUser) {
+                await fetchMyProfile();
+            } else {
+                _currentProfile = null;
+            }
+        });
+    }
+
     const { data: sessionData } = await _sb.auth.getSession();
     if (sessionData && sessionData.session) {
         _currentUser = sessionData.session.user;
@@ -100,6 +112,12 @@ function validateNickname(raw) {
 
 
 // 3) 닉네임 최초 등록 / 변경
+const RESERVED_NICK_CONFIG = Object.freeze({
+    names: ['argos', '아르고스', '운영자', '관리자', 'admin'],
+    ownerUserId: 'a7c634f0-bcd2-4d72-adf0-26198064651d'
+});
+
+// 3) 닉네임 최초 등록 / 변경
 async function saveNickname(nickname, icon = 'argos_1') {
     const check = validateNickname(nickname);
     if (!check.ok) {
@@ -110,10 +128,10 @@ async function saveNickname(nickname, icon = 'argos_1') {
         await initBrainArgosRecords();
     }
 
-    const RESERVED_NICKS = ['argos', '아르고스', '운영자', '관리자', 'admin'];
     const lowerNick = clean.toLowerCase();
+    const isOwner = Boolean(_currentUser?.id && _currentUser.id === RESERVED_NICK_CONFIG.ownerUserId);
 
-    if (RESERVED_NICKS.includes(lowerNick) && _currentUser?.id !== 'a7c634f0-bcd2-4d72-adf0-26198064651d') {
+    if (RESERVED_NICK_CONFIG.names.includes(lowerNick) && !isOwner) {
         return { ok: false, message: '사용할 수 없는 닉네임입니다.' };
     }
 
@@ -180,7 +198,19 @@ async function submitStageRecord({ gameId, difficulty, stageNo, mapVersion = 1, 
         console.error('기록 제출 오류:', error.message);
         return { status: 'ERROR', message: error.message };
     }
+    if (!data || typeof data !== 'object') {
+        return { status: 'EMPTY_RESPONSE', data: data ?? null };
+    }
     return data;
+}
+
+function notifyAuthError(message) {
+    console.error('구글 인증 오류:', message);
+    if (typeof window.baShowToast === 'function') {
+        window.baShowToast(message);
+    } else if (typeof window.baShareToast === 'function') {
+        window.baShareToast(message);
+    }
 }
 
 // 6) 구글 계정 연동 상태 확인 / 최초 연동 / 기존 계정 불러오기
@@ -213,7 +243,7 @@ async function linkGoogleAccount() {
         if (error.message?.includes('already linked') || error.message?.includes('identity_already_exists')) {
             return await signInWithGoogle(false);
         }
-        alert(`구글 로그인 중 오류가 발생했습니다: ${error.message}`);
+        notifyAuthError(`구글 로그인 중 오류가 발생했습니다: ${error.message}`);
         return { ok: false, error };
     }
     return { ok: true, data };
@@ -232,7 +262,7 @@ async function signInWithGoogle(forceSelect = true) {
         options
     });
     if (error) {
-        alert(`구글 로그인 중 오류가 발생했습니다: ${error.message}`);
+        notifyAuthError(`구글 로그인 중 오류가 발생했습니다: ${error.message}`);
         return { ok: false, error };
     }
     return { ok: true, data };
@@ -277,7 +307,7 @@ async function loginOrLinkGoogle() {
             if (error.message?.includes('already linked') || error.message?.includes('identity_already_exists')) {
                 return await signInWithGoogle(false);
             }
-            alert(`구글 로그인 중 오류가 발생했습니다: ${error.message}`);
+            notifyAuthError(`구글 로그인 중 오류가 발생했습니다: ${error.message}`);
             return { ok: false, error };
         }
         return { ok: true, data };
@@ -317,7 +347,7 @@ async function getMyArgosProgress() {
         _currentProfile.avatar_icon = data.avatar_icon;
         _currentProfile.equipped_frame = data.equipped_frame;
     }
-    return data;
+    return data && typeof data === 'object' ? data : null;
 }
 
 // 8) 특정 게임·난이도에서 이미 깬 스테이지 번호 목록 가져오기 (재출제 방지용)
@@ -346,15 +376,13 @@ async function recordStageClear(gameId, difficulty, stageNo) {
         p_stage_no: stageNo
     });
 
-    if (error) {
-        console.error('클리어 저장 실패:', error.message);
-        return { ok: false, message: error.message };
+    const safeData = data && typeof data === 'object' ? data : {};
+    if (_currentProfile && safeData.progress) {
+        _currentProfile.avatar_icon = safeData.progress.avatar_icon;
+        _currentProfile.equipped_frame = safeData.progress.equipped_frame;
     }
-    if (_currentProfile && data?.progress) {
-        _currentProfile.avatar_icon = data.progress.avatar_icon;
-        _currentProfile.equipped_frame = data.progress.equipped_frame;
-    }
-    return { ok: true, ...data };
+    return { ok: true, ...safeData };
+
 }
 async function fetchGameChampions() {
     if (!_sb) await initBrainArgosRecords();
@@ -407,6 +435,7 @@ async function submitStageAvg(gameId, stageKey, clearMs) {
 
 window.BrainArgosRecords = {
     init: initBrainArgosRecords,
+    getClient: () => _sb,
     getProfile: () => _currentProfile,
     saveNickname,
     getStageRecord,

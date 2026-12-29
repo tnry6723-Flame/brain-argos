@@ -128,10 +128,9 @@
     }
 
     .hero h1 {
-      font-size: clamp(1.9rem, 4vw, 2.7rem);
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      margin-bottom: 12px;
+      font-size: 1.4rem;
+      line-height: 1.35;
+      margin-bottom: 6px;
     }
 
     .hero p {
@@ -709,11 +708,6 @@
         margin-bottom: 10px;
       }
 
-      .hero h1 {
-        font-size: 1.45rem;
-        margin-bottom: 6px;
-      }
-
       .hero p {
         font-size: 0.82rem;
         line-height: 1.45;
@@ -1048,7 +1042,7 @@
 
     .ba-icon-grid {
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 8px;
       margin: 12px 0 6px;
     }
@@ -1135,14 +1129,6 @@
       50% {
         box-shadow: 0 0 14px rgba(253, 224, 71, 0.9);
       }
-    }
-
-    /* 5단계 선택 그리드 (5칸) */
-    .ba-icon-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-      margin: 12px 0 6px;
     }
 
     .ba-stage-opt {
@@ -1668,7 +1654,7 @@
   <script>
     // 1. 카테고리 필터
     const buttons = document.querySelectorAll('.filter-btn');
-    const cards = document.querySelectorAll('.card');
+    const cards = document.querySelectorAll('#gameGrid .card');
 
     buttons.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1843,6 +1829,7 @@
       toast.classList.add('show');
       setTimeout(() => toast.classList.remove('show'), 2800);
     }
+    window.baShowToast = baShowToast;
 
     function baCheckDailyToken() {
       const today = baTodayStr();
@@ -2251,7 +2238,7 @@
       nickBtn.addEventListener('click', () => {
         const p = window.BrainArgosRecords?.getProfile();
         nickInput.value = p?.nickname || '';
-        selectedIcon = p?.avatar_icon || '✦';
+        selectedIcon = p?.avatar_icon || 'argos_1';
         document.querySelectorAll('#iconGrid .ba-stage-opt').forEach(b => {
           b.classList.toggle('active', b.dataset.icon === selectedIcon);
         });
@@ -2293,6 +2280,16 @@
         return `${s}s`;
       }
 
+      function getBrainArgosClient() {
+        if (window.BrainArgosRecords?.getClient) {
+          return window.BrainArgosRecords.getClient();
+        }
+        if (window.supabase && typeof SUPABASE_URL === 'string' && typeof SUPABASE_ANON_KEY === 'string') {
+          return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        }
+        return null;
+      }
+
       // 내 기록 보기 모달
       document.getElementById('btnOpenMyRecords').addEventListener('click', async () => {
         openModal('myRecordsModal');
@@ -2305,7 +2302,12 @@
           return;
         }
 
-        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const sb = getBrainArgosClient();
+        if (!sb) {
+          listEl.innerHTML = '<div class="ba-empty">기록 서버에 연결할 수 없습니다.</div>';
+          return;
+        }
+
         const { data, error } = await sb
           .from('stage_records')
           .select('*')
@@ -2342,7 +2344,11 @@
       async function loadHallOfFame(mode) {
         const listEl = document.getElementById('hofList');
         listEl.innerHTML = '<div class="ba-empty">불러오는 중...</div>';
-        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const sb = getBrainArgosClient();
+        if (!sb) {
+          listEl.innerHTML = '<div class="ba-empty">기록 서버에 연결할 수 없습니다.</div>';
+          return;
+        }
         const { data } = await sb.from('stage_records').select('*');
 
         if (!data || data.length === 0) {

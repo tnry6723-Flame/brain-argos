@@ -1357,7 +1357,7 @@
     <script>
         const TOKEN_KEY = 'brain_argos_tokens';
         const REWARD_DATE_KEY = 'brain_argos_sw_challenge_reward_date';
-        const SAVE_KEY = 'brain_argos_sw_100_save';
+        const SAVE_KEY = 'brain_argos_sw_100_save_v2';
         const BEST_KEY = 'brain_argos_sw_100_best';
         const NO_HINT_KEY = 'brain_argos_sw_100_no_hint';
 
@@ -1722,7 +1722,7 @@
             const tpl = list[chosenIdx];
             const cells = tpl.cells;
             const cellSet = new Set(cells.map(([a, b]) => cellKey(a, b)));
-            const rand = createSeededRandom(`sumaksae-v1:${diff}:${stageNum}`);
+            const rand = createSeededRandom(`sumaksae-v2:${diff}:${stageNum}`);
 
             let assigned, groups;
             for (let attempt = 0; attempt < 200; attempt++) {
@@ -1765,10 +1765,23 @@
                             group.forEach(k => { groups[targetId].push(k); assigned.set(k, targetId); });
                             continue;
                         }
+
                     }
                     groups.push(group);
+                    const maxPieceCells = diff === 'easy' ? 5 : cfg.maxSize + 1;
+                    const sizesOk = groups.every(g => g.length >= 2 && g.length <= maxPieceCells);
+                    const uniqueShapesOk = typeof hasAllUniqueShapes === 'function'
+                        ? hasAllUniqueShapes(groups, cfg.shape)
+                        : true;
+                    if (
+                        groups.length >= cfg.minPieces &&
+                        groups.length <= cfg.maxPieces &&
+                        sizesOk &&
+                        uniqueShapesOk
+                    ) {
+                        break;
+                    }
                 }
-                if (groups.length >= cfg.minPieces && groups.length <= cfg.maxPieces && hasAllUniqueShapes(groups, cfg.shape)) break;
             }
 
             const adj = groups.map(() => new Set());
@@ -1853,6 +1866,7 @@
         function saveCurrentGame() {
             if (isCleared || !pieces.length) return;
             saveGameState(SAVE_KEY, {
+                seedVersion: 'sumaksae-v2',
                 currentDiff, currentShape, currentStageNum, currentMapName,
                 boardCells: Array.from(boardCells),
                 pieces, elapsedMs, hintUsedCount
@@ -1864,6 +1878,9 @@
             if (!saved || !saved.pieces || !saved.pieces.length || !DIFF_CONFIG[saved.currentDiff]) {
                 btn.classList.add('hidden'); return;
             }
+            if (saved.seedVersion && saved.seedVersion !== 'sumaksae-v2') {
+                btn.classList.add('hidden'); return;
+            }
             const cfg = DIFF_CONFIG[saved.currentDiff];
             const st = saved.currentStageNum || 1;
             document.getElementById('resumeTitle').textContent = `이어하기 · ${cfg.label} #${st} (${saved.currentMapName || ''})`;
@@ -1873,6 +1890,7 @@
         function resumeSavedGame() {
             const saved = loadGameState(SAVE_KEY);
             if (!saved || !DIFF_CONFIG[saved.currentDiff]) return;
+            if (saved.seedVersion && saved.seedVersion !== 'sumaksae-v2') return;
             currentDiff = saved.currentDiff;
             currentShape = DIFF_CONFIG[currentDiff].shape;
             applyHeaderDiffChip();
