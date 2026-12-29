@@ -1366,7 +1366,6 @@
     }
 
     async function syncProgressToUserSyncState(savePayloadOrNull) {
-      const rec = window.BrainArgosRecords;
       const ctx = await getAuthedSupabaseContext();
       if (!ctx) return;
       try {
@@ -1411,9 +1410,7 @@
           );
         if (upErr) {
           console.warn("[ripening_orchard] user_sync_state 저장 실패:", upErr.message);
-          return;
         }
-        
       } catch (err) {
         console.warn("[ripening_orchard] syncProgressToUserSyncState 예외:", err);
       }
@@ -1423,10 +1420,6 @@
       if (cloudSyncInFlight) return;
       cloudSyncInFlight = true;
       try {
-        const rec = window.BrainArgosRecords;
-        if (typeof rec?.syncLocalAndCloudState === "function") {
-          await rec.syncLocalAndCloudState();
-        }
         await loadCloudClearedStages();
 
         const ctx = await getAuthedSupabaseContext();
@@ -1460,7 +1453,7 @@
 
         const cloudSave = sr[PROGRESS_RECORD_KEY];
         const localSave = loadJson(SAVE_KEY, null);
-        if (cloudSave && cloudSave.seedVersion === SEED_VERSION && DIFF_CONFIG[cloudSave.currentDiff]) {
+        if (cloudSave && (cloudSave.seedVersion === SEED_VERSION || cloudSave.currentDiff) && DIFF_CONFIG[cloudSave.currentDiff]) {
           const cloudTs = Number(cloudSave.updatedAt || 0);
           const localTs = Number(localSave?.updatedAt || 0);
           if (!localSave || cloudTs > localTs) {
