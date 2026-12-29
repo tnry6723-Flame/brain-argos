@@ -1452,7 +1452,7 @@
         if (bestChanged) saveJson(BEST_KEY, recs);
 
         const cloudSave = sr[PROGRESS_RECORD_KEY];
-        const localSave = loadJson(SAVE_KEY, null);
+        let localSave = loadJson(SAVE_KEY, null);
         if (cloudSave && (cloudSave.seedVersion === SEED_VERSION || cloudSave.currentDiff) && DIFF_CONFIG[cloudSave.currentDiff]) {
           const cloudTs = Number(cloudSave.updatedAt || 0);
           const localTs = Number(localSave?.updatedAt || 0);
@@ -1460,7 +1460,12 @@
           const cloudAhead = sameDiff && Number(cloudSave.currentStageNum || 0) > Number(localSave.currentStageNum || 0);
           if (!localSave || cloudTs > localTs || cloudAhead) {
             saveJson(SAVE_KEY, cloudSave);
+            localSave = cloudSave;
           }
+        }
+
+        if (localSave && !cloudSave && typeof isStageCleared === "function" && isStageCleared(localSave.currentDiff, localSave.currentStageNum)) {
+          localStorage.removeItem(SAVE_KEY);
         }
 
         updateTokenUI();
