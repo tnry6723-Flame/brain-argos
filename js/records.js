@@ -272,6 +272,11 @@ async function signInWithGoogle(forceSelect = true) {
 async function loginOrLinkGoogle() {
     if (!_sb || !_currentUser) await initBrainArgosRecords();
 
+    // OAuth 리다이렉트 직전 로컬 인장·토큰 스냅샷 백업
+    if (typeof window.baBackupLocalBeforeAuth === 'function') {
+        window.baBackupLocalBeforeAuth();
+    }
+
     // 1) 이미 연동된(익명이 아닌) 계정이면 바로 일반 로그인
     const isAnon = Boolean(_currentUser?.is_anonymous);
     if (!isAnon) {
@@ -322,7 +327,6 @@ async function signOutGoogle() {
     try {
         const { error } = await _sb.auth.signOut();
         if (error) return { ok: false, message: error.message };
-        // 브라우저에 남은 세션 토큰까지 확실히 정리
         Object.keys(localStorage).forEach((key) => {
             if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
                 localStorage.removeItem(key);
@@ -450,5 +454,84 @@ window.BrainArgosRecords = {
     recordStageClear,
     fetchGameChampions,
     getStageAvg,
-    submitStageAvg
+    submitStageAvg,
+    syncLocalAndCloudState
 };
+
+const SENSE_RECORD_META = Object.freeze({
+    ba_gold_flash_4x4_best: 'lower',
+    ba_point_balance_level_best: 'higher',
+    ba_odd_hue_best: 'higher',
+    ba_number_sprint_best: 'lower',
+    ba_breath_10s_best: 'lower',
+    ba_afterimage_best: 'higher'
+});
+
+function mergeSenseRecords(localObj = {}, remoteObj = {}) {
+    const merged = {};
+    Object.keys(SENSE_RECORD_META).forEach((key) => {
+        const mode = SENSE_RECORD_META[key];
+        const lRaw = localObj[key];
+        const rRaw = remoteObj[key];
+        const lNum = lRaw !== undefined && lRaw !== null && lRaw !== '' ? Number(lRaw) : NaN;
+        const rNum = rRaw !== undefined && rRaw !== null && rRaw !== '' ? Number(rRaw) : NaN;
+
+        if (!Number.isNaN(lNum) && !Number.isNaN(rNum)) {
+            merged[key] = mode === 'lower' ? String(Math.min(lNum, rNum)) : String(Math.max(lNum, rNum));
+        } else if (!Number.isNaN(rNum)) {
+            merged[key] = String(rNum);
+        } else if (!Number.isNaN(lNum)) {
+            merged[key] = String(lNum);
+        }
+    });
+    return merged;
+}
+
+async function syncLocalAndCloudState(localSnapshot) {
+    if (!_sb || !_currentUser) await initBrainArgosRecords();
+    if (!_sb || !_currentUser || _currentUser.is_anonymous) {
+        return { ok: false, reason: 'NOT_LINKED' };
+    }
+
+    const { data: existing, error: selErr } = await _sb
+        .from('user_sync_state')
+        .select('sense_records, tokens, last_checkin')
+        .eq('user_id', _currentUser.id)
+        .maybeSingle();
+
+    if (selErr) {
+        console.error('동기화 조회 실패:', selErr.message);
+        return { ok: false, message: selErr.message };
+    }
+
+    const remoteRecords = existing?.sense_records || {};
+    const localRecords = localSnapshot?.senseRecords || {};
+    const mergedRecords = mergeSenseRecords(localRecords, remoteRecords);
+
+    const localTokens = Math.max(0, Number(localSnapshot?.tokens || 0));
+    const remoteTokens = Math.max(0, Number(existing?.tokens || 0));
+    const mergedTokens = Math.max(localTokens, remoteTokens);
+
+    const localCheckin = localSnapshot?.lastCheckin || '';
+    const remoteCheckin = existing?.last_checkin || '';
+    const mergedCheckin = remoteCheckin > localCheckin ? remoteCheckin : localCheckin;
+
+    const { data: saved, error: upErr } = await _sb
+        .from('user_sync_state')
+        .upsert({
+            user_id: _currentUser.id,
+            sense_records: mergedRecords,
+            tokens: mergedTokens,
+            last_checkin: mergedCheckin || null,
+            updated_at: new Date().toISOString()
+        })
+        .select('sense_records, tokens, last_checkin')
+        .single();
+
+    if (upErr) {
+        console.error('동기화 저장 실패:', upErr.message);
+        return { ok: false, message: upErr.message };
+    }
+
+    return { ok: true, state: saved };
+}

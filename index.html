@@ -1854,6 +1854,69 @@
     baCheckDailyToken();
     window.addEventListener('pageshow', baUpdateTokenUI);
 
+    function baCollectLocalSnapshot() {
+      const senseRecords = {};
+      GAMES.forEach((g) => {
+        const v = localStorage.getItem(g.key);
+        if (v !== null && v !== '') senseRecords[g.key] = v;
+      });
+      return {
+        senseRecords,
+        tokens: baGetTokens(),
+        lastCheckin: localStorage.getItem(BA_CHECKIN_KEY) || ''
+      };
+    }
+
+    function baApplyCloudStateToLocal(state) {
+      if (!state) return;
+      const records = state.sense_records || {};
+      Object.entries(records).forEach(([key, val]) => {
+        if (val !== null && val !== undefined && val !== '') {
+          localStorage.setItem(key, String(val));
+        }
+      });
+      if (typeof state.tokens === 'number') {
+        const mergedTokens = Math.max(baGetTokens(), state.tokens);
+        localStorage.setItem(BA_TOKEN_KEY, String(mergedTokens));
+      }
+      if (state.last_checkin) {
+        const prev = localStorage.getItem(BA_CHECKIN_KEY) || '';
+        if (state.last_checkin > prev) {
+          localStorage.setItem(BA_CHECKIN_KEY, state.last_checkin);
+        }
+      }
+      renderSeal();
+      baUpdateTokenUI();
+    }
+
+    window.baBackupLocalBeforeAuth = function () {
+      try {
+        sessionStorage.setItem('ba_pre_auth_snapshot', JSON.stringify(baCollectLocalSnapshot()));
+      } catch { }
+    };
+
+    async function baSyncAfterGoogleLogin() {
+      if (!window.BrainArgosRecords?.syncLocalAndCloudState) return;
+      let snap = baCollectLocalSnapshot();
+      try {
+        const raw = sessionStorage.getItem('ba_pre_auth_snapshot');
+        if (raw) {
+          const pre = JSON.parse(raw);
+          snap = {
+            senseRecords: Object.assign({}, pre.senseRecords || {}, snap.senseRecords || {}),
+            tokens: Math.max(Number(pre.tokens || 0), Number(snap.tokens || 0)),
+            lastCheckin: (pre.lastCheckin || '') > (snap.lastCheckin || '') ? pre.lastCheckin : snap.lastCheckin
+          };
+        }
+      } catch { }
+
+      const res = await window.BrainArgosRecords.syncLocalAndCloudState(snap);
+      if (res?.ok && res.state) {
+        baApplyCloudStateToLocal(res.state);
+        try { sessionStorage.removeItem('ba_pre_auth_snapshot'); } catch { }
+      }
+    }
+
     // ====== 플레이 카운터 (로컬 우선 · 추후 Supabase 연동 시 여기만 교체) ======
     const PLAY_COUNT_KEY = 'ba_play_counts';
 
@@ -2227,11 +2290,17 @@
       }
 
       // 페이지 진입 시 익명 로그인 & 프로필 로드
+      // 페이지 진입 시 익명 로그인 & 프로필 로드
       window.addEventListener('DOMContentLoaded', async () => {
         if (!window.BrainArgosRecords) return;
         await window.BrainArgosRecords.init();
         refreshNickButton(window.BrainArgosRecords.getProfile());
         setupGoogleAuthUI();
+
+        const status = await window.BrainArgosRecords.getGoogleLinkStatus();
+        if (status?.linked) {
+          await baSyncAfterGoogleLogin();
+        }
       });
 
       // 닉네임 모달 열기/저장
