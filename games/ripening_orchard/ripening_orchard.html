@@ -1456,7 +1456,9 @@
         if (cloudSave && (cloudSave.seedVersion === SEED_VERSION || cloudSave.currentDiff) && DIFF_CONFIG[cloudSave.currentDiff]) {
           const cloudTs = Number(cloudSave.updatedAt || 0);
           const localTs = Number(localSave?.updatedAt || 0);
-          if (!localSave || cloudTs > localTs) {
+          const sameDiff = localSave && localSave.currentDiff === cloudSave.currentDiff;
+          const cloudAhead = sameDiff && Number(cloudSave.currentStageNum || 0) > Number(localSave.currentStageNum || 0);
+          if (!localSave || cloudTs > localTs || cloudAhead) {
             saveJson(SAVE_KEY, cloudSave);
           }
         }
