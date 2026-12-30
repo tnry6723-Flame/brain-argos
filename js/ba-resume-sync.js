@@ -23,6 +23,7 @@
     function createResumeSync(options) {
         const {
             meta,
+            storageKey = "",
             isClearedFn = () => false,
             onRenderResume = null,
             onAfterSync = null,
@@ -30,7 +31,8 @@
             recordBucket = "sense_records"
         } = options;
 
-        const btnId = meta.resumeBtnId || "resumeBtn";
+        const resolvedStorageKey = storageKey || (meta && meta.saveKey) || "";
+        const btnId = (meta && meta.resumeBtnId) || "resumeBtn";
 
         function hideResumeBtn() {
             const btn = document.getElementById(btnId);
@@ -65,12 +67,13 @@
 
         function loadSave() {
             try {
-                const raw = safeGet(storageKey);
+                if (!resolvedStorageKey) return null;
+                const raw = safeGet(resolvedStorageKey);
                 if (!raw) return null;
                 const parsed = JSON.parse(raw);
-                if (!parsed || typeof parsed !== 'object') return null;
-                if (typeof isClearedFn === 'function' && isClearedFn(parsed)) {
-                    return null; // 여기서 safeRemove() 호출 금지
+                if (!isValidSave(parsed)) return null;
+                if (typeof isClearedFn === "function" && isClearedFn(parsed)) {
+                    return null;
                 }
                 return parsed;
             } catch (_) {
