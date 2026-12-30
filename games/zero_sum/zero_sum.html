@@ -837,18 +837,19 @@
       hintsUsed = saved.hintsUsed || 0;
       startTime = performance.now() - (saved.elapsedMs || 0);
 
+      if (modePill) {
+        modePill.textContent = modeLabel;
+      }
+      if (typeof introView !== 'undefined' && introView) {
+        introView.classList.add('hidden');
+      }
       if (typeof gameView !== 'undefined' && gameView) {
         gameView.classList.remove('hidden');
       }
-      if (typeof menuView !== 'undefined' && menuView) {
-        menuView.classList.add('hidden');
-      }
 
       render();
+      updateTokenUI();
       updateResumeUI();
-      if (zsSync) {
-        zsSync.refreshOnRestore();
-      }
     }
 
     function getTodayStr() {
