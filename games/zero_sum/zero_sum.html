@@ -49,8 +49,8 @@
     }
 
     .app {
-      width: 100%;
-      flex: 0 1 580px;
+      width: min(100%, 580px);
+      flex: 0 0 min(100%, 580px);
       max-width: 580px;
       min-width: 0;
       margin: 0 auto;
@@ -63,6 +63,7 @@
     /* 공통 카드 */
     .panel {
       width: 100%;
+      max-width: 100%;
       min-width: 0;
       background: rgba(19, 27, 43, 0.92);
       border: 1px solid var(--border);
@@ -1317,103 +1318,114 @@
 
       const cfg = window.ZeroSumStageSystem ? window.ZeroSumStageSystem.getZeroSumDiffConfig()[currentDiff] : null;
       const total = (cfg && cfg.totalStages) || 100;
-      modePill.textContent = `${modeLabel} · ${stage}/${total}`;
-
-      const mask = Array.from({ length: size }, () => Array(size).fill(false));
-      let count = 0;
-      while (count < targetRemoveCount) {
-        const r = randInt(0, size - 1);
-        const c = randInt(0, size - 1);
-        if (mask[r][c]) continue;
-        const rowLeft = mask[r].filter(x => !x).length;
-        let colLeft = 0;
-        for (let i = 0; i < size; i++) if (!mask[i][c]) colLeft++;
-        if (rowLeft <= 2 || colLeft <= 2) continue;
-        mask[r][c] = true;
-        count++;
+      if (modePill) {
+        modePill.textContent = sanitizeZeroSumLabel(modeLabel, currentDiff, null);
       }
 
-      const validBoard = Array.from({ length: size }, () => Array(size).fill(0));
-      const activeCells = [];
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (!mask[r][c]) activeCells.push([r, c]);
-        }
-      }
-
-      for (let step = 0; step < size * 20; step++) {
-        const r1 = randInt(0, size - 1);
-        const r2 = randInt(0, size - 1);
-        const c1 = randInt(0, size - 1);
-        const c2 = randInt(0, size - 1);
-        if (r1 === r2 || c1 === c2) continue;
-        if (mask[r1][c1] || mask[r1][c2] || mask[r2][c1] || mask[r2][c2]) continue;
-
-        const k = nonZeroRand(2);
-        const next11 = validBoard[r1][c1] + k;
-        const next12 = validBoard[r1][c2] - k;
-        const next21 = validBoard[r2][c1] - k;
-        const next22 = validBoard[r2][c2] + k;
-
-        if (
-          Math.abs(next11) <= 4 &&
-          Math.abs(next12) <= 4 &&
-          Math.abs(next21) <= 4 &&
-          Math.abs(next22) <= 4
-        ) {
-          validBoard[r1][c1] = next11;
-          validBoard[r1][c2] = next12;
-          validBoard[r2][c1] = next21;
-          validBoard[r2][c2] = next22;
-        }
-      }
-
-      for (const [r, c] of activeCells) {
-        if (validBoard[r][c] === 0) {
-          for (let r2 = 0; r2 < size; r2++) {
-            if (r2 === r || mask[r2][c]) continue;
-            for (let c2 = 0; c2 < size; c2++) {
-              if (c2 === c || mask[r][c2] || mask[r2][c2]) continue;
-              const k = Math.random() < 0.5 ? 1 : -1;
-              if (
-                Math.abs(validBoard[r][c2] - k) <= 5 &&
-                Math.abs(validBoard[r2][c] - k) <= 5 &&
-                Math.abs(validBoard[r2][c2] + k) <= 5
-              ) {
-                validBoard[r][c] += k;
-                validBoard[r][c2] -= k;
-                validBoard[r2][c] -= k;
-                validBoard[r2][c2] += k;
-                break;
-              }
+      function countSolvedLines(matrix, removedMask) {
+        let solved = 0;
+        const colSums = Array(size).fill(0);
+        for (let r = 0; r < size; r++) {
+          let rowSum = 0;
+          for (let c = 0; c < size; c++) {
+            if (!removedMask[r][c]) {
+              rowSum += matrix[r][c];
+              colSums[c] += matrix[r][c];
             }
-            if (validBoard[r][c] !== 0) break;
+          }
+          if (rowSum === 0) solved++;
+        }
+        for (let c = 0; c < size; c++) {
+          if (colSums[c] === 0) solved++;
+        }
+        return solved;
+      }
+
+      let mask = [];
+      let validBoard = [];
+      let builtBoard = [];
+      let accepted = false;
+
+      for (let attempt = 0; attempt < 40; attempt++) {
+        mask = Array.from({ length: size }, () => Array(size).fill(false));
+        let count = 0;
+        let guard = 0;
+        while (count < targetRemoveCount && guard < 400) {
+          guard++;
+          const r = randInt(0, size - 1);
+          const c = randInt(0, size - 1);
+          if (mask[r][c]) continue;
+          const rowLeft = mask[r].filter(x => !x).length;
+          let colLeft = 0;
+          for (let i = 0; i < size; i++) if (!mask[i][c]) colLeft++;
+          if (rowLeft <= 2 || colLeft <= 2) continue;
+          mask[r][c] = true;
+          count++;
+        }
+        if (count < targetRemoveCount) continue;
+
+        validBoard = Array.from({ length: size }, () => Array(size).fill(0));
+        const steps = size * 28;
+        for (let step = 0; step < steps; step++) {
+          const r1 = randInt(0, size - 1);
+          const r2 = randInt(0, size - 1);
+          const c1 = randInt(0, size - 1);
+          const c2 = randInt(0, size - 1);
+          if (r1 === r2 || c1 === c2) continue;
+          if (mask[r1][c1] || mask[r1][c2] || mask[r2][c1] || mask[r2][c2]) continue;
+
+          const k = nonZeroRand(2);
+          const n11 = validBoard[r1][c1] + k;
+          const n12 = validBoard[r1][c2] - k;
+          const n21 = validBoard[r2][c1] - k;
+          const n22 = validBoard[r2][c2] + k;
+          if (Math.abs(n11) <= 4 && Math.abs(n12) <= 4 && Math.abs(n21) <= 4 && Math.abs(n22) <= 4) {
+            validBoard[r1][c1] = n11;
+            validBoard[r1][c2] = n12;
+            validBoard[r2][c1] = n21;
+            validBoard[r2][c2] = n22;
           }
         }
+
+        // 초기(아무 칸도 안 지운) 상태에서 이미 0인 줄이 너무 많으면 재시도
+        const initialSolved = countSolvedLines(validBoard, Array.from({ length: size }, () => Array(size).fill(false)));
+        if (initialSolved > Math.floor(size * 0.5)) continue;
+
+        builtBoard = validBoard.map(row => [...row]);
+        for (let r = 0; r < size; r++) {
+          const rowCandidates = [];
+          for (let c = 0; c < size; c++) {
+            if (!mask[r][c] && validBoard[r][c] !== 0) rowCandidates.push(validBoard[r][c]);
+          }
+          for (let c = 0; c < size; c++) {
+            if (!mask[r][c]) continue;
+            let val = 0;
+            if (rowCandidates.length > 0 && Math.random() < 0.75) {
+              const pick = rowCandidates[randInt(0, rowCandidates.length - 1)];
+              val = Math.random() < 0.5 ? pick : -pick;
+            } else {
+              val = nonZeroRand(3);
+            }
+            builtBoard[r][c] = val === 0 ? 1 : val;
+          }
+        }
+
+        // 정답 마스크를 지웠을 때만 모든 줄이 0이 되는지 검증
+        const solvedAtSolution = countSolvedLines(builtBoard, mask);
+        if (solvedAtSolution === size * 2) {
+          accepted = true;
+          break;
+        }
+      }
+
+      if (!accepted) {
+        builtBoard = validBoard.map(row => [...row]);
       }
 
       solutionRemove = mask;
       removed = Array.from({ length: size }, () => Array(size).fill(false));
       locked = Array.from({ length: size }, () => Array(size).fill(false));
-      board = validBoard.map(row => [...row]);
-
-      for (let r = 0; r < size; r++) {
-        const rowCandidates = [];
-        for (let c = 0; c < size; c++) {
-          if (!mask[r][c] && validBoard[r][c] !== 0) {
-            rowCandidates.push(validBoard[r][c]);
-          }
-        }
-        for (let c = 0; c < size; c++) {
-          if (!mask[r][c]) continue;
-          if (rowCandidates.length > 0 && Math.random() < 0.8) {
-            const pick = rowCandidates[randInt(0, rowCandidates.length - 1)];
-            board[r][c] = Math.random() < 0.5 ? pick : -pick;
-          } else {
-            board[r][c] = nonZeroRand(3);
-          }
-        }
-      }
+      board = builtBoard;
 
       targetRemoveEl.textContent = targetRemoveCount;
       totalLinesEl.textContent = size * 2;
