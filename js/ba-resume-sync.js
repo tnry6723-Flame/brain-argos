@@ -1,5 +1,12 @@
 (() => {
+    const helpers = () => window.BrainArgosHelpers || null;
+
     function safeGet(key) {
+        if (!key) return null;
+        const h = helpers();
+        if (h && typeof h.safeGet === "function") {
+            return h.safeGet(key);
+        }
         try {
             return localStorage.getItem(key);
         } catch (_) {
@@ -8,6 +15,11 @@
     }
 
     function safeReadJson(key) {
+        if (!key) return null;
+        const h = helpers();
+        if (h && typeof h.readJson === "function") {
+            return h.readJson(key);
+        }
         try {
             const raw = localStorage.getItem(key);
             return raw ? JSON.parse(raw) : null;
@@ -17,15 +29,39 @@
     }
 
     function safeWriteJson(key, value) {
+        if (!key) return false;
+        const h = helpers();
+        if (h && typeof h.writeJson === "function") {
+            return h.writeJson(key, value);
+        }
         try {
             localStorage.setItem(key, JSON.stringify(value));
-        } catch (_) { }
+            return true;
+        } catch (_) {
+            return false;
+        }
     }
 
     function safeRemove(key) {
+        if (!key) return;
+        const h = helpers();
+        if (h && typeof h.safeRemove === "function") {
+            h.safeRemove(key);
+            return;
+        }
         try {
             localStorage.removeItem(key);
         } catch (_) { }
+    }
+
+    function setElementHidden(el, hidden) {
+        if (!el) return;
+        const h = helpers();
+        if (h && typeof h.setHidden === "function") {
+            h.setHidden(el, hidden);
+            return;
+        }
+        el.classList.toggle("hidden", Boolean(hidden));
     }
 
     function createResumeSync(options) {
@@ -40,17 +76,20 @@
         } = options;
 
         const resolvedStorageKey = storageKey || (meta && meta.saveKey) || "";
+        const resolvedBucket = (meta && meta.recordBucket) || recordBucket;
         const btnId = (meta && meta.resumeBtnId) || "resumeBtn";
 
         function hideResumeBtn() {
             const btn = document.getElementById(btnId);
-            if (btn) btn.classList.add("hidden");
+            setElementHidden(btn, true);
         }
 
         function isValidSave(save) {
             if (!save || typeof save !== "object") return false;
 
+            const policy = meta && meta.legacySavePolicy;
             if (
+                policy !== "keep_compatible" &&
                 typeof meta?.seedVersion !== "undefined" &&
                 typeof save.seedVersion !== "undefined" &&
                 save.seedVersion !== meta.seedVersion
@@ -92,7 +131,7 @@
         function saveResume(payload) {
             const record = {
                 ...payload,
-                seedVersion: meta.seedVersion,
+                seedVersion: meta ? meta.seedVersion : payload.seedVersion,
                 updatedAt: payload.updatedAt || Date.now()
             };
             if (resolvedStorageKey) {
@@ -114,13 +153,13 @@
             if (!btn) return;
             const save = loadSave();
             if (!save) {
-                btn.classList.add("hidden");
+                setElementHidden(btn, true);
                 return;
             }
             if (typeof onRenderResume === "function") {
                 onRenderResume(save, btn);
             }
-            btn.classList.remove("hidden");
+            setElementHidden(btn, false);
         }
 
         function refreshOnRestore() {
@@ -132,6 +171,7 @@
         }
 
         async function pullAndMergeCloud() {
+            if (meta && meta.cloudSyncEnabled === false) return loadSave();
             if (typeof getClientFn !== "function") return loadSave();
             try {
                 const sb = await getClientFn();
@@ -142,11 +182,11 @@
 
                 const { data } = await sb
                     .from("user_sync_state")
-                    .select(recordBucket)
+                    .select(resolvedBucket)
                     .eq("user_id", user.id)
                     .single();
 
-                const bucket = data && data[recordBucket];
+                const bucket = data && data[resolvedBucket];
                 const cloudSave = bucket ? bucket[meta.cloudProgressKey] : null;
                 const localSave = loadSave();
 
@@ -179,6 +219,7 @@
         }
 
         async function pushCloudSave(saveOrNull) {
+            if (meta && meta.cloudSyncEnabled === false) return;
             if (typeof getClientFn !== "function") return;
             try {
                 const sb = await getClientFn();
@@ -189,11 +230,11 @@
 
                 const { data } = await sb
                     .from("user_sync_state")
-                    .select(recordBucket)
+                    .select(resolvedBucket)
                     .eq("user_id", user.id)
                     .single();
 
-                const nextBucket = { ...((data && data[recordBucket]) || {}) };
+                const nextBucket = { ...((data && data[resolvedBucket]) || {}) };
                 if (saveOrNull && isValidSave(saveOrNull)) {
                     nextBucket[meta.cloudProgressKey] = saveOrNull;
                 } else {
@@ -202,7 +243,7 @@
 
                 await sb
                     .from("user_sync_state")
-                    .upsert({ user_id: user.id, [recordBucket]: nextBucket }, { onConflict: "user_id" });
+                    .upsert({ user_id: user.id, [resolvedBucket]: nextBucket }, { onConflict: "user_id" });
             } catch (_) { }
         }
 
