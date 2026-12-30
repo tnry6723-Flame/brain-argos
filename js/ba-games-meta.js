@@ -10,9 +10,9 @@ window.BrainArgosGamesMeta = {
     resumeBtnId: "resumeBtn",
     bgmTrack: "logic_ambient_01",
     diffs: {
-      easy: { label: "입문", totalStages: 50 },
-      normal: { label: "보통", totalStages: 50 },
-      hard: { label: "도전", totalStages: 50 }
+      easy: { label: "입문", totalStages: 100 },
+      normal: { label: "보통", totalStages: 100 },
+      hard: { label: "도전", totalStages: 100 }
     }
   },
   ripening_orchard: {
