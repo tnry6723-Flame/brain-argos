@@ -39,9 +39,27 @@
 
         function isValidSave(save) {
             if (!save || typeof save !== "object") return false;
-            if (save.seedVersion !== meta.seedVersion) return false;
-            if (!meta.diffs || !meta.diffs[save.currentDiff]) return false;
-            if (isClearedFn(save)) return false;
+
+            if (
+                typeof meta?.seedVersion !== "undefined" &&
+                typeof save.seedVersion !== "undefined" &&
+                save.seedVersion !== meta.seedVersion
+            ) {
+                return false;
+            }
+
+            const diffKey = save.currentDiff ?? save.currentDifficulty ?? save.diff;
+            if (
+                meta?.diffs &&
+                typeof diffKey !== "undefined" &&
+                !meta.diffs[diffKey]
+            ) {
+                return false;
+            }
+
+            if (Array.isArray(save.board)) {
+                return save.board.length > 0;
+            }
             return true;
         }
 
