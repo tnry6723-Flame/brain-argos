@@ -1,4 +1,12 @@
 (() => {
+    function safeGet(key) {
+        try {
+            return localStorage.getItem(key);
+        } catch (_) {
+            return null;
+        }
+    }
+
     function safeReadJson(key) {
         try {
             const raw = localStorage.getItem(key);
@@ -71,7 +79,7 @@
                 const raw = safeGet(resolvedStorageKey);
                 if (!raw) return null;
                 const parsed = JSON.parse(raw);
-                if (!isValidSave(parsed)) return null;
+                if (!parsed || typeof parsed !== "object") return null;
                 if (typeof isClearedFn === "function" && isClearedFn(parsed)) {
                     return null;
                 }
@@ -87,13 +95,17 @@
                 seedVersion: meta.seedVersion,
                 updatedAt: payload.updatedAt || Date.now()
             };
-            safeWriteJson(meta.saveKey, record);
+            if (resolvedStorageKey) {
+                safeWriteJson(resolvedStorageKey, record);
+            }
             refreshUI();
             return record;
         }
 
         function clearResume() {
-            safeRemove(meta.saveKey);
+            if (resolvedStorageKey) {
+                safeRemove(resolvedStorageKey);
+            }
             refreshUI();
         }
 
@@ -144,10 +156,14 @@
                     const localTs = Number((localSave && localSave.updatedAt) || 0);
                     if (!localSave || cloudTs >= localTs) {
                         winner = cloudSave;
-                        safeWriteJson(meta.saveKey, cloudSave);
+                        if (resolvedStorageKey) {
+                            safeWriteJson(resolvedStorageKey, cloudSave);
+                        }
                     }
                 } else if (localSave && isClearedFn(localSave)) {
-                    safeRemove(meta.saveKey);
+                    if (resolvedStorageKey) {
+                        safeRemove(resolvedStorageKey);
+                    }
                     winner = null;
                 }
 

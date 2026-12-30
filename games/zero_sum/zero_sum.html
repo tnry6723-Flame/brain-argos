@@ -907,6 +907,7 @@
     const zsSync = (window.BrainArgosResumeSync && zsMeta)
       ? window.BrainArgosResumeSync.createResumeSync({
         meta: zsMeta,
+        storageKey: SAVE_KEY,
         isClearedFn: () => Boolean(cleared),
         getClientFn: () =>
           window.BrainArgosRecords && typeof window.BrainArgosRecords.getClient === "function"
