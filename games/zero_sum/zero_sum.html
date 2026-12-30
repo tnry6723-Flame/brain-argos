@@ -652,56 +652,60 @@
         <span class="resume-badge">계속 →</span>
       </button>
       <div class="diff-list">
-        <button class="diff-card easy" data-size="4" data-label="4×4 입문" data-remove="4">
+        <button class="diff-card easy" data-diff="easy" data-size="4" data-label="4×4 입문" data-remove="4">
           <div>
             <div class="diff-name">4×4 입문</div>
-            <div class="diff-sub">4칸 지우기</div>
+            <div class="diff-sub">4칸 지우기 · <span data-diff-stage="easy">1/100</span></div>
           </div>
           <span class="diff-badge">입문</span>
         </button>
-        <button class="diff-card normal" data-size="5" data-label="5×5 보통" data-remove="6">
+        <button class="diff-card normal" data-diff="normal" data-size="5" data-label="5×5 보통" data-remove="6">
           <div>
             <div class="diff-name">5×5 보통</div>
-            <div class="diff-sub">6칸 지우기</div>
+            <div class="diff-sub">6칸 지우기 · <span data-diff-stage="normal">1/100</span></div>
           </div>
           <span class="diff-badge">보통</span>
         </button>
-        <button class="diff-card hard" data-size="6" data-label="6×6 도전" data-remove="7">
+        <button class="diff-card hard" data-diff="hard" data-size="6" data-label="6×6 도전" data-remove="7">
           <div>
             <div class="diff-name">6×6 도전</div>
-            <div class="diff-sub">7칸 지우기 · 무힌트 시 토큰 +1 (일 1회)</div>
+            <div class="diff-sub">7칸 지우기 · 무힌트 시 토큰 +1 (일 1회) · <span data-diff-stage="hard">1/100</span></div>
           </div>
           <span class="diff-badge">도전</span>
         </button>
       </div>
-    </section>
+      </button>
+  </div>
+  </button>
+  </div>
+  </section>
 
-    <!-- 2. 게임 플레이 화면 -->
-    <section id="gameView" class="panel hidden">
-      <div class="game-header">
-        <div class="header-left">
-          <button id="backBtn" class="back-btn">← 난이도</button>
-          <span id="modePill" class="mode-pill">4×4 입문</span>
-        </div>
-        <div class="header-right">
-          <div class="token-pill">◈ <span class="token-value">0</span></div>
-          <div id="timerEl" class="timer-box">0분 00초</div>
-        </div>
+  <!-- 2. 게임 플레이 화면 -->
+  <section id="gameView" class="panel hidden">
+    <div class="game-header">
+      <div class="header-left">
+        <button id="backBtn" class="back-btn">← 난이도</button>
+        <span id="modePill" class="mode-pill">4×4 입문</span>
       </div>
-
-      <div class="stats">
-        <span>지운 칸: <strong id="removedCount">0</strong> / <strong id="targetRemove">4</strong></span>
-        <span>완료된 줄: <strong id="solvedLines">0</strong> / <strong id="totalLines">8</strong></span>
+      <div class="header-right">
+        <div class="token-pill">◈ <span class="token-value">0</span></div>
+        <div id="timerEl" class="timer-box">0분 00초</div>
       </div>
+    </div>
 
-      <div id="grid" class="grid"></div>
+    <div class="stats">
+      <span>지운 칸: <strong id="removedCount">0</strong> / <strong id="targetRemove">4</strong></span>
+      <span>완료된 줄: <strong id="solvedLines">0</strong> / <strong id="totalLines">8</strong></span>
+    </div>
 
-      <div class="actions">
-        <button id="resetBtn" class="btn">초기화</button>
-        <button id="hintBtn" class="btn hint-btn">힌트 (◈1)</button>
-        <button id="newBtn" class="btn">새 문제</button>
-      </div>
-    </section>
+    <div id="grid" class="grid"></div>
+
+    <div class="actions">
+      <button id="resetBtn" class="btn">초기화</button>
+      <button id="hintBtn" class="btn hint-btn">힌트 (◈1)</button>
+      <button id="newBtn" class="btn">새 문제</button>
+    </div>
+  </section>
   </div>
 
   <!-- 3. 중앙 클리어 모달 -->
