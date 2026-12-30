@@ -223,6 +223,52 @@
       overflow-wrap: anywhere;
     }
 
+    .diff-main {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .diff-progress-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .diff-progress-track {
+      flex: 1 1 auto;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .diff-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    .diff-card.normal .diff-progress-fill {
+      background: var(--ok);
+    }
+
+    .diff-card.hard .diff-progress-fill {
+      background: var(--gold);
+    }
+
+    .diff-progress-text {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     .diff-badge {
       font-size: 12px;
       font-weight: 700;
@@ -709,23 +755,43 @@
       </button>
       <div class="diff-list">
         <button class="diff-card easy" data-diff="easy" data-size="4" data-label="4×4 입문" data-remove="4">
-          <div>
-            <div class="diff-name">4×4 입문</div>
-            <div class="diff-sub">4칸 지우기 · <span data-diff-stage="easy">1/100</span></div>
+          <div class="diff-main">
+            <div class="diff-name">입문</div>
+            <div class="diff-sub">100스테이지 · 4×4 · 4칸 지우기</div>
+            <div class="diff-progress-row">
+              <div class="diff-progress-track">
+                <div class="diff-progress-fill" data-diff-bar="easy" style="width: 0%;"></div>
+              </div>
+              <span class="diff-progress-text" data-diff-stage="easy">0 / 100</span>
+            </div>
           </div>
           <span class="diff-badge">입문</span>
         </button>
+
         <button class="diff-card normal" data-diff="normal" data-size="5" data-label="5×5 보통" data-remove="6">
-          <div>
-            <div class="diff-name">5×5 보통</div>
-            <div class="diff-sub">6칸 지우기 · <span data-diff-stage="normal">1/100</span></div>
+          <div class="diff-main">
+            <div class="diff-name">보통</div>
+            <div class="diff-sub">100스테이지 · 5×5 · 6칸 지우기</div>
+            <div class="diff-progress-row">
+              <div class="diff-progress-track">
+                <div class="diff-progress-fill" data-diff-bar="normal" style="width: 0%;"></div>
+              </div>
+              <span class="diff-progress-text" data-diff-stage="normal">0 / 100</span>
+            </div>
           </div>
           <span class="diff-badge">보통</span>
         </button>
+
         <button class="diff-card hard" data-diff="hard" data-size="6" data-label="6×6 도전" data-remove="7">
-          <div>
-            <div class="diff-name">6×6 도전</div>
-            <div class="diff-sub">7칸 지우기 · 무힌트 시 토큰 +1 (일 1회) · <span data-diff-stage="hard">1/100</span></div>
+          <div class="diff-main">
+            <div class="diff-name">도전</div>
+            <div class="diff-sub">100스테이지 · 6×6 · 7칸 지우기 · 무힌트 시 토큰 +1 (일 1회)</div>
+            <div class="diff-progress-row">
+              <div class="diff-progress-track">
+                <div class="diff-progress-fill" data-diff-bar="hard" style="width: 0%;"></div>
+              </div>
+              <span class="diff-progress-text" data-diff-stage="hard">0 / 100</span>
+            </div>
           </div>
           <span class="diff-badge">도전</span>
         </button>
@@ -913,7 +979,7 @@
       if (modePill) {
         modePill.textContent = sanitizeZeroSumLabel(modeLabel, currentDiff, null);
       }
-      
+
       if (typeof introView !== 'undefined' && introView) {
         introView.classList.add('hidden');
       }
@@ -1127,6 +1193,34 @@
       return stageNum ? `${baseLabel} (${stageNum}/${total})` : baseLabel;
     }
 
+    function getZeroSumTotalStages(diffKey) {
+      const meta = window.BrainArgosHelpers?.getGameMeta?.('zero_sum')
+        || window.BrainArgosGamesMeta?.zero_sum;
+      const n = Number(meta?.diffs?.[diffKey]?.totalStages);
+      return Number.isFinite(n) && n > 0 ? n : 100;
+    }
+
+    function updateDifficultyStageUI() {
+      const sys = window.ZeroSumStageSystem;
+      const progress = sys ? sys.loadZeroSumProgress() : null;
+
+      document.querySelectorAll('[data-diff-stage]').forEach((el) => {
+        const diffKey = el.dataset.diffStage;
+        const total = getZeroSumTotalStages(diffKey);
+        const clearedCount = Array.isArray(progress?.diffs?.[diffKey]?.cleared)
+          ? progress.diffs[diffKey].cleared.length
+          : 0;
+        const safeCount = Math.min(total, Math.max(0, clearedCount));
+        el.textContent = `${safeCount} / ${total}`;
+
+        const bar = document.querySelector(`[data-diff-bar="${diffKey}"]`);
+        if (bar) {
+          const pct = total > 0 ? Math.round((safeCount / total) * 100) : 0;
+          bar.style.width = `${pct}%`;
+        }
+      });
+    }
+
     // ====== 게임 상태 & DOM ======
     let currentDiff = 'easy';
     let stage = 1;
@@ -1193,6 +1287,7 @@
       introView.classList.remove('hidden');
       updateTokenUI();
       updateResumeUI();
+      updateDifficultyStageUI();
     }
 
     function selectDifficulty(card) {
@@ -1491,6 +1586,7 @@
     });
 
     updateResumeUI();
+    updateDifficultyStageUI();
     if (zsSync) {
       zsSync.refreshOnRestore();
     }
