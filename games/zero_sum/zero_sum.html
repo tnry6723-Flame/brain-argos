@@ -739,6 +739,8 @@
     </div>
   </div>
   <script src="../../js/share.js?v=2"></script>
+  <script src="../../js/ba-games-meta.js"></script>
+  <script src="../../js/ba-resume-sync.js"></script>
   <script>
     // ====== 공통 토큰 & 출석 관리 (추후 assets/tokens.js 분리 가능) ======
     const TOKEN_KEY = 'brain_argos_tokens';
@@ -785,14 +787,22 @@
 
     function updateResumeUI() {
       const btn = document.getElementById('resumeBtn');
+      if (typeof zsSync !== 'undefined' && zsSync && typeof zsSync.refreshUI === 'function') {
+        zsSync.refreshUI();
+        return;
+      }
       const saved = loadGameState(SAVE_KEY);
+      if (!btn) return;
       if (!saved || !saved.board || !saved.board.length) {
         btn.classList.add('hidden');
         return;
       }
-      document.getElementById('resumeTitle').textContent = `이어하기 · ${saved.modeLabel}`;
-      document.getElementById('resumeSub').textContent =
-        `경과 ${formatTime(saved.elapsedMs || 0)} · 힌트 ${saved.hintsUsed || 0}회`;
+      const titleEl = document.getElementById('resumeTitle');
+      const subEl = document.getElementById('resumeSub');
+      if (titleEl) titleEl.textContent = `이어하기 · ${saved.modeLabel}`;
+      if (subEl) {
+        subEl.textContent = `경과 ${formatTime(saved.elapsedMs || 0)} · 힌트 ${saved.hintsUsed || 0}회`;
+      }
       btn.classList.remove('hidden');
     }
 
@@ -807,432 +817,438 @@
       lastHintCell = null;
       clearModal.classList.remove('show');
 
-      size = saved.size;
-      modeLabel = saved.modeLabel;
-      targetRemoveCount = saved.targetRemoveCount;
-      hintsUsed = saved.hintsUsed || 0;
-      board = saved.board;
-      removed = saved.removed;
-      locked = saved.locked || Array.from({ length: size }, () => Array(size).fill(false));
-      solutionRemove = saved.solutionRemove;
+      const zsMeta = window.BrainArgosGamesMeta && window.BrainArgosGamesMeta.zero_sum;
+      const zsSync = (window.BrainArgosResumeSync && zsMeta)
+        ? window.BrainArgosResumeSync.createResumeSync({
+          meta: zsMeta,
+          isClearedFn: () => Boolean(cleared),
+          getClientFn: () =>
+            window.BrainArgosRecords && typeof window.BrainArgosRecords.getClient === "function"
+              ? window.BrainArgosRecords.getClient()
+              : null,
+          onRenderResume: (save) => {
+            const titleEl = document.getElementById("resumeTitle");
+            const subEl = document.getElementById("resumeSub");
+            const label = save.modeLabel || (zsMeta.diffs && zsMeta.diffs[save.currentDiff]?.label) || "진행 중";
+            if (titleEl) titleEl.textContent = `이어하기 · ${label}`;
+            if (subEl) {
+              subEl.textContent = `경과 ${formatTime(save.elapsedMs || 0)} · 힌트 ${save.hintsUsed || 0}회`;
+            }
+          }
+        })
+        : null;
 
-      modePill.textContent = modeLabel;
-      targetRemoveEl.textContent = targetRemoveCount;
-      totalLinesEl.textContent = size * 2;
-      introView.classList.add('hidden');
-      gameView.classList.remove('hidden');
-      updateTokenUI();
-
-      startTime = performance.now() - (saved.elapsedMs || 0);
-      timerEl.textContent = formatTime(saved.elapsedMs || 0);
-      timerInterval = setInterval(updateTimer, 250);
-      render();
-    }
-    function getTodayStr() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-
-    function getTokens() {
-      const raw = localStorage.getItem(TOKEN_KEY);
-      return raw === null ? 0 : Math.max(0, Number(raw));
-    }
-
-    function setTokens(n) {
-      localStorage.setItem(TOKEN_KEY, String(Math.max(0, n)));
-      updateTokenUI();
-    }
-
-    function updateTokenUI() {
-      const count = getTokens();
-      document.querySelectorAll('.token-value').forEach(el => {
-        el.textContent = count;
-      });
-      if (hintBtn) {
-        hintBtn.disabled = cleared || count <= 0;
-      }
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2800);
-    }
-
-    function checkDailyToken() {
-      const today = getTodayStr();
-      const last = localStorage.getItem(CHECKIN_KEY);
-
-      if (localStorage.getItem(TOKEN_KEY) === null) {
-        setTokens(3);
-        localStorage.setItem(CHECKIN_KEY, today);
-        showToast('환영합니다! 기본 토큰 ◈3개가 지급되었습니다.');
-        return;
+      function getTodayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       }
 
-      if (last !== today) {
-        setTokens(getTokens() + 1);
-        localStorage.setItem(CHECKIN_KEY, today);
-        showToast('오늘의 출석 보상! 토큰 ◈1개가 지급되었습니다.');
-      } else {
+      function getTokens() {
+        const raw = localStorage.getItem(TOKEN_KEY);
+        return raw === null ? 0 : Math.max(0, Number(raw));
+      }
+
+      function setTokens(n) {
+        localStorage.setItem(TOKEN_KEY, String(Math.max(0, n)));
         updateTokenUI();
       }
-    }
 
-    // ====== 게임 상태 & DOM ======
-    let size = 4;
-    let modeLabel = '4×4 입문';
-    let targetRemoveCount = 4;
-    let hintsUsed = 0;
+      function updateTokenUI() {
+        const count = getTokens();
+        document.querySelectorAll('.token-value').forEach(el => {
+          el.textContent = count;
+        });
+        if (hintBtn) {
+          hintBtn.disabled = cleared || count <= 0;
+        }
+      }
 
-    let board = [];
-    let removed = [];
-    let locked = []; // 힌트로 고정된 칸
-    let solutionRemove = [];
-    let cleared = false;
-    let startTime = 0;
-    let timerInterval = null;
-    let lastHintCell = null;
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2800);
+      }
 
-    const introView = document.getElementById('introView');
-    const gameView = document.getElementById('gameView');
-    const modePill = document.getElementById('modePill');
-    const timerEl = document.getElementById('timerEl');
-    const gridEl = document.getElementById('grid');
-    const removedCountEl = document.getElementById('removedCount');
-    const targetRemoveEl = document.getElementById('targetRemove');
-    const solvedLinesEl = document.getElementById('solvedLines');
-    const totalLinesEl = document.getElementById('totalLines');
-    const hintBtn = document.getElementById('hintBtn');
+      function checkDailyToken() {
+        const today = getTodayStr();
+        const last = localStorage.getItem(CHECKIN_KEY);
 
-    const clearModal = document.getElementById('clearModal');
-    const modalSub = document.getElementById('modalSub');
-    const modalTime = document.getElementById('modalTime');
-    const modalHints = document.getElementById('modalHints');
-    const perfectTag = document.getElementById('perfectTag');
+        if (localStorage.getItem(TOKEN_KEY) === null) {
+          setTokens(3);
+          localStorage.setItem(CHECKIN_KEY, today);
+          showToast('환영합니다! 기본 토큰 ◈3개가 지급되었습니다.');
+          return;
+        }
 
-    function randInt(min, max) {
-      return Math.floor(Math.random() * (max - min + 1)) + min;
-    }
+        if (last !== today) {
+          setTokens(getTokens() + 1);
+          localStorage.setItem(CHECKIN_KEY, today);
+          showToast('오늘의 출석 보상! 토큰 ◈1개가 지급되었습니다.');
+        } else {
+          updateTokenUI();
+        }
+      }
 
-    function nonZeroRand(limit = 4) {
-      let n = 0;
-      while (n === 0) n = randInt(-limit, limit);
-      return n;
-    }
+      // ====== 게임 상태 & DOM ======
+      let size = 4;
+      let modeLabel = '4×4 입문';
+      let targetRemoveCount = 4;
+      let hintsUsed = 0;
 
-    function formatTime(ms) {
-      const totalSec = Math.floor(ms / 1000);
-      const min = Math.floor(totalSec / 60);
-      const sec = totalSec % 60;
-      return `${min}분 ${String(sec).padStart(2, '0')}초`;
-    }
+      let board = [];
+      let removed = [];
+      let locked = []; // 힌트로 고정된 칸
+      let solutionRemove = [];
+      let cleared = false;
+      let startTime = 0;
+      let timerInterval = null;
+      let lastHintCell = null;
 
-    function updateTimer() {
-      if (cleared) return;
-      timerEl.textContent = formatTime(performance.now() - startTime);
-    }
+      const introView = document.getElementById('introView');
+      const gameView = document.getElementById('gameView');
+      const modePill = document.getElementById('modePill');
+      const timerEl = document.getElementById('timerEl');
+      const gridEl = document.getElementById('grid');
+      const removedCountEl = document.getElementById('removedCount');
+      const targetRemoveEl = document.getElementById('targetRemove');
+      const solvedLinesEl = document.getElementById('solvedLines');
+      const totalLinesEl = document.getElementById('totalLines');
+      const hintBtn = document.getElementById('hintBtn');
 
-    function showIntro() {
-      clearInterval(timerInterval);
-      clearModal.classList.remove('show');
-      if (!cleared && board.length && !gameView.classList.contains('hidden')) {
+      const clearModal = document.getElementById('clearModal');
+      const modalSub = document.getElementById('modalSub');
+      const modalTime = document.getElementById('modalTime');
+      const modalHints = document.getElementById('modalHints');
+      const perfectTag = document.getElementById('perfectTag');
+
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function nonZeroRand(limit = 4) {
+        let n = 0;
+        while (n === 0) n = randInt(-limit, limit);
+        return n;
+      }
+
+      function formatTime(ms) {
+        const totalSec = Math.floor(ms / 1000);
+        const min = Math.floor(totalSec / 60);
+        const sec = totalSec % 60;
+        return `${min}분 ${String(sec).padStart(2, '0')}초`;
+      }
+
+      function updateTimer() {
+        if (cleared) return;
+        timerEl.textContent = formatTime(performance.now() - startTime);
+      }
+
+      function showIntro() {
+        clearInterval(timerInterval);
+        clearModal.classList.remove('show');
+        if (!cleared && board.length && !gameView.classList.contains('hidden')) {
+          saveCurrentGame();
+        }
+        gameView.classList.add('hidden');
+        introView.classList.remove('hidden');
+        updateTokenUI();
+        updateResumeUI();
+      }
+
+      function selectDifficulty(card) {
+        size = Number(card.dataset.size);
+        modeLabel = card.dataset.label;
+        targetRemoveCount = Number(card.dataset.remove);
+
+        modePill.textContent = modeLabel;
+        introView.classList.add('hidden');
+        gameView.classList.remove('hidden');
+        startNewGame();
+      }
+
+      function startNewGame() {
+        clearInterval(timerInterval);
+        cleared = false;
+        hintsUsed = 0;
+        lastHintCell = null;
+        clearModal.classList.remove('show');
+
+        // 1. 지울 칸(mask) 선정
+        const mask = Array.from({ length: size }, () => Array(size).fill(false));
+        let count = 0;
+        while (count < targetRemoveCount) {
+          const r = randInt(0, size - 1);
+          const c = randInt(0, size - 1);
+          if (mask[r][c]) continue;
+          const rowLeft = mask[r].filter(x => !x).length;
+          let colLeft = 0;
+          for (let i = 0; i < size; i++) if (!mask[i][c]) colLeft++;
+          if (rowLeft <= 2 || colLeft <= 2) continue;
+          mask[r][c] = true;
+          count++;
+        }
+
+        // 2. 남은 칸들의 가로·세로 합이 0이 되는 행렬 즉시 생성 (2×2 균형 블록 방식 — 끊김 없음)
+        const validBoard = Array.from({ length: size }, () => Array(size).fill(0));
+        const activeCells = [];
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (!mask[r][c]) activeCells.push([r, c]);
+          }
+        }
+
+        // 활성화된 칸 중 2행×2열 직사각형(4칸 모두 mask가 아닌 곳)을 찾아 +k / -k 균형 더하기
+        for (let step = 0; step < size * 20; step++) {
+          const r1 = randInt(0, size - 1);
+          const r2 = randInt(0, size - 1);
+          const c1 = randInt(0, size - 1);
+          const c2 = randInt(0, size - 1);
+          if (r1 === r2 || c1 === c2) continue;
+          if (mask[r1][c1] || mask[r1][c2] || mask[r2][c1] || mask[r2][c2]) continue;
+
+          const k = nonZeroRand(2); // 한 번에 ±1~±2씩 조정
+          const next11 = validBoard[r1][c1] + k;
+          const next12 = validBoard[r1][c2] - k;
+          const next21 = validBoard[r2][c1] - k;
+          const next22 = validBoard[r2][c2] + k;
+
+          // 숫자가 너무 커지지 않도록 -4 ~ +4 범위 유지
+          if (
+            Math.abs(next11) <= 4 &&
+            Math.abs(next12) <= 4 &&
+            Math.abs(next21) <= 4 &&
+            Math.abs(next22) <= 4
+          ) {
+            validBoard[r1][c1] = next11;
+            validBoard[r1][c2] = next12;
+            validBoard[r2][c1] = next21;
+            validBoard[r2][c2] = next22;
+          }
+        }
+
+        // 혹시 0으로 남은 칸이 있다면 방해 숫자로 채워질 때 헷갈리지 않게 0 그대로 두거나 작은 균형 한 번 더 보정
+        for (const [r, c] of activeCells) {
+          if (validBoard[r][c] === 0) {
+            for (let r2 = 0; r2 < size; r2++) {
+              if (r2 === r || mask[r2][c]) continue;
+              for (let c2 = 0; c2 < size; c2++) {
+                if (c2 === c || mask[r][c2] || mask[r2][c2]) continue;
+                const k = Math.random() < 0.5 ? 1 : -1;
+                if (
+                  Math.abs(validBoard[r][c2] - k) <= 5 &&
+                  Math.abs(validBoard[r2][c] - k) <= 5 &&
+                  Math.abs(validBoard[r2][c2] + k) <= 5
+                ) {
+                  validBoard[r][c] += k;
+                  validBoard[r][c2] -= k;
+                  validBoard[r2][c] -= k;
+                  validBoard[r2][c2] += k;
+                  break;
+                }
+              }
+              if (validBoard[r][c] !== 0) break;
+            }
+          }
+        }
+
+        // 3. 지울 칸에 방해 숫자 채우기 (중복·상쇄 쌍 비중 강화로 난이도 상승)
+        solutionRemove = mask;
+        removed = Array.from({ length: size }, () => Array(size).fill(false));
+        locked = Array.from({ length: size }, () => Array(size).fill(false));
+        board = validBoard.map(row => [...row]);
+
+        for (let r = 0; r < size; r++) {
+          // 같은 행의 활성화된 칸(남길 칸)에 들어있는 0이 아닌 숫자 후보 모으기
+          const rowCandidates = [];
+          for (let c = 0; c < size; c++) {
+            if (!mask[r][c] && validBoard[r][c] !== 0) {
+              rowCandidates.push(validBoard[r][c]);
+            }
+          }
+
+          for (let c = 0; c < size; c++) {
+            if (!mask[r][c]) continue;
+
+            // 80% 확률로 같은 행에 있는 숫자와 같거나 부호만 반대(상쇄 쌍)로 배치
+            if (rowCandidates.length > 0 && Math.random() < 0.8) {
+              const pick = rowCandidates[randInt(0, rowCandidates.length - 1)];
+              board[r][c] = Math.random() < 0.5 ? pick : -pick;
+            } else {
+              // 나머지는 작은 정수(-3 ~ +3) 위주로 채우기
+              board[r][c] = nonZeroRand(3);
+            }
+          }
+        }
+
+
+        targetRemoveEl.textContent = targetRemoveCount;
+        totalLinesEl.textContent = size * 2;
+        updateTokenUI();
+
+        timerEl.textContent = '0분 00초';
+        startTime = performance.now();
+        timerInterval = setInterval(updateTimer, 250);
+        render();
         saveCurrentGame();
       }
-      gameView.classList.add('hidden');
-      introView.classList.remove('hidden');
-      updateTokenUI();
-      updateResumeUI();
-    }
 
-    function selectDifficulty(card) {
-      size = Number(card.dataset.size);
-      modeLabel = card.dataset.label;
-      targetRemoveCount = Number(card.dataset.remove);
+      function render() {
+        gridEl.innerHTML = '';
+        gridEl.style.gridTemplateColumns = `repeat(${size + 1}, 1fr)`;
 
-      modePill.textContent = modeLabel;
-      introView.classList.add('hidden');
-      gameView.classList.remove('hidden');
-      startNewGame();
-    }
+        let removedCount = 0;
+        let solvedCount = 0;
+        const colSums = Array(size).fill(0);
 
-    function startNewGame() {
-      clearInterval(timerInterval);
-      cleared = false;
-      hintsUsed = 0;
-      lastHintCell = null;
-      clearModal.classList.remove('show');
-
-      // 1. 지울 칸(mask) 선정
-      const mask = Array.from({ length: size }, () => Array(size).fill(false));
-      let count = 0;
-      while (count < targetRemoveCount) {
-        const r = randInt(0, size - 1);
-        const c = randInt(0, size - 1);
-        if (mask[r][c]) continue;
-        const rowLeft = mask[r].filter(x => !x).length;
-        let colLeft = 0;
-        for (let i = 0; i < size; i++) if (!mask[i][c]) colLeft++;
-        if (rowLeft <= 2 || colLeft <= 2) continue;
-        mask[r][c] = true;
-        count++;
-      }
-
-      // 2. 남은 칸들의 가로·세로 합이 0이 되는 행렬 즉시 생성 (2×2 균형 블록 방식 — 끊김 없음)
-      const validBoard = Array.from({ length: size }, () => Array(size).fill(0));
-      const activeCells = [];
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (!mask[r][c]) activeCells.push([r, c]);
-        }
-      }
-
-      // 활성화된 칸 중 2행×2열 직사각형(4칸 모두 mask가 아닌 곳)을 찾아 +k / -k 균형 더하기
-      for (let step = 0; step < size * 20; step++) {
-        const r1 = randInt(0, size - 1);
-        const r2 = randInt(0, size - 1);
-        const c1 = randInt(0, size - 1);
-        const c2 = randInt(0, size - 1);
-        if (r1 === r2 || c1 === c2) continue;
-        if (mask[r1][c1] || mask[r1][c2] || mask[r2][c1] || mask[r2][c2]) continue;
-
-        const k = nonZeroRand(2); // 한 번에 ±1~±2씩 조정
-        const next11 = validBoard[r1][c1] + k;
-        const next12 = validBoard[r1][c2] - k;
-        const next21 = validBoard[r2][c1] - k;
-        const next22 = validBoard[r2][c2] + k;
-
-        // 숫자가 너무 커지지 않도록 -4 ~ +4 범위 유지
-        if (
-          Math.abs(next11) <= 4 &&
-          Math.abs(next12) <= 4 &&
-          Math.abs(next21) <= 4 &&
-          Math.abs(next22) <= 4
-        ) {
-          validBoard[r1][c1] = next11;
-          validBoard[r1][c2] = next12;
-          validBoard[r2][c1] = next21;
-          validBoard[r2][c2] = next22;
-        }
-      }
-
-      // 혹시 0으로 남은 칸이 있다면 방해 숫자로 채워질 때 헷갈리지 않게 0 그대로 두거나 작은 균형 한 번 더 보정
-      for (const [r, c] of activeCells) {
-        if (validBoard[r][c] === 0) {
-          for (let r2 = 0; r2 < size; r2++) {
-            if (r2 === r || mask[r2][c]) continue;
-            for (let c2 = 0; c2 < size; c2++) {
-              if (c2 === c || mask[r][c2] || mask[r2][c2]) continue;
-              const k = Math.random() < 0.5 ? 1 : -1;
-              if (
-                Math.abs(validBoard[r][c2] - k) <= 5 &&
-                Math.abs(validBoard[r2][c] - k) <= 5 &&
-                Math.abs(validBoard[r2][c2] + k) <= 5
-              ) {
-                validBoard[r][c] += k;
-                validBoard[r][c2] -= k;
-                validBoard[r2][c] -= k;
-                validBoard[r2][c2] += k;
-                break;
-              }
+        for (let r = 0; r < size; r++) {
+          let rowSum = 0;
+          for (let c = 0; c < size; c++) {
+            const val = board[r][c];
+            if (removed[r][c]) removedCount++;
+            else {
+              rowSum += val;
+              colSums[c] += val;
             }
-            if (validBoard[r][c] !== 0) break;
+
+            const cell = document.createElement('button');
+            cell.className = 'cell ' + (val > 0 ? 'pos' : 'neg');
+            if (removed[r][c]) cell.classList.add('removed');
+            if (locked[r][c]) cell.classList.add('locked');
+            if (lastHintCell && lastHintCell.r === r && lastHintCell.c === c) {
+              cell.classList.add('hinted');
+            }
+            cell.textContent = val > 0 ? `+${val}` : `${val}`;
+            cell.addEventListener('click', () => {
+              if (cleared || locked[r][c]) return; // 잠긴 칸은 클릭 무시
+              lastHintCell = null;
+              removed[r][c] = !removed[r][c];
+              saveCurrentGame();
+              render();
+            });
+            gridEl.appendChild(cell);
           }
+
+          const rSumEl = document.createElement('div');
+          rSumEl.className = 'sum-cell' + (rowSum === 0 ? ' ok' : '');
+          rSumEl.textContent = rowSum > 0 ? `+${rowSum}` : `${rowSum}`;
+          if (rowSum === 0) solvedCount++;
+          gridEl.appendChild(rSumEl);
         }
-      }
 
-      // 3. 지울 칸에 방해 숫자 채우기 (중복·상쇄 쌍 비중 강화로 난이도 상승)
-      solutionRemove = mask;
-      removed = Array.from({ length: size }, () => Array(size).fill(false));
-      locked = Array.from({ length: size }, () => Array(size).fill(false));
-      board = validBoard.map(row => [...row]);
-
-      for (let r = 0; r < size; r++) {
-        // 같은 행의 활성화된 칸(남길 칸)에 들어있는 0이 아닌 숫자 후보 모으기
-        const rowCandidates = [];
         for (let c = 0; c < size; c++) {
-          if (!mask[r][c] && validBoard[r][c] !== 0) {
-            rowCandidates.push(validBoard[r][c]);
-          }
+          const cSumEl = document.createElement('div');
+          cSumEl.className = 'sum-cell' + (colSums[c] === 0 ? ' ok' : '');
+          cSumEl.textContent = colSums[c] > 0 ? `+${colSums[c]}` : `${colSums[c]}`;
+          if (colSums[c] === 0) solvedCount++;
+          gridEl.appendChild(cSumEl);
         }
 
-        for (let c = 0; c < size; c++) {
-          if (!mask[r][c]) continue;
+        const corner = document.createElement('div');
+        corner.className = 'corner-cell';
+        corner.textContent = 'SUM';
+        gridEl.appendChild(corner);
 
-          // 80% 확률로 같은 행에 있는 숫자와 같거나 부호만 반대(상쇄 쌍)로 배치
-          if (rowCandidates.length > 0 && Math.random() < 0.8) {
-            const pick = rowCandidates[randInt(0, rowCandidates.length - 1)];
-            board[r][c] = Math.random() < 0.5 ? pick : -pick;
-          } else {
-            // 나머지는 작은 정수(-3 ~ +3) 위주로 채우기
-            board[r][c] = nonZeroRand(3);
+        removedCountEl.textContent = removedCount;
+        removedCountEl.className =
+          removedCount === targetRemoveCount ? 'match' : removedCount > targetRemoveCount ? 'over' : '';
+        solvedLinesEl.textContent = solvedCount;
+
+        if (
+          solvedCount === size * 2 &&
+          removedCount === targetRemoveCount &&
+          !cleared
+        ) {
+          cleared = true;
+          clearGameState(SAVE_KEY); // 저장된 판 삭제
+          updateResumeUI();         // 버튼 상태 즉시 숨김 처리
+          if (zsSync) {
+            zsSync.clearResume();
+            void zsSync.pushCloudSave(null);
           }
+          clearInterval(timerInterval);
+          const elapsed = formatTime(performance.now() - startTime);
+          timerEl.textContent = elapsed;
+          updateTokenUI();
+
+          let rewardMsg = '';
+          if (size === 6 && hintsUsed === 0) {
+            const today = getTodayStr();
+            if (localStorage.getItem(DAILY_CHALLENGE_KEY) !== today) {
+              setTokens(getTokens() + 1);
+              localStorage.setItem(DAILY_CHALLENGE_KEY, today);
+              rewardMsg = ' (+토큰 ◈1 획득!)';
+              showToast('6×6 무힌트 클리어 보상! 토큰 ◈1개가 지급되었습니다.');
+            }
+          }
+          modalSub.textContent = `${modeLabel} 퍼즐을 완료했습니다.${rewardMsg}`;
+          modalTime.textContent = elapsed;
+          modalHints.textContent = `${hintsUsed}회`;
+          perfectTag.classList.toggle('hidden', hintsUsed > 0);
+          clearModal.classList.add('show');
         }
       }
 
-
-      targetRemoveEl.textContent = targetRemoveCount;
-      totalLinesEl.textContent = size * 2;
-      updateTokenUI();
-
-      timerEl.textContent = '0분 00초';
-      startTime = performance.now();
-      timerInterval = setInterval(updateTimer, 250);
-      render();
-      saveCurrentGame();
-    }
-
-    function render() {
-      gridEl.innerHTML = '';
-      gridEl.style.gridTemplateColumns = `repeat(${size + 1}, 1fr)`;
-
-      let removedCount = 0;
-      let solvedCount = 0;
-      const colSums = Array(size).fill(0);
-
-      for (let r = 0; r < size; r++) {
-        let rowSum = 0;
-        for (let c = 0; c < size; c++) {
-          const val = board[r][c];
-          if (removed[r][c]) removedCount++;
-          else {
-            rowSum += val;
-            colSums[c] += val;
-          }
-
-          const cell = document.createElement('button');
-          cell.className = 'cell ' + (val > 0 ? 'pos' : 'neg');
-          if (removed[r][c]) cell.classList.add('removed');
-          if (locked[r][c]) cell.classList.add('locked');
-          if (lastHintCell && lastHintCell.r === r && lastHintCell.c === c) {
-            cell.classList.add('hinted');
-          }
-          cell.textContent = val > 0 ? `+${val}` : `${val}`;
-          cell.addEventListener('click', () => {
-            if (cleared || locked[r][c]) return; // 잠긴 칸은 클릭 무시
-            lastHintCell = null;
-            removed[r][c] = !removed[r][c];
-            saveCurrentGame();
-            render();
-          });
-          gridEl.appendChild(cell);
-        }
-
-        const rSumEl = document.createElement('div');
-        rSumEl.className = 'sum-cell' + (rowSum === 0 ? ' ok' : '');
-        rSumEl.textContent = rowSum > 0 ? `+${rowSum}` : `${rowSum}`;
-        if (rowSum === 0) solvedCount++;
-        gridEl.appendChild(rSumEl);
-      }
-
-      for (let c = 0; c < size; c++) {
-        const cSumEl = document.createElement('div');
-        cSumEl.className = 'sum-cell' + (colSums[c] === 0 ? ' ok' : '');
-        cSumEl.textContent = colSums[c] > 0 ? `+${colSums[c]}` : `${colSums[c]}`;
-        if (colSums[c] === 0) solvedCount++;
-        gridEl.appendChild(cSumEl);
-      }
-
-      const corner = document.createElement('div');
-      corner.className = 'corner-cell';
-      corner.textContent = 'SUM';
-      gridEl.appendChild(corner);
-
-      removedCountEl.textContent = removedCount;
-      removedCountEl.className =
-        removedCount === targetRemoveCount ? 'match' : removedCount > targetRemoveCount ? 'over' : '';
-      solvedLinesEl.textContent = solvedCount;
-
-      if (
-        solvedCount === size * 2 &&
-        removedCount === targetRemoveCount &&
-        !cleared
-      ) {
-        cleared = true;
-        clearGameState(SAVE_KEY); // 저장된 판 삭제
-        updateResumeUI();         // 버튼 상태 즉시 숨김 처리
-        clearInterval(timerInterval);
-        const elapsed = formatTime(performance.now() - startTime);
-        timerEl.textContent = elapsed;
-        updateTokenUI();
-
-        let rewardMsg = '';
-        if (size === 6 && hintsUsed === 0) {
-          const today = getTodayStr();
-          if (localStorage.getItem(DAILY_CHALLENGE_KEY) !== today) {
-            setTokens(getTokens() + 1);
-            localStorage.setItem(DAILY_CHALLENGE_KEY, today);
-            rewardMsg = ' (+토큰 ◈1 획득!)';
-            showToast('6×6 무힌트 클리어 보상! 토큰 ◈1개가 지급되었습니다.');
-          }
-        }
-        modalSub.textContent = `${modeLabel} 퍼즐을 완료했습니다.${rewardMsg}`;
-        modalTime.textContent = elapsed;
-        modalHints.textContent = `${hintsUsed}회`;
-        perfectTag.classList.toggle('hidden', hintsUsed > 0);
-        clearModal.classList.add('show');
-      }
-    }
-
-    document.querySelectorAll('.diff-card').forEach(card => {
-      card.addEventListener('click', () => selectDifficulty(card));
-    });
-
-    document.getElementById('backBtn').addEventListener('click', showIntro);
-    document.getElementById('modalBackBtn').addEventListener('click', showIntro);
-    document.getElementById('newBtn').addEventListener('click', startNewGame);
-    document.getElementById('nextBtn').addEventListener('click', startNewGame);
-
-    document.getElementById('resetBtn').addEventListener('click', () => {
-      if (cleared) return;
-      lastHintCell = null;
-      removed = Array.from({ length: size }, (_, r) =>
-        Array.from({ length: size }, (_, c) => locked[r][c])
-      );
-      saveCurrentGame();
-      render();
-    });
-
-    hintBtn.addEventListener('click', () => {
-      if (cleared) return;
-      const currentTokens = getTokens();
-      if (currentTokens <= 0) {
-        showToast('토큰이 부족합니다. 매일 출석하면 ◈1개가 지급됩니다.');
-        return;
-      }
-
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (solutionRemove[r][c] && !removed[r][c]) {
-            removed[r][c] = true;
-            locked[r][c] = true; // 힌트 칸 잠금
-            hintsUsed++;
-            lastHintCell = { r, c };
-            setTokens(currentTokens - 1);
-            saveCurrentGame(); // 잠금 상태 저장
-            render();
-            return;
-          }
-        }
-      }
-    });
-
-    // 페이지 진입 시 출석 체크 및 토큰 UI 초기화
-    checkDailyToken();
-    document.getElementById('resumeBtn').addEventListener('click', resumeSavedGame);
-    window.addEventListener('beforeunload', () => {
-      if (!cleared && !gameView.classList.contains('hidden')) saveCurrentGame();
-    });
-    document.getElementById('shareResultBtn').addEventListener('click', () => {
-      baShare({
-        title: '제로 섬 클리어!',
-        text: `난이도: ${modeLabel} · 기록: ${modalTime.textContent} · 힌트: ${hintsUsed}회`
+      document.querySelectorAll('.diff-card').forEach(card => {
+        card.addEventListener('click', () => selectDifficulty(card));
       });
-    });
 
-    updateResumeUI();
+      document.getElementById('backBtn').addEventListener('click', showIntro);
+      document.getElementById('modalBackBtn').addEventListener('click', showIntro);
+      document.getElementById('newBtn').addEventListener('click', startNewGame);
+      document.getElementById('nextBtn').addEventListener('click', startNewGame);
+
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        if (cleared) return;
+        lastHintCell = null;
+        removed = Array.from({ length: size }, (_, r) =>
+          Array.from({ length: size }, (_, c) => locked[r][c])
+        );
+        saveCurrentGame();
+        render();
+      });
+
+      hintBtn.addEventListener('click', () => {
+        if (cleared) return;
+        const currentTokens = getTokens();
+        if (currentTokens <= 0) {
+          showToast('토큰이 부족합니다. 매일 출석하면 ◈1개가 지급됩니다.');
+          return;
+        }
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (solutionRemove[r][c] && !removed[r][c]) {
+              removed[r][c] = true;
+              locked[r][c] = true; // 힌트 칸 잠금
+              hintsUsed++;
+              lastHintCell = { r, c };
+              setTokens(currentTokens - 1);
+              saveCurrentGame(); // 잠금 상태 저장
+              render();
+              return;
+            }
+          }
+        }
+      });
+
+      // 페이지 진입 시 출석 체크 및 토큰 UI 초기화
+      checkDailyToken();
+      document.getElementById('resumeBtn').addEventListener('click', resumeSavedGame);
+      window.addEventListener('beforeunload', () => {
+        if (!cleared && !gameView.classList.contains('hidden')) saveCurrentGame();
+      });
+      document.getElementById('shareResultBtn').addEventListener('click', () => {
+        baShare({
+          title: '제로 섬 클리어!',
+          text: `난이도: ${modeLabel} · 기록: ${modalTime.textContent} · 힌트: ${hintsUsed}회`
+        });
+      });
+
+      updateResumeUI();
+      if (zsSync) {
+        zsSync.refreshOnRestore();
+      }
   </script>
 </body>
-
 </html>
