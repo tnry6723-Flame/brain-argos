@@ -1,186 +1,192 @@
 (() => {
-  function safeReadJson(key) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function safeWriteJson(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch (_) {}
-  }
-
-  function safeRemove(key) {
-    try {
-      localStorage.removeItem(key);
-    } catch (_) {}
-  }
-
-  function createResumeSync(options) {
-    const {
-      meta,
-      isClearedFn = () => false,
-      onRenderResume = null,
-      onAfterSync = null,
-      getClientFn = null,
-      recordBucket = "sense_records"
-    } = options;
-
-    const btnId = meta.resumeBtnId || "resumeBtn";
-
-    function hideResumeBtn() {
-      const btn = document.getElementById(btnId);
-      if (btn) btn.classList.add("hidden");
+    function safeReadJson(key) {
+        try {
+            const raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+            return null;
+        }
     }
 
-    function isValidSave(save) {
-      if (!save || typeof save !== "object") return false;
-      if (save.seedVersion !== meta.seedVersion) return false;
-      if (!meta.diffs || !meta.diffs[save.currentDiff]) return false;
-      if (isClearedFn(save)) return false;
-      return true;
+    function safeWriteJson(key, value) {
+        try {
+            localStorage.setItem(key, JSON.stringify(value));
+        } catch (_) { }
     }
 
-    function loadSave() {
-      const save = safeReadJson(meta.saveKey);
-      if (!isValidSave(save)) {
-        safeRemove(meta.saveKey);
-        return null;
-      }
-      return save;
+    function safeRemove(key) {
+        try {
+            localStorage.removeItem(key);
+        } catch (_) { }
     }
 
-    function saveResume(payload) {
-      const record = {
-        ...payload,
-        seedVersion: meta.seedVersion,
-        updatedAt: payload.updatedAt || Date.now()
-      };
-      safeWriteJson(meta.saveKey, record);
-      refreshUI();
-      return record;
-    }
+    function createResumeSync(options) {
+        const {
+            meta,
+            isClearedFn = () => false,
+            onRenderResume = null,
+            onAfterSync = null,
+            getClientFn = null,
+            recordBucket = "sense_records"
+        } = options;
 
-    function clearResume() {
-      safeRemove(meta.saveKey);
-      refreshUI();
-    }
+        const btnId = meta.resumeBtnId || "resumeBtn";
 
-    function refreshUI() {
-      const btn = document.getElementById(btnId);
-      if (!btn) return;
-      const save = loadSave();
-      if (!save) {
-        btn.classList.add("hidden");
-        return;
-      }
-      if (typeof onRenderResume === "function") {
-        onRenderResume(save, btn);
-      }
-      btn.classList.remove("hidden");
-    }
-
-    function refreshOnRestore() {
-      hideResumeBtn();
-      refreshUI();
-      if (typeof onAfterSync === "function") {
-        onAfterSync(loadSave());
-      }
-    }
-
-    async function pullAndMergeCloud() {
-      if (typeof getClientFn !== "function") return loadSave();
-      try {
-        const sb = await getClientFn();
-        if (!sb || !sb.auth) return loadSave();
-        const { data: authData } = await sb.auth.getUser();
-        const user = authData && authData.user;
-        if (!user) return loadSave();
-
-        const { data } = await sb
-          .from("user_sync_state")
-          .select(recordBucket)
-          .eq("user_id", user.id)
-          .single();
-
-        const bucket = data && data[recordBucket];
-        const cloudSave = bucket ? bucket[meta.cloudProgressKey] : null;
-        const localSave = loadSave();
-
-        let winner = localSave;
-        if (isValidSave(cloudSave)) {
-          const cloudTs = Number(cloudSave.updatedAt || 0);
-          const localTs = Number((localSave && localSave.updatedAt) || 0);
-          if (!localSave || cloudTs >= localTs) {
-            winner = cloudSave;
-            safeWriteJson(meta.saveKey, cloudSave);
-          }
-        } else if (localSave && isClearedFn(localSave)) {
-          safeRemove(meta.saveKey);
-          winner = null;
+        function hideResumeBtn() {
+            const btn = document.getElementById(btnId);
+            if (btn) btn.classList.add("hidden");
         }
 
-        refreshUI();
-        if (typeof onAfterSync === "function") {
-          onAfterSync(winner);
-        }
-        return winner;
-      } catch (_) {
-        refreshUI();
-        return loadSave();
-      }
-    }
-
-    async function pushCloudSave(saveOrNull) {
-      if (typeof getClientFn !== "function") return;
-      try {
-        const sb = await getClientFn();
-        if (!sb || !sb.auth) return;
-        const { data: authData } = await sb.auth.getUser();
-        const user = authData && authData.user;
-        if (!user) return;
-
-        const { data } = await sb
-          .from("user_sync_state")
-          .select(recordBucket)
-          .eq("user_id", user.id)
-          .single();
-
-        const nextBucket = { ...((data && data[recordBucket]) || {}) };
-        if (saveOrNull && isValidSave(saveOrNull)) {
-          nextBucket[meta.cloudProgressKey] = saveOrNull;
-        } else {
-          delete nextBucket[meta.cloudProgressKey];
+        function isValidSave(save) {
+            if (!save || typeof save !== "object") return false;
+            if (save.seedVersion !== meta.seedVersion) return false;
+            if (!meta.diffs || !meta.diffs[save.currentDiff]) return false;
+            if (isClearedFn(save)) return false;
+            return true;
         }
 
-        await sb
-          .from("user_sync_state")
-          .upsert({ user_id: user.id, [recordBucket]: nextBucket }, { onConflict: "user_id" });
-      } catch (_) {}
+        function loadSave() {
+            try {
+                const raw = safeGet(storageKey);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object') return null;
+                if (typeof isClearedFn === 'function' && isClearedFn(parsed)) {
+                    return null; // 여기서 safeRemove() 호출 금지
+                }
+                return parsed;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function saveResume(payload) {
+            const record = {
+                ...payload,
+                seedVersion: meta.seedVersion,
+                updatedAt: payload.updatedAt || Date.now()
+            };
+            safeWriteJson(meta.saveKey, record);
+            refreshUI();
+            return record;
+        }
+
+        function clearResume() {
+            safeRemove(meta.saveKey);
+            refreshUI();
+        }
+
+        function refreshUI() {
+            const btn = document.getElementById(btnId);
+            if (!btn) return;
+            const save = loadSave();
+            if (!save) {
+                btn.classList.add("hidden");
+                return;
+            }
+            if (typeof onRenderResume === "function") {
+                onRenderResume(save, btn);
+            }
+            btn.classList.remove("hidden");
+        }
+
+        function refreshOnRestore() {
+            hideResumeBtn();
+            refreshUI();
+            if (typeof onAfterSync === "function") {
+                onAfterSync(loadSave());
+            }
+        }
+
+        async function pullAndMergeCloud() {
+            if (typeof getClientFn !== "function") return loadSave();
+            try {
+                const sb = await getClientFn();
+                if (!sb || !sb.auth) return loadSave();
+                const { data: authData } = await sb.auth.getUser();
+                const user = authData && authData.user;
+                if (!user) return loadSave();
+
+                const { data } = await sb
+                    .from("user_sync_state")
+                    .select(recordBucket)
+                    .eq("user_id", user.id)
+                    .single();
+
+                const bucket = data && data[recordBucket];
+                const cloudSave = bucket ? bucket[meta.cloudProgressKey] : null;
+                const localSave = loadSave();
+
+                let winner = localSave;
+                if (isValidSave(cloudSave)) {
+                    const cloudTs = Number(cloudSave.updatedAt || 0);
+                    const localTs = Number((localSave && localSave.updatedAt) || 0);
+                    if (!localSave || cloudTs >= localTs) {
+                        winner = cloudSave;
+                        safeWriteJson(meta.saveKey, cloudSave);
+                    }
+                } else if (localSave && isClearedFn(localSave)) {
+                    safeRemove(meta.saveKey);
+                    winner = null;
+                }
+
+                refreshUI();
+                if (typeof onAfterSync === "function") {
+                    onAfterSync(winner);
+                }
+                return winner;
+            } catch (_) {
+                refreshUI();
+                return loadSave();
+            }
+        }
+
+        async function pushCloudSave(saveOrNull) {
+            if (typeof getClientFn !== "function") return;
+            try {
+                const sb = await getClientFn();
+                if (!sb || !sb.auth) return;
+                const { data: authData } = await sb.auth.getUser();
+                const user = authData && authData.user;
+                if (!user) return;
+
+                const { data } = await sb
+                    .from("user_sync_state")
+                    .select(recordBucket)
+                    .eq("user_id", user.id)
+                    .single();
+
+                const nextBucket = { ...((data && data[recordBucket]) || {}) };
+                if (saveOrNull && isValidSave(saveOrNull)) {
+                    nextBucket[meta.cloudProgressKey] = saveOrNull;
+                } else {
+                    delete nextBucket[meta.cloudProgressKey];
+                }
+
+                await sb
+                    .from("user_sync_state")
+                    .upsert({ user_id: user.id, [recordBucket]: nextBucket }, { onConflict: "user_id" });
+            } catch (_) { }
+        }
+
+        window.addEventListener("pageshow", (event) => {
+            if (event.persisted) refreshOnRestore();
+        });
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") refreshOnRestore();
+        });
+
+        return {
+            loadSave,
+            saveResume,
+            clearResume,
+            refreshUI,
+            refreshOnRestore,
+            pullAndMergeCloud,
+            pushCloudSave
+        };
     }
 
-    window.addEventListener("pageshow", (event) => {
-      if (event.persisted) refreshOnRestore();
-    });
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") refreshOnRestore();
-    });
-
-    return {
-      loadSave,
-      saveResume,
-      clearResume,
-      refreshUI,
-      refreshOnRestore,
-      pullAndMergeCloud,
-      pushCloudSave
-    };
-  }
-
-  window.BrainArgosResumeSync = { createResumeSync };
+    window.BrainArgosResumeSync = { createResumeSync };
 })();
