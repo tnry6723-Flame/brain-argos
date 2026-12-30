@@ -3,7 +3,7 @@ window.BrainArgosGamesMeta = {
     id: "zero_sum",
     title: "제로 섬",
     category: "수리 추리",
-    saveKey: "brain_argos_zs_save_v1",
+    saveKey: "brain_argos_zs_save",
     cloudProgressKey: "zero_sum_progress",
     seedVersion: 1,
     resumeEnabled: true,
