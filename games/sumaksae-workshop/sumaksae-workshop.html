@@ -6,7 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>수막새 공방 | 브레인 아르고스</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="../../js/records.js"></script>
+    <script src="../../js/records.js?v=20261231"></script>
+    <script src="../../js/ba-games-meta.js?v=20261231"></script>
+    <script src="../../js/ba-common-helpers.js?v=20261231"></script>
+    <script src="../../js/ba-resume-sync.js?v=20261231"></script>
+    <script src="../../js/share.js?v=20261231"></script>
     <style>
         :root {
             --bg: #0b1220;
@@ -1353,7 +1357,6 @@
         </div>
     </div>
 
-    <script src="../../js/share.js?v=2"></script>
     <script>
         const TOKEN_KEY = 'brain_argos_tokens';
         const REWARD_DATE_KEY = 'brain_argos_sw_challenge_reward_date';
@@ -1522,37 +1525,68 @@
         const bgmBtn = document.getElementById('bgmBtn');
         let bgmOn = false;
 
-        function toggleBgm() {
-            if (bgmOn) {
-                bgmAudio.pause();
-                bgmOn = false;
-                bgmBtn.classList.remove('bgm-on');
-                bgmBtn.textContent = '♪';
-            } else {
-                bgmAudio.volume = 0.35;
-                bgmAudio.play().then(() => {
-                    bgmOn = true;
-                    bgmBtn.classList.add('bgm-on');
-                    bgmBtn.textContent = '♫';
-                }).catch(() => setToast('같은 폴더에 bgm.mp3 음원 파일을 넣으면 배경음악이 재생됩니다.'));
+        const bgmController = (() => {
+            const helper = window.BrainArgosHelpers && typeof window.BrainArgosHelpers.createBgmController === 'function'
+                ? window.BrainArgosHelpers.createBgmController({
+                    audio: bgmAudio,
+                    button: bgmBtn,
+                    volume: 0.35,
+                    onLabel: '♫',
+                    offLabel: '♪',
+                    activeClass: 'bgm-on',
+                    onStateChange: (playing) => { bgmOn = playing; },
+                    onError: () => setToast('같은 폴더에 bgm.mp3 음원 파일을 넣으면 배경음악이 재생됩니다.')
+                })
+                : null;
+
+            function syncUi(playing) {
+                bgmOn = playing;
+                if (bgmBtn) {
+                    bgmBtn.classList.toggle('bgm-on', playing);
+                    bgmBtn.textContent = playing ? '♫' : '♪';
+                }
             }
-        }
-        function stopBgm() {
-            bgmAudio.pause();
-            bgmAudio.currentTime = 0;
-            bgmOn = false;
-            bgmBtn.classList.remove('bgm-on');
-            bgmBtn.textContent = '♪';
-        }
-        function startBgmAuto() {
-            if (bgmOn) return;
-            bgmAudio.volume = 0.35;
-            bgmAudio.play().then(() => {
-                bgmOn = true;
-                bgmBtn.classList.add('bgm-on');
-                bgmBtn.textContent = '♫';
-            }).catch(() => { });
-        }
+
+            return {
+                toggle() {
+                    if (helper && typeof helper.toggle === 'function') return helper.toggle();
+                    if (!bgmAudio) return;
+                    if (bgmOn) {
+                        bgmAudio.pause();
+                        syncUi(false);
+                    } else {
+                        bgmAudio.volume = 0.35;
+                        bgmAudio.play().then(() => syncUi(true)).catch(() => {
+                            setToast('같은 폴더에 bgm.mp3 음원 파일을 넣으면 배경음악이 재생됩니다.');
+                        });
+                    }
+                },
+                stop() {
+                    if (helper && typeof helper.stop === 'function') {
+                        helper.stop();
+                        syncUi(false);
+                        return;
+                    }
+                    if (!bgmAudio) return;
+                    bgmAudio.pause();
+                    bgmAudio.currentTime = 0;
+                    syncUi(false);
+                },
+                startAuto() {
+                    if (bgmOn || !bgmAudio) return;
+                    if (helper && typeof helper.startAuto === 'function') {
+                        helper.startAuto();
+                        return;
+                    }
+                    bgmAudio.volume = 0.35;
+                    bgmAudio.play().then(() => syncUi(true)).catch(() => { });
+                }
+            };
+        })();
+
+        function toggleBgm() { bgmController.toggle(); }
+        function stopBgm() { bgmController.stop(); }
+        function startBgmAuto() { bgmController.startAuto(); }
 
         // ===== 전통 오방색 + 양각 문양(모든 칸 은은하게) =====
         const TILE_THEMES = [
@@ -2551,8 +2585,13 @@
         }
 
         function stopTimer() { if (timerInterval !== null) { clearInterval(timerInterval); timerInterval = null; } }
+
         function setToast(msg, isHint = false) {
+            if (typeof window.baShareToast === 'function' && msg) {
+                window.baShareToast(msg);
+            }
             const el = document.getElementById('toast');
+            if (!el) return;
             el.textContent = msg;
             el.classList.toggle('hint-active', isHint);
         }
