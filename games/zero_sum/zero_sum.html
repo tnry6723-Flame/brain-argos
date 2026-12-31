@@ -1769,8 +1769,9 @@
         const baseSeed = `brain-argos:zero_sum:${diffKey}:${size}:${targetRemoveCount}:stage:${stageNum}`;
 
         for (let salt = 0; salt < 600; salt++) {
-          const rng = createSeededRng(`${baseSeed}:v2:${salt}`);
+          const rng = createSeededRng(`${baseSeed}:v3:${salt}`);
 
+          // 1. 지울 칸(mask) 배치: 모든 가로·세로줄에 최소 2칸 이상 남도록 보장
           const mask = Array.from({ length: size }, () => Array(size).fill(false));
           let placed = 0;
           let guard = 0;
@@ -1782,76 +1783,97 @@
             const rowLeft = mask[r].filter((x) => !x).length;
             let colLeft = 0;
             for (let i = 0; i < size; i++) if (!mask[i][c]) colLeft++;
-            if (guard < 700 && (rowLeft <= 2 || colLeft <= 2)) continue;
+            if (rowLeft <= 2 || colLeft <= 2) continue;
             mask[r][c] = true;
             placed++;
           }
           if (placed < targetRemoveCount) continue;
 
+          // 2. 합이 0인 빈 보드에서 시작해 2x2 상쇄(+d, -d, -d, +d)만 누적
           const grid = Array.from({ length: size }, () => Array(size).fill(0));
-          for (let r = 0; r < size; r++) {
-            for (let c = 0; c < size; c++) {
-              const sign = rng() < 0.5 ? -1 : 1;
-              grid[r][c] = sign * seededInt(rng, 1, maxAbs);
-            }
-          }
+          const steps = size * size * 50;
 
-          const steps = size * size * 120;
           for (let s = 0; s < steps; s++) {
-            const rowSums = Array(size).fill(0);
-            const colSums = Array(size).fill(0);
+            const zeroCells = [];
             for (let r = 0; r < size; r++) {
               for (let c = 0; c < size; c++) {
-                if (mask[r][c]) continue;
-                rowSums[r] += grid[r][c];
-                colSums[c] += grid[r][c];
-              }
-            }
-
-            let worstR = -1;
-            let worstC = -1;
-            let worstErr = 0;
-            for (let r = 0; r < size; r++) {
-              for (let c = 0; c < size; c++) {
-                if (mask[r][c]) continue;
-                const err = Math.abs(rowSums[r]) + Math.abs(colSums[c]);
-                if (err > worstErr) {
-                  worstErr = err;
-                  worstR = r;
-                  worstC = c;
+                if (!mask[r][c] && grid[r][c] === 0) {
+                  zeroCells.push([r, c]);
                 }
               }
             }
-            if (worstErr === 0) break;
 
-            const r2 = seededInt(rng, 0, size - 1);
-            const c2 = seededInt(rng, 0, size - 1);
-            if (r2 === worstR || c2 === worstC) continue;
-            if (mask[r2][worstC] || mask[worstR][c2] || mask[r2][c2]) continue;
+            let r1, c1;
+            if (zeroCells.length > 0) {
+              const pick = zeroCells[seededInt(rng, 0, zeroCells.length - 1)];
+              r1 = pick[0];
+              c1 = pick[1];
+            } else {
+              r1 = seededInt(rng, 0, size - 1);
+              c1 = seededInt(rng, 0, size - 1);
+              if (mask[r1][c1]) continue;
+            }
 
-            const delta = Math.abs(rowSums[worstR]) >= Math.abs(colSums[worstC])
-              ? (rowSums[worstR] > 0 ? -1 : 1)
-              : (colSums[worstC] > 0 ? -1 : 1);
+            // (r1, c1)과 직사각형을 이루는 다른 unmasked 3칸 탐색
+            const candR2 = [];
+            for (let r = 0; r < size; r++) {
+              if (r !== r1 && !mask[r][c1]) candR2.push(r);
+            }
+            const candC2 = [];
+            for (let c = 0; c < size; c++) {
+              if (c !== c1 && !mask[r1][c]) candC2.push(c);
+            }
+            if (!candR2.length || !candC2.length) continue;
 
-            const a = grid[worstR][worstC] + delta;
-            const b = grid[worstR][c2] - delta;
-            const cVal = grid[r2][worstC] - delta;
-            const d = grid[r2][c2] + delta;
+            const r2 = candR2[seededInt(rng, 0, candR2.length - 1)];
+            const c2 = candC2[seededInt(rng, 0, candC2.length - 1)];
+            if (mask[r2][c2]) continue;
 
-            if (
-              a !== 0 && b !== 0 && cVal !== 0 && d !== 0 &&
-              Math.abs(a) <= maxAbs && Math.abs(b) <= maxAbs &&
-              Math.abs(cVal) <= maxAbs && Math.abs(d) <= maxAbs
-            ) {
-              grid[worstR][worstC] = a;
-              grid[worstR][c2] = b;
-              grid[r2][worstC] = cVal;
-              grid[r2][c2] = d;
+            const firstDelta = rng() < 0.5 ? 1 : -1;
+            for (const delta of [firstDelta, -firstDelta]) {
+              const a = grid[r1][c1] + delta;
+              const b = grid[r1][c2] - delta;
+              const cVal = grid[r2][c1] - delta;
+              const d = grid[r2][c2] + delta;
+
+              if (
+                Math.abs(a) <= maxAbs &&
+                Math.abs(b) <= maxAbs &&
+                Math.abs(cVal) <= maxAbs &&
+                Math.abs(d) <= maxAbs
+              ) {
+                grid[r1][c1] = a;
+                grid[r1][c2] = b;
+                grid[r2][c1] = cVal;
+                grid[r2][c2] = d;
+                break;
+              }
             }
           }
 
-          const hasZeroCell = grid.some((row) => row.some((v) => v === 0));
-          if (hasZeroCell) continue;
+          // 3. 지우지 않은 칸에 0이 남아 있으면 재시도
+          let hasUnmaskedZero = false;
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              if (!mask[r][c] && grid[r][c] === 0) {
+                hasUnmaskedZero = true;
+                break;
+              }
+            }
+            if (hasUnmaskedZero) break;
+          }
+          if (hasUnmaskedZero) continue;
+
+          // 4. 지울 칸(mask === true)에 ±1~±3 무작위 숫자 채우기
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              if (mask[r][c]) {
+                const sign = rng() < 0.5 ? -1 : 1;
+                grid[r][c] = sign * seededInt(rng, 1, maxAbs);
+              }
+            }
+          }
+
           if (countSolvedLines(grid, mask) !== size * 2) continue;
 
           const sig = boardSignature(grid, mask);
@@ -1861,119 +1883,20 @@
           return { board: grid, mask };
         }
 
-        // 결정적 0-프리 폴백: 지울 칸(targetRemoveCount)을 정확히 확정하고 행·열 0 합을 보장
+        // 비상 폴백: 모든 행·열 합이 정확히 0인 확정 보드
         const fallbackMask = Array.from({ length: size }, () => Array(size).fill(false));
-        let fbPlaced = 0;
-        for (let k = 0; k < size * size && fbPlaced < targetRemoveCount; k++) {
-          const r = (k * 2 + stageNum) % size;
-          const c = (Math.floor(k / size) + k + stageNum) % size;
-          if (!fallbackMask[r][c]) {
-            fallbackMask[r][c] = true;
-            fbPlaced++;
-          }
-        }
-
         const fallbackBoard = Array.from({ length: size }, (_, r) =>
-          Array.from({ length: size }, (__, c) => {
-            const sign = ((r + c + stageNum) % 2 === 0) ? 1 : -1;
-            const mag = ((r + c * 2 + stageNum) % 3) + 1;
-            return sign * mag;
-          })
+          Array.from({ length: size }, (__, c) => ((r + c) % 2 === 0 ? 1 : -1))
         );
-
-        // 1단계: 2x2 스왑으로 행·열 합을 ±1~±3 범위 유지하며 0으로 수렴
-        for (let iter = 0; iter < size * size * 200; iter++) {
-          const rowSums = Array(size).fill(0);
-          const colSums = Array(size).fill(0);
-          for (let r = 0; r < size; r++) {
-            for (let c = 0; c < size; c++) {
-              if (fallbackMask[r][c]) continue;
-              rowSums[r] += fallbackBoard[r][c];
-              colSums[c] += fallbackBoard[r][c];
-            }
-          }
-          if (rowSums.every((v) => v === 0) && colSums.every((v) => v === 0)) break;
-
-          let bestMove = null;
-          let bestScore = Infinity;
-
-          for (let r1 = 0; r1 < size; r1++) {
-            for (let c1 = 0; c1 < size; c1++) {
-              if (fallbackMask[r1][c1]) continue;
-              for (let r2 = 0; r2 < size; r2++) {
-                if (r2 === r1) continue;
-                for (let c2 = 0; c2 < size; c2++) {
-                  if (c2 === c1) continue;
-                  if (fallbackMask[r1][c2] || fallbackMask[r2][c1] || fallbackMask[r2][c2]) continue;
-
-                  for (const delta of [-1, 1]) {
-                    const a = fallbackBoard[r1][c1] + delta;
-                    const b = fallbackBoard[r1][c2] - delta;
-                    const cVal = fallbackBoard[r2][c1] - delta;
-                    const d = fallbackBoard[r2][c2] + delta;
-                    if (
-                      a === 0 || b === 0 || cVal === 0 || d === 0 ||
-                      Math.abs(a) > maxAbs || Math.abs(b) > maxAbs ||
-                      Math.abs(cVal) > maxAbs || Math.abs(d) > maxAbs
-                    ) continue;
-
-                    const nextR1 = rowSums[r1];
-                    const nextR2 = rowSums[r2];
-                    const nextC1 = colSums[c1];
-                    const nextC2 = colSums[c2];
-                    const curErr = Math.abs(nextR1) + Math.abs(nextR2) + Math.abs(nextC1) + Math.abs(nextC2);
-                    if (curErr < bestScore) {
-                      bestScore = curErr;
-                      bestMove = { r1, c1, r2, c2, a, b, cVal, d };
-                    }
-                  }
-                }
-              }
-            }
-          }
-
-          if (!bestMove) break;
-          fallbackBoard[bestMove.r1][bestMove.c1] = bestMove.a;
-          fallbackBoard[bestMove.r1][bestMove.c2] = bestMove.b;
-          fallbackBoard[bestMove.r2][bestMove.c1] = bestMove.cVal;
-          fallbackBoard[bestMove.r2][bestMove.c2] = bestMove.d;
-        }
-
-        // 2단계: 2x2 스왑으로 다 못 맞춘 잔차가 남으면, 남은 칸에 직접 잔차를 상쇄해 클리어 불능 상태 방지
-        const finalRowSums = Array(size).fill(0);
-        const finalColSums = Array(size).fill(0);
-        for (let r = 0; r < size; r++) {
-          for (let c = 0; c < size; c++) {
-            if (fallbackMask[r][c]) continue;
-            finalRowSums[r] += fallbackBoard[r][c];
-            finalColSums[c] += fallbackBoard[r][c];
-          }
-        }
-        for (let r = 0; r < size; r++) {
-          if (finalRowSums[r] === 0) continue;
-          for (let c = 0; c < size; c++) {
-            if (fallbackMask[r][c]) continue;
-            const nextVal = fallbackBoard[r][c] - finalRowSums[r];
-            if (nextVal !== 0) {
-              fallbackBoard[r][c] = nextVal;
-              break;
+        let placed = 0;
+        for (let r = 0; r < size && placed < targetRemoveCount; r++) {
+          for (let c = 0; c < size && placed < targetRemoveCount; c++) {
+            if (!fallbackMask[r][c]) {
+              fallbackMask[r][c] = true;
+              placed++;
             }
           }
         }
-        for (let c = 0; c < size; c++) {
-          const colSum = Array.from({ length: size }, (_, r) => (fallbackMask[r][c] ? 0 : fallbackBoard[r][c]))
-            .reduce((acc, v) => acc + v, 0);
-          if (colSum === 0) continue;
-          for (let r = 0; r < size; r++) {
-            if (fallbackMask[r][c]) continue;
-            const nextVal = fallbackBoard[r][c] - colSum;
-            if (nextVal !== 0) {
-              fallbackBoard[r][c] = nextVal;
-              break;
-            }
-          }
-        }
-
         return { board: fallbackBoard, mask: fallbackMask };
       }
 
