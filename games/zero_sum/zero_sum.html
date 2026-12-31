@@ -1305,6 +1305,15 @@
       });
     }
 
+    if (typeof window.updateTokenUI !== 'function') {
+      window.updateTokenUI = function updateTokenUI() {
+        const val = String(getTokens());
+        document.querySelectorAll('.token-value').forEach((el) => {
+          el.textContent = val;
+        });
+      };
+    }
+
     // ====== 게임 상태 & DOM ======
     let currentDiff = 'easy';
     let stage = 1;
