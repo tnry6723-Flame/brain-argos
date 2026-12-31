@@ -6,7 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>후숙의 정원 — Brain Argos</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../../js/records.js?v=4"></script>
+  <script src="../../js/records.js?v=20261231"></script>
+  <script src="../../js/ba-games-meta.js?v=20261231"></script>
+  <script src="../../js/ba-common-helpers.js?v=20261231"></script>
+  <script src="../../js/ba-resume-sync.js?v=20261231"></script>
+  <script src="../../js/share.js?v=20261231"></script>
   <style>
     :root {
       --bg: #0c1a17;
@@ -1142,7 +1146,6 @@
     </div>
   </div>
 
-  <script src="../../js/share.js?v=2"></script>
   <script>
     const GAME_ID = "ripening_orchard";
     const PROGRESS_RECORD_KEY = "ripening_orchard_progress";
@@ -1166,48 +1169,84 @@
     const BEST_KEY = "brain_argos_ro_100_best_ms";
     const NO_HINT_KEY = "brain_argos_ro_100_no_hint";
     const AVG_TIMES_MS = {};
-    const bgmAudio = document.getElementById("bgmAudio");
-    const bgmBtn = document.getElementById("bgmBtn");
+
+    const bgmAudio = document.getElementById('bgmAudio');
+    const bgmBtn = document.getElementById('bgmBtn');
     let bgmOn = false;
-    let cloudSyncInFlight = false;
 
-    function toggleBgm() {
-      if (!bgmAudio || !bgmBtn) return;
-      if (bgmOn) {
-        bgmAudio.pause();
-        bgmOn = false;
-        bgmBtn.classList.remove("active");
-        bgmBtn.textContent = "♪";
-      } else {
-        bgmAudio.volume = 0.3;
-        bgmAudio.play().then(() => {
-          bgmOn = true;
-          bgmBtn.classList.add("active");
-          bgmBtn.textContent = "♫";
-        }).catch(() => {
-          statusMsgEl.textContent = "bgm.mp3 파일을 확인해 주세요.";
-        });
+    const bgmController = (() => {
+      const msg = '같은 폴더에 bgm.mp3 음원 파일을 넣으면 배경음악이 재생됩니다.';
+      const notifyBgmError = () => {
+        if (typeof window.baShareToast === 'function') {
+          window.baShareToast(msg);
+          return;
+        }
+        if (typeof statusMsgEl !== 'undefined' && statusMsgEl) {
+          statusMsgEl.textContent = msg;
+          return;
+        }
+        console.warn(msg);
+      };
+
+      const helper = window.BrainArgosHelpers && typeof window.BrainArgosHelpers.createBgmController === 'function'
+        ? window.BrainArgosHelpers.createBgmController({
+          audio: bgmAudio,
+          button: bgmBtn,
+          volume: 0.35,
+          onLabel: '♫',
+          offLabel: '♪',
+          activeClass: 'bgm-on',
+          onStateChange: (playing) => { bgmOn = playing; },
+          onError: notifyBgmError
+        })
+        : null;
+
+      function syncUi(playing) {
+        bgmOn = playing;
+        if (bgmBtn) {
+          bgmBtn.classList.toggle('bgm-on', playing);
+          bgmBtn.textContent = playing ? '♫' : '♪';
+        }
       }
-    }
 
-    function startBgmAuto() {
-      if (!bgmAudio || !bgmBtn || bgmOn) return;
-      bgmAudio.volume = 0.3;
-      bgmAudio.play().then(() => {
-        bgmOn = true;
-        bgmBtn.classList.add("active");
-        bgmBtn.textContent = "♫";
-      }).catch(() => { });
-    }
+      return {
+        toggle() {
+          if (helper && typeof helper.toggle === 'function') return helper.toggle();
+          if (!bgmAudio) return;
+          if (bgmOn) {
+            bgmAudio.pause();
+            syncUi(false);
+          } else {
+            bgmAudio.volume = 0.35;
+            bgmAudio.play().then(() => syncUi(true)).catch(notifyBgmError);
+          }
+        },
+        stop() {
+          if (helper && typeof helper.stop === 'function') {
+            helper.stop();
+            syncUi(false);
+            return;
+          }
+          if (!bgmAudio) return;
+          bgmAudio.pause();
+          bgmAudio.currentTime = 0;
+          syncUi(false);
+        },
+        startAuto() {
+          if (bgmOn || !bgmAudio) return;
+          if (helper && typeof helper.startAuto === 'function') {
+            helper.startAuto();
+            return;
+          }
+          bgmAudio.volume = 0.35;
+          bgmAudio.play().then(() => syncUi(true)).catch(() => { });
+        }
+      };
+    })();
 
-    function stopBgm() {
-      if (!bgmAudio || !bgmBtn) return;
-      bgmAudio.pause();
-      bgmAudio.currentTime = 0;
-      bgmOn = false;
-      bgmBtn.classList.remove("active");
-      bgmBtn.textContent = "♪";
-    }
+    function toggleBgm() { bgmController.toggle(); }
+    function stopBgm() { bgmController.stop(); }
+    function startBgmAuto() { bgmController.startAuto(); }
 
     let currentDiff = "normal";
     let currentStageNum = 1;
@@ -1231,6 +1270,7 @@
     let lockedCount = 0;
     let undoStack = [];
     let lastCheckDiffs = null;
+    let cloudSyncInFlight = false;
 
     const introScreen = document.getElementById("introScreen");
     const gameScreen = document.getElementById("gameScreen");
@@ -1713,25 +1753,32 @@
       document.getElementById("hintBtn").disabled = hintTokens <= 0 || !hasOpenCell || solvedInRound;
     }
 
-    function saveCurrentGame() {
-      if (cleared || !board.length) return;
+    function saveCurrentGame(syncCloud = false) {
+      if (solvedInRound || !solutionDay0.length) return;
+      const nowElapsed = timerInterval
+        ? timerBaseMs + (performance.now() - timerStartPerf)
+        : elapsedMs;
       const payload = {
+        seedVersion: SEED_VERSION,
         currentDiff,
-        stage,
-        size,
-        modeLabel,
-        targetRemoveCount,
-        hintsUsed,
-        board,
-        removed,
-        locked,
-        solutionRemove,
-        seedVersion: zsMeta ? zsMeta.seedVersion : 1,
-        elapsedMs: Math.max(0, performance.now() - startTime)
+        currentStageNum,
+        gridSize,
+        targetDays,
+        solutionDay0,
+        targetBoard,
+        playerDay0,
+        lockedCells,
+        hintedCells,
+        targetCounts,
+        lockedCount,
+        hintsUsedCount,
+        undoStack,
+        elapsedMs: Math.max(0, nowElapsed),
+        updatedAt: Date.now()
       };
-      saveGameState(SAVE_KEY, payload);
-      if (zsSync && typeof zsSync.saveResume === 'function') {
-        zsSync.saveResume(payload);
+      saveJson(SAVE_KEY, payload);
+      if (syncCloud) {
+        void syncProgressToUserSyncState(payload);
       }
     }
 

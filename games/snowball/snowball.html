@@ -5,6 +5,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>스노우볼(Snowball Slope) | Brain Argos</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../js/records.js?v=20261231"></script>
+  <script src="../../js/ba-games-meta.js?v=20261231"></script>
+  <script src="../../js/ba-common-helpers.js?v=20261231"></script>
+  <script src="../../js/ba-resume-sync.js?v=20261231"></script>
+  <script src="../../js/share.js?v=20261231"></script>
   <style>
     :root {
       --bg: #0b0f17;
@@ -791,10 +797,28 @@
         border-radius: 14px;
       }
     }
+
+    .btn.icon-only {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 999px;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn.icon-only.bgm-on {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #6ee7b7;
+    }
   </style>
 </head>
 
 <body>
+  <audio id="bgmAudio" src="./bgm.mp3" loop preload="none"></audio>
   <div id="toast" class="toast"></div>
 
   <div class="app">
@@ -854,6 +878,7 @@
           <span id="modePill" class="mode-pill">5×5 입문</span>
         </div>
         <div class="header-right">
+          <button id="bgmBtn" class="back-btn" type="button" title="배경음악 켜기/끄기" aria-label="배경음악 켜기/끄기">♪</button>
           <div class="token-pill">◈ <span class="token-value">0</span></div>
           <div id="timerEl" class="timer-box">0분 00초</div>
         </div>
@@ -924,7 +949,6 @@
     </div>
   </div>
 
-  <script src="../../js/share.js?v=2"></script>
   <script>
     // ====== 공통 토큰 & 저장소 ======
     const TOKEN_KEY = 'brain_argos_tokens';
@@ -943,11 +967,21 @@
       localStorage.setItem(TOKEN_KEY, String(Math.max(0, n)));
       updateTokenUI();
     }
+    let toastTimer = null;
     function showToast(msg) {
+      if (typeof window.baShareToast === 'function' && msg) {
+        window.baShareToast(msg);
+        return;
+      }
       const toast = document.getElementById('toast');
+      if (!toast) return;
       toast.textContent = msg;
       toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2800);
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+        toastTimer = null;
+      }, 2800);
     }
     function saveGameState(data) {
       try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...data, updatedAt: Date.now() })); } catch { }
@@ -958,6 +992,84 @@
     function clearGameState() {
       try { localStorage.removeItem(SAVE_KEY); } catch { }
     }
+
+    const bgmAudio = document.getElementById('bgmAudio');
+    const bgmBtn = document.getElementById('bgmBtn');
+    let bgmOn = false;
+
+    const bgmController = (() => {
+      const msg = '같은 폴더에 bgm.mp3 음원 파일을 넣으면 배경음악이 재생됩니다.';
+      const notifyBgmError = () => {
+        if (typeof window.baShareToast === 'function') {
+          window.baShareToast(msg);
+          return;
+        }
+        if (typeof showToast === 'function') {
+          showToast(msg);
+          return;
+        }
+        console.warn(msg);
+      };
+
+      const helper = window.BrainArgosHelpers && typeof window.BrainArgosHelpers.createBgmController === 'function'
+        ? window.BrainArgosHelpers.createBgmController({
+          audio: bgmAudio,
+          button: bgmBtn,
+          volume: 0.35,
+          onLabel: '♫',
+          offLabel: '♪',
+          activeClass: 'bgm-on',
+          onStateChange: (playing) => { bgmOn = playing; },
+          onError: notifyBgmError
+        })
+        : null;
+
+      function syncUi(playing) {
+        bgmOn = playing;
+        if (bgmBtn) {
+          bgmBtn.classList.toggle('bgm-on', playing);
+          bgmBtn.textContent = playing ? '♫' : '♪';
+        }
+      }
+
+      return {
+        toggle() {
+          if (helper && typeof helper.toggle === 'function') return helper.toggle();
+          if (!bgmAudio) return;
+          if (bgmOn) {
+            bgmAudio.pause();
+            syncUi(false);
+          } else {
+            bgmAudio.volume = 0.35;
+            bgmAudio.play().then(() => syncUi(true)).catch(notifyBgmError);
+          }
+        },
+        stop() {
+          if (helper && typeof helper.stop === 'function') {
+            helper.stop();
+            syncUi(false);
+            return;
+          }
+          if (!bgmAudio) return;
+          bgmAudio.pause();
+          bgmAudio.currentTime = 0;
+          syncUi(false);
+        },
+        startAuto() {
+          if (bgmOn || !bgmAudio) return;
+          if (helper && typeof helper.startAuto === 'function') {
+            helper.startAuto();
+            return;
+          }
+          bgmAudio.volume = 0.35;
+          bgmAudio.play().then(() => syncUi(true)).catch(() => { });
+        }
+      };
+    })();
+
+    function toggleBgm() { bgmController.toggle(); }
+    function stopBgm() { bgmController.stop(); }
+    function startBgmAuto() { bgmController.startAuto(); }
 
     // 방향 상수: 0=위, 1=오른쪽, 2=아래, 3=왼쪽
     const DR = [-1, 0, 1, 0];
@@ -1231,6 +1343,7 @@
     function saveCurrentGame() {
       if (cleared || !puzzle) return;
       saveGameState({
+        seedVersion: 'snowball-v2',
         currentDiff, puzzle, size, ramps, lockedHints, hintsUsed,
         elapsedMs: Math.max(0, performance.now() - startTime)
       });
@@ -1625,11 +1738,39 @@
     });
 
     window.addEventListener('beforeunload', () => {
+      stopBgm();
       if (!cleared && !gameView.classList.contains('hidden')) saveCurrentGame();
     });
 
     updateTokenUI();
     updateResumeUI();
+
+    if (bgmBtn) {
+      bgmBtn.addEventListener('click', toggleBgm);
+    }
+
+    document.querySelectorAll('.diff-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        startBgmAuto();
+      });
+    });
+
+    const resumeBtnEl = document.getElementById('resumeBtn');
+    if (resumeBtnEl) {
+      resumeBtnEl.addEventListener('click', () => {
+        startBgmAuto();
+      });
+    }
+
+    const backBtnEl = document.getElementById('backBtn');
+    if (backBtnEl) {
+      backBtnEl.addEventListener('click', stopBgm);
+    }
+
+    const toMenuBtnEl = document.getElementById('toMenuBtn');
+    if (toMenuBtnEl) {
+      toMenuBtnEl.addEventListener('click', stopBgm);
+    }
   </script>
 </body>
 
