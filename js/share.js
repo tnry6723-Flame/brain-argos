@@ -26,7 +26,7 @@
     }
     .ba-share-toast {
       position: fixed;
-      top: 24px;
+      top: calc(24px + env(safe-area-inset-top, 0px));
       left: 50%;
       transform: translate(-50%, -18px);
       background: rgba(19, 27, 43, 0.96);
@@ -50,6 +50,8 @@
   `;
   document.head.appendChild(style);
 
+  let toastTimer = null;
+
   function showShareToast(msg) {
     let toast = document.getElementById('baShareToast');
     if (!toast) {
@@ -58,10 +60,18 @@
       toast.className = 'ba-share-toast';
       document.body.appendChild(toast);
     }
-    toast.textContent = msg;
+    toast.textContent = String(msg || '');
     toast.classList.add('show');
-    setTimeout(() => toast.classList.remove('show'), 2600);
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+    }
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('show');
+      toastTimer = null;
+    }, 2600);
   }
+
+  window.baShareToast = showShareToast;
 
   // 2) 어디서든 호출할 수 있는 공유 함수 window.baShare
   window.baShare = async function ({ title, text, url }) {
@@ -80,7 +90,7 @@
         await navigator.share({ title, text: fullText, url: shareUrl });
         return;
       } catch (err) {
-        if (err.name === 'AbortError') return;
+        if (err && err.name === 'AbortError') return;
       }
     }
 

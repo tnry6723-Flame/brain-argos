@@ -1485,11 +1485,6 @@
         updateResumeUI();
         updateDiffProgress();
         if (!gameScreen.classList.contains("hidden")) renderOverviewCard();
-
-        updateTokenUI();
-        updateResumeUI();
-        updateDiffProgress();
-        if (!gameScreen.classList.contains("hidden")) renderOverviewCard();
       } finally {
         cloudSyncInFlight = false;
       }
@@ -1574,7 +1569,7 @@
         const res = await window.BrainArgosRecords.submitStageAvg(GAME_ID, key, clearMs);
         if (res && res.avgMs > 0) {
           AVG_TIMES_MS[key] = res.avgMs;
-          if (!overviewCard.classList.contains("hidden")) {
+          if (!gameScreen.classList.contains("hidden") && currentDiff === diff && currentStageNum === stageNum) {
             renderOverviewCard();
           }
         }
@@ -1718,16 +1713,25 @@
       document.getElementById("hintBtn").disabled = hintTokens <= 0 || !hasOpenCell || solvedInRound;
     }
 
-    function saveCurrentGame(pushCloud = false) {
-      if (solvedInRound || !solutionDay0.length) return;
+    function saveCurrentGame() {
+      if (cleared || !board.length) return;
       const payload = {
-        seedVersion: SEED_VERSION, currentDiff, currentStageNum, gridSize, targetDays,
-        solutionDay0, targetBoard, playerDay0, lockedCells, hintedCells, targetCounts,
-        lockedCount, hintsUsedCount, elapsedMs, undoStack, updatedAt: Date.now()
+        currentDiff,
+        stage,
+        size,
+        modeLabel,
+        targetRemoveCount,
+        hintsUsed,
+        board,
+        removed,
+        locked,
+        solutionRemove,
+        seedVersion: zsMeta ? zsMeta.seedVersion : 1,
+        elapsedMs: Math.max(0, performance.now() - startTime)
       };
-      saveJson(SAVE_KEY, payload);
-      if (pushCloud) {
-        syncProgressToUserSyncState(payload);
+      saveGameState(SAVE_KEY, payload);
+      if (zsSync && typeof zsSync.saveResume === 'function') {
+        zsSync.saveResume(payload);
       }
     }
 

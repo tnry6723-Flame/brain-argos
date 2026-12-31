@@ -730,8 +730,6 @@
 </head>
 
 <body>
-  <div id="toast" class="toast"></div>
-
   <div class="app">
     <!-- 1. 난이도 선택 화면 -->
     <section id="introView" class="panel">
@@ -799,32 +797,32 @@
       </div>
     </section>
 
-  <!-- 2. 게임 플레이 화면 -->
-  <section id="gameView" class="panel hidden">
-    <div class="game-header">
-      <div class="header-left">
-        <button id="backBtn" class="back-btn">← 난이도</button>
-        <span id="modePill" class="mode-pill">4×4 입문</span>
+    <!-- 2. 게임 플레이 화면 -->
+    <section id="gameView" class="panel hidden">
+      <div class="game-header">
+        <div class="header-left">
+          <button id="backBtn" class="back-btn">← 난이도</button>
+          <span id="modePill" class="mode-pill">4×4 입문</span>
+        </div>
+        <div class="header-right">
+          <div class="token-pill">◈ <span class="token-value">0</span></div>
+          <div id="timerEl" class="timer-box">0분 00초</div>
+        </div>
       </div>
-      <div class="header-right">
-        <div class="token-pill">◈ <span class="token-value">0</span></div>
-        <div id="timerEl" class="timer-box">0분 00초</div>
+
+      <div class="stats">
+        <span>지운 칸: <strong id="removedCount">0</strong> / <strong id="targetRemove">4</strong></span>
+        <span>완료된 줄: <strong id="solvedLines">0</strong> / <strong id="totalLines">8</strong></span>
       </div>
-    </div>
 
-    <div class="stats">
-      <span>지운 칸: <strong id="removedCount">0</strong> / <strong id="targetRemove">4</strong></span>
-      <span>완료된 줄: <strong id="solvedLines">0</strong> / <strong id="totalLines">8</strong></span>
-    </div>
+      <div id="grid" class="grid"></div>
 
-    <div id="grid" class="grid"></div>
-
-    <div class="actions">
-      <button id="resetBtn" class="btn">초기화</button>
-      <button id="hintBtn" class="btn hint-btn">힌트 (◈1)</button>
-      <button id="newBtn" class="btn">새 문제</button>
-    </div>
-  </section>
+      <div class="actions">
+        <button id="resetBtn" class="btn">초기화</button>
+        <button id="hintBtn" class="btn hint-btn">힌트 (◈1)</button>
+        <button id="newBtn" class="btn">새 문제</button>
+      </div>
+    </section>
   </div>
 
   <!-- 3. 중앙 클리어 모달 -->
@@ -866,11 +864,10 @@
   <script src="../../js/ba-common-helpers.js"></script>
   <script src="../../js/ba-resume-sync.js"></script>
   <script>
-    // ====== 공통 토큰 & 출석 관리 (추후 assets/tokens.js 분리 가능) ======
+    // ====== 공통 토큰 관리 (출석 보상은 index.html에서만 처리) ======
     const TOKEN_KEY = 'brain_argos_tokens';
-    const CHECKIN_KEY = 'brain_argos_last_checkin';
     const DAILY_CHALLENGE_KEY = 'brain_argos_zs_6x6_reward_date';
-    // ====== 공통 이어하기 저장소 (추후 Supabase 연동 시 이 3개 함수만 수정) ======
+    // ====== 공통 이어하기 저장소 ======
     const SAVE_KEY = 'brain_argos_zs_save';
     const ZS_PROGRESS_KEY = 'brain_argos_zs_progress_v1';
 
@@ -1004,41 +1001,25 @@
       updateTokenUI();
     }
 
-    function updateTokenUI() {
-      const count = getTokens();
-      document.querySelectorAll('.token-value').forEach(el => {
-        el.textContent = count;
-      });
-      if (hintBtn) {
-        hintBtn.disabled = cleared || count <= 0;
-      }
-    }
-
+    let toastTimer = null;
     function showToast(msg) {
+      if (typeof window.baShareToast === 'function') {
+        window.baShareToast(msg);
+        return;
+      }
       const toast = document.getElementById('toast');
+      if (!toast) return;
       toast.textContent = msg;
       toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2800);
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+        toastTimer = null;
+      }, 2800);
     }
 
     function checkDailyToken() {
-      const today = getTodayStr();
-      const last = localStorage.getItem(CHECKIN_KEY);
-
-      if (localStorage.getItem(TOKEN_KEY) === null) {
-        setTokens(3);
-        localStorage.setItem(CHECKIN_KEY, today);
-        showToast('환영합니다! 기본 토큰 ◈3개가 지급되었습니다.');
-        return;
-      }
-
-      if (last !== today) {
-        setTokens(getTokens() + 1);
-        localStorage.setItem(CHECKIN_KEY, today);
-        showToast('오늘의 출석 보상! 토큰 ◈1개가 지급되었습니다.');
-      } else {
-        updateTokenUI();
-      }
+      updateTokenUI();
     }
 
     const zsMeta = window.BrainArgosGamesMeta && window.BrainArgosGamesMeta.zero_sum;
@@ -1581,7 +1562,7 @@
       }
     });
 
-    checkDailyToken();
+    updateTokenUI();
     document.getElementById('resumeBtn').addEventListener('click', resumeSavedGame);
     window.addEventListener('beforeunload', () => {
       if (!cleared && !gameView.classList.contains('hidden')) saveCurrentGame();

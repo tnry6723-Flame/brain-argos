@@ -97,7 +97,6 @@ function validateNickname(raw) {
         return { ok: false, message: '닉네임은 2~10자로 입력해 주세요.' };
     }
 
-    // 완성형 한글, 영문, 숫자만 허용 (자음·모음 단독, 공백, 특수문자 차단)
     if (!/^[가-힣a-zA-Z0-9]+$/.test(clean)) {
         return { ok: false, message: '닉네임은 한글, 영문, 숫자만 사용할 수 있습니다. (자음/모음 불가)' };
     }
@@ -110,14 +109,12 @@ function validateNickname(raw) {
     return { ok: true, value: clean };
 }
 
-
 // 3) 닉네임 최초 등록 / 변경
 const RESERVED_NICK_CONFIG = Object.freeze({
     names: ['argos', '아르고스', '운영자', '관리자', 'admin'],
     ownerUserId: 'a7c634f0-bcd2-4d72-adf0-26198064651d'
 });
 
-// 3) 닉네임 최초 등록 / 변경
 async function saveNickname(nickname, icon = 'argos_1') {
     const check = validateNickname(nickname);
     if (!check.ok) {
@@ -137,12 +134,15 @@ async function saveNickname(nickname, icon = 'argos_1') {
 
     const { data, error } = await _sb
         .from('user_profiles')
-        .upsert({
-            user_id: _currentUser.id,
-            nickname: clean,
-            avatar_icon: icon,
-            updated_at: new Date().toISOString()
-        })
+        .upsert(
+            {
+                user_id: _currentUser.id,
+                nickname: clean,
+                avatar_icon: icon,
+                updated_at: new Date().toISOString()
+            },
+            { onConflict: 'user_id' }
+        )
         .select()
         .single();
 
@@ -239,7 +239,6 @@ async function linkGoogleAccount() {
     });
 
     if (error) {
-        // 이미 연동된 구글 계정이면 에러 창 대신 바로 로그인(전환) 시도
         if (error.message?.includes('already linked') || error.message?.includes('identity_already_exists')) {
             return await signInWithGoogle(false);
         }
@@ -272,18 +271,15 @@ async function signInWithGoogle(forceSelect = true) {
 async function loginOrLinkGoogle() {
     if (!_sb || !_currentUser) await initBrainArgosRecords();
 
-    // OAuth 리다이렉트 직전 로컬 인장·토큰 스냅샷 백업
     if (typeof window.baBackupLocalBeforeAuth === 'function') {
         window.baBackupLocalBeforeAuth();
     }
 
-    // 1) 이미 연동된(익명이 아닌) 계정이면 바로 일반 로그인
     const isAnon = Boolean(_currentUser?.is_anonymous);
     if (!isAnon) {
         return await signInWithGoogle(true);
     }
 
-    // 2) 익명 계정일 때: 닉네임이 있거나, 클리어한 스테이지 기록이 1개 이상 있는지 확인
     let hasAnonData = Boolean(_currentProfile && _currentProfile.nickname);
 
     if (!hasAnonData && _currentUser?.id) {
@@ -296,7 +292,6 @@ async function loginOrLinkGoogle() {
         }
     }
 
-    // 3) 익명 기록이 있는 신규 유저만 linkIdentity 시도 (기록 유지)
     if (hasAnonData) {
         const { data, error } = await _sb.auth.linkIdentity({
             provider: 'google',
@@ -318,7 +313,6 @@ async function loginOrLinkGoogle() {
         return { ok: true, data };
     }
 
-    // 4) 기록이 없는 상태면 바로 signInWithOAuth (기존 유저 포함 무조건 1번만 선택!)
     return await signInWithGoogle(true);
 }
 
@@ -327,9 +321,14 @@ async function signOutGoogle() {
     try {
         const { error } = await _sb.auth.signOut();
         if (error) return { ok: false, message: error.message };
+        const helpers = window.BrainArgosHelpers;
         Object.keys(localStorage).forEach((key) => {
             if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
-                localStorage.removeItem(key);
+                if (helpers && typeof helpers.safeRemove === 'function') {
+                    helpers.safeRemove(key);
+                } else {
+                    localStorage.removeItem(key);
+                }
             }
         });
         window.location.reload();
@@ -386,8 +385,8 @@ async function recordStageClear(gameId, difficulty, stageNo) {
         _currentProfile.equipped_frame = safeData.progress.equipped_frame;
     }
     return { ok: true, ...safeData };
-
 }
+
 async function fetchGameChampions() {
     if (!_sb) await initBrainArgosRecords();
 
@@ -397,13 +396,13 @@ async function fetchGameChampions() {
         return {};
     }
 
-    // { 'zero-sum': { nickname, record_count, total_defense, ... }, ... } 형태로 변환
     const map = {};
     (data || []).forEach(row => {
         map[row.game_id] = row;
     });
     return map;
 }
+
 // 10) 스테이지 평균 클리어 시간 조회
 async function getStageAvg(gameId, stageKey) {
     if (!_sb) await initBrainArgosRecords();
@@ -437,27 +436,6 @@ async function submitStageAvg(gameId, stageKey, clearMs) {
     };
 }
 
-window.BrainArgosRecords = {
-    init: initBrainArgosRecords,
-    getClient: () => _sb,
-    getProfile: () => _currentProfile,
-    saveNickname,
-    getStageRecord,
-    submitStageRecord,
-    getGoogleLinkStatus,
-    linkGoogleAccount,
-    signInWithGoogle,
-    loginOrLinkGoogle,
-    signOutGoogle,
-    getMyArgosProgress,
-    getClearedStages,
-    recordStageClear,
-    fetchGameChampions,
-    getStageAvg,
-    submitStageAvg,
-    syncLocalAndCloudState
-};
-
 const SENSE_RECORD_META = Object.freeze({
     ba_gold_flash_4x4_best: 'lower',
     ba_point_balance_level_best: 'higher',
@@ -468,11 +446,23 @@ const SENSE_RECORD_META = Object.freeze({
 });
 
 function mergeSenseRecords(localObj = {}, remoteObj = {}) {
-    const merged = {};
+    // 1) 원격에 이미 저장된 퍼즐 이어하기(*_progress) 및 기타 키 보존
+    const merged = { ...(remoteObj && typeof remoteObj === 'object' ? remoteObj : {}) };
+
+    // 2) 로컬에만 존재하는 비-감각게임 키도 보존
+    if (localObj && typeof localObj === 'object') {
+        Object.keys(localObj).forEach((key) => {
+            if (!(key in SENSE_RECORD_META) && !(key in merged)) {
+                merged[key] = localObj[key];
+            }
+        });
+    }
+
+    // 3) 감각게임 6종 최고기록만 min/max 규칙으로 병합
     Object.keys(SENSE_RECORD_META).forEach((key) => {
         const mode = SENSE_RECORD_META[key];
-        const lRaw = localObj[key];
-        const rRaw = remoteObj[key];
+        const lRaw = localObj ? localObj[key] : undefined;
+        const rRaw = remoteObj ? remoteObj[key] : undefined;
         const lNum = lRaw !== undefined && lRaw !== null && lRaw !== '' ? Number(lRaw) : NaN;
         const rNum = rRaw !== undefined && rRaw !== null && rRaw !== '' ? Number(rRaw) : NaN;
 
@@ -518,13 +508,16 @@ async function syncLocalAndCloudState(localSnapshot) {
 
     const { data: saved, error: upErr } = await _sb
         .from('user_sync_state')
-        .upsert({
-            user_id: _currentUser.id,
-            sense_records: mergedRecords,
-            tokens: mergedTokens,
-            last_checkin: mergedCheckin || null,
-            updated_at: new Date().toISOString()
-        })
+        .upsert(
+            {
+                user_id: _currentUser.id,
+                sense_records: mergedRecords,
+                tokens: mergedTokens,
+                last_checkin: mergedCheckin || null,
+                updated_at: new Date().toISOString()
+            },
+            { onConflict: 'user_id' }
+        )
         .select('sense_records, tokens, last_checkin')
         .single();
 
@@ -535,3 +528,24 @@ async function syncLocalAndCloudState(localSnapshot) {
 
     return { ok: true, state: saved };
 }
+
+window.BrainArgosRecords = {
+    init: initBrainArgosRecords,
+    getClient: () => _sb,
+    getProfile: () => _currentProfile,
+    saveNickname,
+    getStageRecord,
+    submitStageRecord,
+    getGoogleLinkStatus,
+    linkGoogleAccount,
+    signInWithGoogle,
+    loginOrLinkGoogle,
+    signOutGoogle,
+    getMyArgosProgress,
+    getClearedStages,
+    recordStageClear,
+    fetchGameChampions,
+    getStageAvg,
+    submitStageAvg,
+    syncLocalAndCloudState
+};
