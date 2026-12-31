@@ -1053,9 +1053,10 @@
         <div class="board-column">
           <div id="grid" class="grid"></div>
           <div class="actions">
+            <button id="prevStageBtn" class="btn" type="button">← 이전</button>
+            <button id="nextStageBtn" class="btn" type="button">다음 →</button>
             <button id="resetBtn" class="btn" type="button">초기화</button>
             <button id="hintBtn" class="btn hint-btn" type="button">힌트 (◈-1)</button>
-            <button id="newBtn" class="btn primary" type="button">새 문제</button>
           </div>
         </div>
 
@@ -1323,6 +1324,8 @@
       if (modePill) {
         modePill.textContent = sanitizeZeroSumLabel(modeLabel, currentDiff, null);
       }
+      if (targetRemoveEl) targetRemoveEl.textContent = targetRemoveCount;
+      if (totalLinesEl) totalLinesEl.textContent = size * 2;
 
       if (typeof introView !== 'undefined' && introView) {
         introView.classList.add('hidden');
@@ -1330,6 +1333,9 @@
       if (typeof gameView !== 'undefined' && gameView) {
         gameView.classList.remove('hidden');
       }
+
+      updateTimer();
+      timerInterval = setInterval(updateTimer, 250);
 
       render();
       updateTokenUI();
@@ -1595,6 +1601,8 @@
       const clearedCount = Array.isArray(progress?.diffs?.[currentDiff]?.cleared)
         ? progress.diffs[currentDiff].cleared.length
         : 0;
+      const maxUnlocked = Number(progress?.diffs?.[currentDiff]?.maxUnlocked) || 1;
+
       const sideProgressText = document.getElementById('sideProgressText');
       const sideProgressBar = document.getElementById('sideProgressBar');
       if (sideProgressText) sideProgressText.textContent = `${clearedCount} / ${total}`;
@@ -1602,6 +1610,11 @@
         const pct = total > 0 ? Math.round((clearedCount / total) * 100) : 0;
         sideProgressBar.style.width = `${pct}%`;
       }
+
+      const prevStageBtn = document.getElementById('prevStageBtn');
+      const nextStageBtn = document.getElementById('nextStageBtn');
+      if (prevStageBtn) prevStageBtn.disabled = stage <= 1;
+      if (nextStageBtn) nextStageBtn.disabled = stage >= maxUnlocked || stage >= total;
 
       const stats = loadZeroSumStats();
       const bestMs = stats.bestMsByDiff && stats.bestMsByDiff[currentDiff];
@@ -2037,7 +2050,21 @@
 
     document.getElementById('backBtn').addEventListener('click', showIntro);
     document.getElementById('modalBackBtn').addEventListener('click', showIntro);
-    document.getElementById('newBtn').addEventListener('click', startNewGame);
+    document.getElementById('prevStageBtn').addEventListener('click', () => {
+      if (stage <= 1) return;
+      stage -= 1;
+      startNewGame();
+    });
+
+    document.getElementById('nextStageBtn').addEventListener('click', () => {
+      const progress = window.ZeroSumStageSystem ? window.ZeroSumStageSystem.loadZeroSumProgress() : null;
+      const maxUnlocked = Number(progress?.diffs?.[currentDiff]?.maxUnlocked) || 1;
+      const total = getZeroSumTotalStages(currentDiff);
+      if (stage >= maxUnlocked || stage >= total) return;
+      stage += 1;
+      startNewGame();
+    });
+
     document.getElementById('nextBtn').addEventListener('click', () => {
       const cfg = window.ZeroSumStageSystem ? window.ZeroSumStageSystem.getZeroSumDiffConfig()[currentDiff] : null;
       const total = (cfg && cfg.totalStages) || 100;
