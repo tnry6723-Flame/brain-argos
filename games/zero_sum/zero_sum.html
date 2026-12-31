@@ -393,6 +393,188 @@
       color: var(--pos);
     }
 
+    .app.is-playing {
+      width: min(100%, 980px);
+      max-width: 980px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .mode-badge {
+      font-size: 13px;
+      font-weight: 700;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .timer-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.15;
+    }
+
+    .best-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+    }
+
+    .meta-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stage-hash {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      margin-right: 2px;
+    }
+
+    .meta-chip {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-chip.ok-chip {
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+
+    .meta-chip.muted-chip {
+      color: var(--muted);
+    }
+
+    .game-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.85fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .board-column {
+      background: rgba(11, 15, 23, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .side-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .side-card {
+      background: rgba(11, 15, 23, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .side-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .side-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .side-sub,
+    .side-progress-num {
+      font-size: 12px;
+      font-weight: 700;
+      color: #60a5fa;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .side-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .metric-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rule-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .rule-list strong {
+      color: var(--text);
+    }
+
+    @media (max-width: 820px) {
+      .game-body {
+        grid-template-columns: 1fr;
+      }
+    }
+
     /* 보드 */
     .grid {
       display: grid;
@@ -829,30 +1011,76 @@
     </section>
 
     <!-- 2. 게임 플레이 화면 -->
-    <section id="gameView" class="panel hidden">
-      <div class="game-header">
+    <section id="gameView" class="panel game-shell hidden">
+      <div class="top-bar">
         <div class="header-left">
-          <button id="backBtn" class="back-btn">← 난이도</button>
-          <span id="modePill" class="mode-pill">4×4 입문</span>
+          <button id="backBtn" class="back-btn" type="button">← 난이도</button>
+          <span id="modePill" class="mode-badge">4×4 입문</span>
         </div>
         <div class="header-right">
           <button id="bgmBtn" class="btn icon-only" type="button" title="배경음악 켜기/끄기" aria-label="배경음악 켜기/끄기">♪</button>
           <div class="token-pill">◈ <span class="token-value">0</span></div>
-          <div id="timerEl" class="timer-box">0분 00초</div>
+          <div class="timer-stack">
+            <div id="timerEl" class="timer-box">0분 00초</div>
+            <div id="bestTimeEl" class="best-sub">최고 -</div>
+          </div>
         </div>
       </div>
 
-      <div class="stats">
-        <span>지운 칸: <strong id="removedCount">0</strong> / <strong id="targetRemove">4</strong></span>
-        <span>완료된 줄: <strong id="solvedLines">0</strong> / <strong id="totalLines">8</strong></span>
+      <div class="meta-strip">
+        <div class="meta-left">
+          <span id="stageHash" class="stage-hash">#1</span>
+          <span class="meta-chip">지운 칸 <strong id="removedCount">0</strong> / <strong
+              id="targetRemove">4</strong></span>
+          <span class="meta-chip ok-chip">완료 줄 <strong id="solvedLines">0</strong> / <strong
+              id="totalLines">8</strong></span>
+          <span class="meta-chip muted-chip">범위 ±1~±3</span>
+        </div>
       </div>
 
-      <div id="grid" class="grid"></div>
+      <div class="game-body">
+        <div class="board-column">
+          <div id="grid" class="grid"></div>
+          <div class="actions">
+            <button id="resetBtn" class="btn" type="button">초기화</button>
+            <button id="hintBtn" class="btn hint-btn" type="button">힌트 (◈-1)</button>
+            <button id="newBtn" class="btn primary" type="button">새 문제</button>
+          </div>
+        </div>
 
-      <div class="actions">
-        <button id="resetBtn" class="btn">초기화</button>
-        <button id="hintBtn" class="btn hint-btn">힌트 (◈1)</button>
-        <button id="newBtn" class="btn">새 문제</button>
+        <aside class="side-column">
+          <div class="side-card">
+            <div class="side-title-row">
+              <span class="side-title">완주 현황</span>
+              <span id="sideDiffLabel" class="side-sub">입문 완주</span>
+            </div>
+            <div class="side-progress-head">
+              <span id="sideProgressText" class="side-progress-num">0 / 100</span>
+            </div>
+            <div class="diff-progress-track">
+              <div id="sideProgressBar" class="diff-progress-fill" style="width: 0%;"></div>
+            </div>
+            <div class="side-metrics">
+              <div class="metric-box">
+                <div class="metric-label">내 최고 기록</div>
+                <div id="sideBestTime" class="metric-value">-</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">무힌트 완주</div>
+                <div id="sideNoHintCount" class="metric-value">0개</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="side-card">
+            <div class="side-title">게임 규칙</div>
+            <ol class="rule-list">
+              <li>목표 개수만큼 칸을 지워 <strong>모든 가로·세로 합을 0</strong>으로 만듭니다.</li>
+              <li>숫자는 <strong>±1~±3</strong> 범위로 구성되며, 시작 시 0인 줄이 일부 있을 수 있습니다.</li>
+              <li>힌트(◈-1)는 정답 칸 1개를 잠금 표시하고, 6×6 무힌트 클리어 시 일 1회 토큰 +1이 지급됩니다.</li>
+            </ol>
+          </div>
+        </aside>
       </div>
     </section>
   </div>
@@ -959,34 +1187,39 @@
         }
       }
 
+      function hardStopAudio() {
+        if (helper && typeof helper.stop === 'function') {
+          try { helper.stop(); } catch { }
+        }
+        if (bgmAudio) {
+          bgmAudio.pause();
+          bgmAudio.currentTime = 0;
+        }
+        syncUi(false);
+      }
+
       return {
         toggle() {
-          if (helper && typeof helper.toggle === 'function') return helper.toggle();
+          if (helper && typeof helper.toggle === 'function') {
+            helper.toggle();
+            if (bgmAudio) syncUi(!bgmAudio.paused);
+            return;
+          }
           if (!bgmAudio) return;
-          if (bgmOn) {
-            bgmAudio.pause();
-            syncUi(false);
+          if (!bgmAudio.paused || bgmOn) {
+            hardStopAudio();
           } else {
             bgmAudio.volume = 0.35;
             bgmAudio.play().then(() => syncUi(true)).catch(notifyBgmError);
           }
         },
         stop() {
-          if (helper && typeof helper.stop === 'function') {
-            helper.stop();
-            syncUi(false);
-            return;
-          }
-          if (!bgmAudio) return;
-          bgmAudio.pause();
-          bgmAudio.currentTime = 0;
-          syncUi(false);
+          hardStopAudio();
         },
         startAuto() {
-          if (bgmOn || !bgmAudio) return;
+          if (!bgmAudio) return;
           if (helper && typeof helper.startAuto === 'function') {
             helper.startAuto();
-            return;
           }
           bgmAudio.volume = 0.35;
           bgmAudio.play().then(() => syncUi(true)).catch(() => { });
@@ -1314,6 +1547,59 @@
       };
     }
 
+    const ZS_STATS_KEY = 'brain_argos_zs_stats_v1';
+
+    function loadZeroSumStats() {
+      try {
+        const raw = localStorage.getItem(ZS_STATS_KEY);
+        return raw ? JSON.parse(raw) : { bestMsByDiff: {}, noHintClears: 0 };
+      } catch {
+        return { bestMsByDiff: {}, noHintClears: 0 };
+      }
+    }
+
+    function saveZeroSumStats(stats) {
+      try {
+        localStorage.setItem(ZS_STATS_KEY, JSON.stringify(stats));
+      } catch { }
+    }
+
+    function syncZeroSumSidebar() {
+      const appEl = document.querySelector('.app');
+      const isPlaying = gameView && !gameView.classList.contains('hidden');
+      if (appEl) appEl.classList.toggle('is-playing', Boolean(isPlaying));
+
+      const stageHashEl = document.getElementById('stageHash');
+      if (stageHashEl) stageHashEl.textContent = `#${stage}`;
+
+      const diffNameMap = { easy: '입문 완주', normal: '보통 완주', hard: '도전 완주' };
+      const sideDiffLabel = document.getElementById('sideDiffLabel');
+      if (sideDiffLabel) sideDiffLabel.textContent = diffNameMap[currentDiff] || '완주 현황';
+
+      const total = getZeroSumTotalStages(currentDiff);
+      const progress = window.ZeroSumStageSystem ? window.ZeroSumStageSystem.loadZeroSumProgress() : null;
+      const clearedCount = Array.isArray(progress?.diffs?.[currentDiff]?.cleared)
+        ? progress.diffs[currentDiff].cleared.length
+        : 0;
+      const sideProgressText = document.getElementById('sideProgressText');
+      const sideProgressBar = document.getElementById('sideProgressBar');
+      if (sideProgressText) sideProgressText.textContent = `${clearedCount} / ${total}`;
+      if (sideProgressBar) {
+        const pct = total > 0 ? Math.round((clearedCount / total) * 100) : 0;
+        sideProgressBar.style.width = `${pct}%`;
+      }
+
+      const stats = loadZeroSumStats();
+      const bestMs = stats.bestMsByDiff && stats.bestMsByDiff[currentDiff];
+      const bestText = typeof bestMs === 'number' && Number.isFinite(bestMs) ? formatTime(bestMs) : '-';
+      const bestTimeEl = document.getElementById('bestTimeEl');
+      const sideBestTime = document.getElementById('sideBestTime');
+      const sideNoHintCount = document.getElementById('sideNoHintCount');
+      if (bestTimeEl) bestTimeEl.textContent = `최고 ${bestText}`;
+      if (sideBestTime) sideBestTime.textContent = bestText;
+      if (sideNoHintCount) sideNoHintCount.textContent = `${stats.noHintClears || 0}개`;
+    }
+
     // ====== 게임 상태 & DOM ======
     let currentDiff = 'easy';
     let stage = 1;
@@ -1379,6 +1665,9 @@
       }
       gameView.classList.add('hidden');
       introView.classList.remove('hidden');
+      const appEl = document.querySelector('.app');
+      if (appEl) appEl.classList.remove('is-playing');
+      syncZeroSumSidebar();
       updateTokenUI();
       updateResumeUI();
       updateDifficultyStageUI();
@@ -1400,6 +1689,9 @@
       introView.classList.add('hidden');
       gameView.classList.remove('hidden');
       startNewGame();
+      const appEl = document.querySelector('.app');
+      if (appEl) appEl.classList.add('is-playing');
+      syncZeroSumSidebar();
     }
 
     function startNewGame() {
@@ -1572,6 +1864,10 @@
       timerInterval = setInterval(updateTimer, 250);
       render();
       saveCurrentGame();
+
+      const appEl = document.querySelector('.app');
+      if (appEl) appEl.classList.add('is-playing');
+      syncZeroSumSidebar();
     }
 
     function render() {
@@ -1651,6 +1947,17 @@
           void zsSync.pushCloudSave(null);
         }
         clearInterval(timerInterval);
+        const elapsedMs = Math.max(0, performance.now() - startTime);
+        const stats = loadZeroSumStats();
+        stats.bestMsByDiff = stats.bestMsByDiff || {};
+        if (typeof stats.bestMsByDiff[currentDiff] !== 'number' || elapsedMs < stats.bestMsByDiff[currentDiff]) {
+          stats.bestMsByDiff[currentDiff] = elapsedMs;
+        }
+        if (hintsUsed === 0) {
+          stats.noHintClears = (stats.noHintClears || 0) + 1;
+        }
+        saveZeroSumStats(stats);
+        syncZeroSumSidebar();
         const elapsed = formatTime(performance.now() - startTime);
         timerEl.textContent = elapsed;
         updateTokenUI();
