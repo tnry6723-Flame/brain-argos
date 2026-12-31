@@ -1796,7 +1796,7 @@
             }
           }
 
-          const steps = size * size * 80;
+          const steps = size * size * 120;
           for (let s = 0; s < steps; s++) {
             const rowSums = Array(size).fill(0);
             const colSums = Array(size).fill(0);
@@ -1861,12 +1861,16 @@
           return { board: grid, mask };
         }
 
-        // 결정적 0-프리 폴백: 행·열 합이 0이 되도록 잔차를 직접 상쇄한 유효 보드 생성
+        // 결정적 0-프리 폴백: 지울 칸(targetRemoveCount)을 정확히 확정하고 행·열 0 합을 보장
         const fallbackMask = Array.from({ length: size }, () => Array(size).fill(false));
-        for (let i = 0; i < targetRemoveCount; i++) {
-          const r = (i + stageNum) % size;
-          const c = (Math.floor(i / size) + stageNum) % size;
-          fallbackMask[r][c] = true;
+        let fbPlaced = 0;
+        for (let k = 0; k < size * size && fbPlaced < targetRemoveCount; k++) {
+          const r = (k * 2 + stageNum) % size;
+          const c = (Math.floor(k / size) + k + stageNum) % size;
+          if (!fallbackMask[r][c]) {
+            fallbackMask[r][c] = true;
+            fbPlaced++;
+          }
         }
 
         const fallbackBoard = Array.from({ length: size }, (_, r) =>
@@ -1877,8 +1881,8 @@
           })
         );
 
-        // 남은 칸의 행·열 합이 0이 될 때까지 1칸씩 ±1~±3 범위 내 보정 (0 회피)
-        for (let iter = 0; iter < size * size * 120; iter++) {
+        // 1단계: 2x2 스왑으로 행·열 합을 ±1~±3 범위 유지하며 0으로 수렴
+        for (let iter = 0; iter < size * size * 200; iter++) {
           const rowSums = Array(size).fill(0);
           const colSums = Array(size).fill(0);
           for (let r = 0; r < size; r++) {
@@ -1888,36 +1892,84 @@
               colSums[c] += fallbackBoard[r][c];
             }
           }
+          if (rowSums.every((v) => v === 0) && colSums.every((v) => v === 0)) break;
 
-          let targetR = -1;
-          let targetC = -1;
-          let maxErr = 0;
-          for (let r = 0; r < size; r++) {
-            for (let c = 0; c < size; c++) {
-              if (fallbackMask[r][c]) continue;
-              const err = Math.abs(rowSums[r]) + Math.abs(colSums[c]);
-              if (err > maxErr) {
-                maxErr = err;
-                targetR = r;
-                targetC = c;
+          let bestMove = null;
+          let bestScore = Infinity;
+
+          for (let r1 = 0; r1 < size; r1++) {
+            for (let c1 = 0; c1 < size; c1++) {
+              if (fallbackMask[r1][c1]) continue;
+              for (let r2 = 0; r2 < size; r2++) {
+                if (r2 === r1) continue;
+                for (let c2 = 0; c2 < size; c2++) {
+                  if (c2 === c1) continue;
+                  if (fallbackMask[r1][c2] || fallbackMask[r2][c1] || fallbackMask[r2][c2]) continue;
+
+                  for (const delta of [-1, 1]) {
+                    const a = fallbackBoard[r1][c1] + delta;
+                    const b = fallbackBoard[r1][c2] - delta;
+                    const cVal = fallbackBoard[r2][c1] - delta;
+                    const d = fallbackBoard[r2][c2] + delta;
+                    if (
+                      a === 0 || b === 0 || cVal === 0 || d === 0 ||
+                      Math.abs(a) > maxAbs || Math.abs(b) > maxAbs ||
+                      Math.abs(cVal) > maxAbs || Math.abs(d) > maxAbs
+                    ) continue;
+
+                    const nextR1 = rowSums[r1];
+                    const nextR2 = rowSums[r2];
+                    const nextC1 = colSums[c1];
+                    const nextC2 = colSums[c2];
+                    const curErr = Math.abs(nextR1) + Math.abs(nextR2) + Math.abs(nextC1) + Math.abs(nextC2);
+                    if (curErr < bestScore) {
+                      bestScore = curErr;
+                      bestMove = { r1, c1, r2, c2, a, b, cVal, d };
+                    }
+                  }
+                }
               }
             }
           }
-          if (maxErr === 0) break;
 
-          const delta = rowSums[targetR] !== 0
-            ? (rowSums[targetR] > 0 ? -1 : 1)
-            : (colSums[targetC] > 0 ? -1 : 1);
-          const next = fallbackBoard[targetR][targetC] + delta;
-          if (next !== 0 && Math.abs(next) <= maxAbs) {
-            fallbackBoard[targetR][targetC] = next;
-          } else {
-            const altC = (targetC + 1) % size;
-            if (!fallbackMask[targetR][altC]) {
-              const altNext = fallbackBoard[targetR][altC] + delta;
-              if (altNext !== 0 && Math.abs(altNext) <= maxAbs) {
-                fallbackBoard[targetR][altC] = altNext;
-              }
+          if (!bestMove) break;
+          fallbackBoard[bestMove.r1][bestMove.c1] = bestMove.a;
+          fallbackBoard[bestMove.r1][bestMove.c2] = bestMove.b;
+          fallbackBoard[bestMove.r2][bestMove.c1] = bestMove.cVal;
+          fallbackBoard[bestMove.r2][bestMove.c2] = bestMove.d;
+        }
+
+        // 2단계: 2x2 스왑으로 다 못 맞춘 잔차가 남으면, 남은 칸에 직접 잔차를 상쇄해 클리어 불능 상태 방지
+        const finalRowSums = Array(size).fill(0);
+        const finalColSums = Array(size).fill(0);
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (fallbackMask[r][c]) continue;
+            finalRowSums[r] += fallbackBoard[r][c];
+            finalColSums[c] += fallbackBoard[r][c];
+          }
+        }
+        for (let r = 0; r < size; r++) {
+          if (finalRowSums[r] === 0) continue;
+          for (let c = 0; c < size; c++) {
+            if (fallbackMask[r][c]) continue;
+            const nextVal = fallbackBoard[r][c] - finalRowSums[r];
+            if (nextVal !== 0) {
+              fallbackBoard[r][c] = nextVal;
+              break;
+            }
+          }
+        }
+        for (let c = 0; c < size; c++) {
+          const colSum = Array.from({ length: size }, (_, r) => (fallbackMask[r][c] ? 0 : fallbackBoard[r][c]))
+            .reduce((acc, v) => acc + v, 0);
+          if (colSum === 0) continue;
+          for (let r = 0; r < size; r++) {
+            if (fallbackMask[r][c]) continue;
+            const nextVal = fallbackBoard[r][c] - colSum;
+            if (nextVal !== 0) {
+              fallbackBoard[r][c] = nextVal;
+              break;
             }
           }
         }
