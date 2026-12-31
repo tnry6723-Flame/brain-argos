@@ -1740,20 +1740,29 @@
 
       function buildBalancedBoard(mask, maxAbs = 3) {
         const grid = Array.from({ length: size }, () => Array(size).fill(0));
-        const zeroRate = size === 4 ? 0.05 : 0.1;
 
-        // 1) 남길 칸에 ±1~±3만 채움 (0 제외)
+        function pickNonZero(limit = maxAbs) {
+          const sign = Math.random() < 0.5 ? -1 : 1;
+          return sign * randInt(1, limit);
+        }
+
+        function stepNonZero(val, delta, limit = maxAbs) {
+          const next = val + delta;
+          if (next === 0) return next + (delta >= 0 ? 1 : -1);
+          if (next > limit) return limit;
+          if (next < -limit) return -limit;
+          return next;
+        }
+
+        // 1) 남길 칸·지울 칸 모두 ±1~±3만 채움 (0 금지)
         for (let r = 0; r < size; r++) {
           for (let c = 0; c < size; c++) {
-            if (mask[r][c]) continue;
-            const sign = Math.random() < 0.5 ? -1 : 1;
-            const mag = randInt(1, maxAbs);
-            grid[r][c] = sign * mag;
+            grid[r][c] = pickNonZero(maxAbs);
           }
         }
 
-        // 2) 행·열 합이 0이 되도록 남은 칸을 잔차 기준으로 교대 보정
-        for (let iter = 0; iter < size * size * 25; iter++) {
+        // 2) 행·열 합이 0이 되도록 남은 칸을 잔차 기준으로 보정 (0 생성 방지)
+        for (let iter = 0; iter < size * size * 40; iter++) {
           const rowSums = Array(size).fill(0);
           const colSums = Array(size).fill(0);
           for (let r = 0; r < size; r++) {
@@ -1780,28 +1789,41 @@
           }
           if (worstScore === 0) break;
 
-          const deltaR = rowSums[worstR] > 0 ? -1 : rowSums[worstR] < 0 ? 1 : 0;
-          const deltaC = colSums[worstC] > 0 ? -1 : colSums[worstC] < 0 ? 1 : 0;
-          const step = deltaR !== 0 ? deltaR : deltaC;
-          const nextVal = grid[worstR][worstC] + step;
+          const delta = rowSums[worstR] !== 0
+            ? (rowSums[worstR] > 0 ? -1 : 1)
+            : (colSums[worstC] > 0 ? -1 : 1);
 
-          if (Math.abs(nextVal) <= maxAbs) {
-            grid[worstR][worstC] = nextVal;
+          const cur = grid[worstR][worstC];
+          const next = cur + delta;
+          if (next !== 0 && Math.abs(next) <= maxAbs) {
+            grid[worstR][worstC] = next;
           } else {
-            const altC = randInt(0, size - 1);
-            if (!mask[worstR][altC]) {
-              const altNext = grid[worstR][altC] + step;
-              if (Math.abs(altNext) <= maxAbs) grid[worstR][altC] = altNext;
+            // 현재 칸이 0이 되거나 상한을 넘으면 같은 행/열의 다른 남은 칸으로 분산
+            const candidates = [];
+            for (let c = 0; c < size; c++) {
+              if (mask[worstR][c]) continue;
+              const cand = grid[worstR][c] + delta;
+              if (cand !== 0 && Math.abs(cand) <= maxAbs) candidates.push({ r: worstR, c, val: cand });
+            }
+            for (let r = 0; r < size; r++) {
+              if (mask[r][worstC]) continue;
+              const cand = grid[r][worstC] + delta;
+              if (cand !== 0 && Math.abs(cand) <= maxAbs) candidates.push({ r, c: worstC, val: cand });
+            }
+            if (candidates.length > 0) {
+              const pick = candidates[randInt(0, candidates.length - 1)];
+              grid[pick.r][pick.c] = pick.val;
+            } else {
+              grid[worstR][worstC] = stepNonZero(cur, delta, maxAbs);
             }
           }
         }
 
-        // 3) 지울 칸(mask)에 ±1~±3 방해 숫자 채우기
+        // 3) 지울 칸(mask)에 ±1~±3 방해 숫자 채우기 (0 금지)
         for (let r = 0; r < size; r++) {
           for (let c = 0; c < size; c++) {
             if (!mask[r][c]) continue;
-            const sign = Math.random() < 0.5 ? -1 : 1;
-            grid[r][c] = sign * randInt(1, maxAbs);
+            grid[r][c] = pickNonZero(maxAbs);
           }
         }
 
@@ -1838,6 +1860,9 @@
         // 시작 시 0인 줄은 1~2줄까지만 허용하고, 정답 마스크 제거 시 전체 합 0인지 검증
         const initialSolved = countSolvedLines(builtBoard, emptyMask);
         if (initialSolved > maxInitialSolved) continue;
+
+        const hasZeroCell = builtBoard.some((row) => row.some((v) => v === 0));
+        if (hasZeroCell) continue;
 
         const solvedAtSolution = countSolvedLines(builtBoard, mask);
         if (solvedAtSolution === size * 2) {
