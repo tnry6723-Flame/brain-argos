@@ -1861,25 +1861,67 @@
           return { board: grid, mask };
         }
 
-        // 결정적 0-프리 폴백: 행/열 쌍 상쇄가 성립하는 1~100번 구분 패턴
+        // 결정적 0-프리 폴백: 행·열 합이 0이 되도록 잔차를 직접 상쇄한 유효 보드 생성
         const fallbackMask = Array.from({ length: size }, () => Array(size).fill(false));
-        let idx = 0;
-        for (let r = 0; r < size && idx < targetRemoveCount; r++) {
-          for (let c = 0; c < size && idx < targetRemoveCount; c++) {
-            const offset = (stageNum + r + c) % size;
-            if (!fallbackMask[r][offset]) {
-              fallbackMask[r][offset] = true;
-              idx++;
-            }
-          }
+        for (let i = 0; i < targetRemoveCount; i++) {
+          const r = (i + stageNum) % size;
+          const c = (Math.floor(i / size) + stageNum) % size;
+          fallbackMask[r][c] = true;
         }
+
         const fallbackBoard = Array.from({ length: size }, (_, r) =>
           Array.from({ length: size }, (__, c) => {
             const sign = ((r + c + stageNum) % 2 === 0) ? 1 : -1;
-            const mag = ((r * 2 + c + stageNum) % 3) + 1;
+            const mag = ((r + c * 2 + stageNum) % 3) + 1;
             return sign * mag;
           })
         );
+
+        // 남은 칸의 행·열 합이 0이 될 때까지 1칸씩 ±1~±3 범위 내 보정 (0 회피)
+        for (let iter = 0; iter < size * size * 120; iter++) {
+          const rowSums = Array(size).fill(0);
+          const colSums = Array(size).fill(0);
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              if (fallbackMask[r][c]) continue;
+              rowSums[r] += fallbackBoard[r][c];
+              colSums[c] += fallbackBoard[r][c];
+            }
+          }
+
+          let targetR = -1;
+          let targetC = -1;
+          let maxErr = 0;
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              if (fallbackMask[r][c]) continue;
+              const err = Math.abs(rowSums[r]) + Math.abs(colSums[c]);
+              if (err > maxErr) {
+                maxErr = err;
+                targetR = r;
+                targetC = c;
+              }
+            }
+          }
+          if (maxErr === 0) break;
+
+          const delta = rowSums[targetR] !== 0
+            ? (rowSums[targetR] > 0 ? -1 : 1)
+            : (colSums[targetC] > 0 ? -1 : 1);
+          const next = fallbackBoard[targetR][targetC] + delta;
+          if (next !== 0 && Math.abs(next) <= maxAbs) {
+            fallbackBoard[targetR][targetC] = next;
+          } else {
+            const altC = (targetC + 1) % size;
+            if (!fallbackMask[targetR][altC]) {
+              const altNext = fallbackBoard[targetR][altC] + delta;
+              if (altNext !== 0 && Math.abs(altNext) <= maxAbs) {
+                fallbackBoard[targetR][altC] = altNext;
+              }
+            }
+          }
+        }
+
         return { board: fallbackBoard, mask: fallbackMask };
       }
 
