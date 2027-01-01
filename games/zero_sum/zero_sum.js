@@ -201,6 +201,12 @@
       }
     }
 
+    function saveZeroSumStats(stats) {
+      try {
+        localStorage.setItem(ZS_STATS_KEY, JSON.stringify(stats));
+      } catch {}
+    }
+
     const zeroSumSidebar = window.BrainArgosCore.createSidebarController({
       gameId: 'zero_sum',
       diffNameMap: { easy: '입문 완주', normal: '보통 완주', hard: '도전 완주' }
@@ -221,7 +227,7 @@
       const clearedCount = Array.isArray(progress?.diffs?.[currentDiff]?.cleared)
         ? progress.diffs[currentDiff].cleared.length
         : 0;
-      const maxUnlocked = Number(progress?.diffs?.[currentDiff]?.maxUnlocked) || 1;
+      const maxUnlocked = total;
 
       zeroSumSidebar.render({
         isPlaying,
@@ -232,6 +238,9 @@
         maxUnlocked,
         stats: loadZeroSumStats()
       });
+
+      const nextStageBtnEl = document.getElementById('nextStageBtn');
+      if (nextStageBtnEl) nextStageBtnEl.disabled = false;
     }
 
     // ====== 게임 상태 & DOM ======
@@ -279,10 +288,7 @@
     }
 
     function formatTime(ms) {
-      const totalSec = Math.floor(ms / 1000);
-      const min = Math.floor(totalSec / 60);
-      const sec = totalSec % 60;
-      return `${min}분 ${String(sec).padStart(2, '0')}초`;
+      return window.BrainArgosCore.formatTime(ms);
     }
 
     function updateTimer() {
@@ -742,12 +748,24 @@
       startNewGame();
     });
 
-    document.getElementById('nextStageBtn').addEventListener('click', () => {
+    function getNextUnclearedZeroSumStage(diff, fromStage) {
+      const total = getZeroSumTotalStages(diff);
       const progress = window.ZeroSumStageSystem ? window.ZeroSumStageSystem.loadZeroSumProgress() : null;
-      const maxUnlocked = Number(progress?.diffs?.[currentDiff]?.maxUnlocked) || 1;
-      const total = getZeroSumTotalStages(currentDiff);
-      if (stage >= maxUnlocked || stage >= total) return;
-      stage += 1;
+      const clearedRaw = progress?.diffs?.[diff]?.cleared;
+      const clearedSet = new Set(
+        Array.isArray(clearedRaw)
+          ? clearedRaw.map(Number)
+          : (clearedRaw && typeof clearedRaw === 'object' ? Object.keys(clearedRaw).map(Number) : [])
+      );
+      for (let i = 0; i < total; i++) {
+        const s = ((fromStage - 1 + i) % total) + 1;
+        if (!clearedSet.has(s)) return s;
+      }
+      return ((fromStage - 1) % total) + 1;
+    }
+
+    document.getElementById('nextStageBtn').addEventListener('click', () => {
+      stage = getNextUnclearedZeroSumStage(currentDiff, stage + 1);
       startNewGame();
     });
 

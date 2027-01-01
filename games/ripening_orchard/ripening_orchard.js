@@ -82,11 +82,7 @@ function setTokens(v) {
   return core.getTokens();
 }
 function formatTimeMs(ms) {
-  const t = Math.floor(ms / 100);
-  const sec = Math.floor(t / 10);
-  const min = Math.floor(sec / 60);
-  const rem = sec % 60;
-  return min > 0 ? `${min}분 ${String(rem).padStart(2, "0")}.${t % 10}초` : `${sec}.${t % 10}초`;
+  return core.formatTime(ms);
 }
 
 async function getAuthedSupabaseContext() {
@@ -352,7 +348,6 @@ function renderOverviewCard() {
 
   const bestMs = recs[getStageKey(currentDiff, currentStageNum)];
   document.getElementById("ovBestTime").textContent = (typeof bestMs === "number" && bestMs > 0) ? formatTimeMs(bestMs) : "-";
-  document.getElementById("bestTimeSub").textContent = (typeof bestMs === "number" && bestMs > 0) ? `최고 ${formatTimeMs(bestMs)}` : "최고 -";
 
   const avgMs = AVG_TIMES_MS[getStageKey(currentDiff, currentStageNum)];
   const avgEl = document.getElementById("ovAvgTime");
@@ -531,9 +526,8 @@ function startTimer() {
 
 function setHintMode(active) {
   hintMode = active;
-  document.getElementById("hintModeToggleBtn").classList.toggle("active", active);
   playerGridEl.classList.toggle("hint-mode", active);
-  playerTitleEl.textContent = active ? "❖ 힌트를 열 칸을 탭하세요" : "0일차 배치 (탭해서 변경)";
+  playerTitleEl.textContent = active ? "◈ 힌트를 열 칸을 탭하세요" : "0일차 배치 (탭해서 변경)";
 }
 
 function updateTokenUI() {
@@ -796,7 +790,6 @@ document.getElementById("backBtn").addEventListener("click", goToMenu);
 document.getElementById("toMenuBtn").addEventListener("click", goToMenu);
 document.getElementById("checkBtn").addEventListener("click", checkAnswer);
 document.getElementById("hintBtn").addEventListener("click", () => { if (getTokens() > 0 && !solvedInRound) setHintMode(!hintMode); });
-document.getElementById("hintModeToggleBtn").addEventListener("click", () => { if (getTokens() > 0 && !solvedInRound) setHintMode(!hintMode); });
 
 window.addEventListener("beforeunload", () => {
   stopBgm();
@@ -821,6 +814,8 @@ document.getElementById("resetBtn").addEventListener("click", () => {
 
 const nextStage = () => generatePuzzle(getNextUnclearedStage(currentDiff, currentStageNum + 1));
 document.getElementById("nextPuzzleBtn").addEventListener("click", nextStage);
+const skipPuzzleBtn = document.getElementById("skipPuzzleBtn");
+if (skipPuzzleBtn) skipPuzzleBtn.addEventListener("click", nextStage);
 document.getElementById("shareResultBtn").addEventListener("click", () => {
   if (typeof baShare === "function") {
     baShare({

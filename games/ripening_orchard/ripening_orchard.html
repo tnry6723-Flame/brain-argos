@@ -1038,7 +1038,6 @@
       </div>
       <div class="game-header-right">
         <button id="bgmBtn" class="btn icon-only" title="배경음악 켜기/끄기" aria-label="배경음악 켜기/끄기">♪</button>
-        <button id="hintModeToggleBtn" class="btn icon-only btn-hint" title="선택형 힌트 모드">⌖</button>
         <span class="token-pill"><span class="diamond">◈</span> <span class="token-value">0</span></span>
       </div>
     </div>
@@ -1050,8 +1049,7 @@
         <span class="meta-badge unique">단일해</span>
       </div>
       <div class="timer-box">
-        <div class="map-timer" id="timerDisplay">0.0초</div>
-        <div class="best-time-sub" id="bestTimeSub">최고 -</div>
+        <div class="map-timer" id="timerDisplay">00:00</div>
       </div>
     </div>
 
@@ -1080,6 +1078,7 @@
           <button id="undoBtn" class="action-btn" disabled>되돌리기</button>
           <button id="hintBtn" class="action-btn hint">◈ 힌트(-1)</button>
           <button id="resetBtn" class="action-btn">초기화</button>
+          <button id="skipPuzzleBtn" class="action-btn" type="button">다음 문제</button>
         </div>
 
         <div id="statusMsg" class="status-msg"></div>
@@ -1132,7 +1131,7 @@
       <div class="clear-stats">
         <div class="stat-box">
           <div class="stat-label">소요 기록</div>
-          <div id="clearTimeVal" class="stat-value">0.0초</div>
+          <div id="clearTimeVal" class="stat-value">00:00</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">사용한 힌트</div>

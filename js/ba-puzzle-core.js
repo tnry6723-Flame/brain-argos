@@ -67,14 +67,18 @@
     const totalSec = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
     const min = Math.floor(totalSec / 60);
     const sec = totalSec % 60;
-    return `${min}분 ${String(sec).padStart(2, '0')}초`;
+    return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
   }
 
   function grantDailyReward(rewardKey, amount = 1, toastMsg = '') {
     const today = getTodayStr();
-    if (localStorage.getItem(rewardKey) === today) return false;
+    try {
+      if (localStorage.getItem(rewardKey) === today) return false;
+      localStorage.setItem(rewardKey, today);
+    } catch {
+      return false;
+    }
     setTokens(getTokens() + amount);
-    localStorage.setItem(rewardKey, today);
     if (toastMsg) showToast(toastMsg);
     return true;
   }
