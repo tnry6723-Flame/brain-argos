@@ -1034,10 +1034,10 @@
           <span class="diff-badge">보통</span>
         </button>
 
-        <button class="diff-card hard" data-diff="hard" data-size="6" data-label="6×6 도전" data-remove="10">
+        <button class="diff-card hard" data-diff="hard" data-size="6" data-label="6×6 도전" data-remove="13">
           <div class="diff-main">
             <div class="diff-name">도전</div>
-            <div class="diff-sub">100스테이지 · 6×6 · 10칸 지우기 · ±1~±5 · 무힌트 시 토큰 +1 (일 1회)</div>
+            <div class="diff-sub">100스테이지 · 6×6 · 13칸 지우기 · ±1~±6 · 무힌트 시 토큰 +1 (일 1회)</div>
             <div class="diff-progress-row">
               <div class="diff-progress-track">
                 <div class="diff-progress-fill" data-diff-bar="hard" style="width: 0%;"></div>
@@ -1117,7 +1117,7 @@
             <div class="side-title">게임 규칙</div>
             <ol class="rule-list">
               <li>목표 개수만큼 칸을 지워 <strong>모든 가로·세로 합을 0</strong>으로 만듭니다.</li>
-              <li>숫자는 난이도별 <strong>±1~±3(입문) · ±1~±4(보통) · ±1~±5(도전)</strong> 범위로 구성됩니다.</li>
+              <li>숫자는 난이도별 <strong>±1~±3(입문) · ±1~±4(보통) · ±1~±6(도전)</strong> 범위로 구성됩니다.</li>
               <li>힌트(◈-1)는 정답 칸 1개를 잠금 표시하고, 6×6 무힌트 클리어 시 일 1회 토큰 +1이 지급됩니다.</li>
             </ol>
           </div>
@@ -1449,7 +1449,7 @@
         const fallback = {
           easy: { label: "4×4 입문", size: 4, removeCount: 4, maxAbs: 3, maxInitialSolved: 8, totalStages: 100, rewardOnNoHint: false },
           normal: { label: "5×5 보통", size: 5, removeCount: 7, maxAbs: 4, maxInitialSolved: 1, totalStages: 100, rewardOnNoHint: false },
-          hard: { label: "6×6 도전", size: 6, removeCount: 10, maxAbs: 5, maxInitialSolved: 0, totalStages: 100, rewardOnNoHint: true }
+          hard: { label: "6×6 도전", size: 6, removeCount: 13, maxAbs: 6, maxInitialSolved: 0, totalStages: 100, rewardOnNoHint: true }
         };
         if (!meta || !meta.diffs) return fallback;
 
@@ -1816,18 +1816,73 @@
         const cfg = window.ZeroSumStageSystem ? window.ZeroSumStageSystem.getZeroSumDiffConfig()[diffKey] : null;
         const maxAbs = (cfg && cfg.maxAbs) || 3;
         const maxInitialSolved = typeof cfg?.maxInitialSolved === 'number' ? cfg.maxInitialSolved : size * 2;
+        const minAmbiguousLines = diffKey === 'hard' ? 10 : diffKey === 'normal' ? 6 : 3;
+        const maxTrivialSingleLines = diffKey === 'hard' ? 0 : diffKey === 'normal' ? 1 : 4;
+
         const emptyMask = Array.from({ length: size }, () => Array(size).fill(false));
         const seen = new Set();
         const baseSeed = `brain-argos:zero_sum:${diffKey}:${size}:${targetRemoveCount}:${maxAbs}:stage:${stageNum}`;
 
-        for (let salt = 0; salt < 800; salt++) {
-          const rng = createSeededRng(`${baseSeed}:v4:${salt}`);
+        // 한 줄(배열)에서 1~3칸을 골라 target 합을 만드는 경우의 수와 단독 1칸 매칭 여부 계산
+        function analyzeLine(nums, target) {
+          let ways = 0;
+          let singleMatches = 0;
+          const n = nums.length;
+
+          for (let i = 0; i < n; i++) {
+            if (nums[i] === target) {
+              ways++;
+              singleMatches++;
+            }
+          }
+          for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+              if (nums[i] + nums[j] === target) ways++;
+            }
+          }
+          for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+              for (let k = j + 1; k < n; k++) {
+                if (nums[i] + nums[j] + nums[k] === target) ways++;
+              }
+            }
+          }
+          return { ways, isTrivialSingle: ways === 1 && singleMatches === 1 };
+        }
+
+        function evaluateDecoyQuality(matrix) {
+          let ambiguousLines = 0;
+          let trivialSingleLines = 0;
+
+          for (let r = 0; r < size; r++) {
+            const row = matrix[r];
+            const sum = row.reduce((a, b) => a + b, 0);
+            if (sum === 0) continue;
+            const res = analyzeLine(row, sum);
+            if (res.ways >= 2) ambiguousLines++;
+            if (res.isTrivialSingle) trivialSingleLines++;
+          }
+
+          for (let c = 0; c < size; c++) {
+            const col = Array.from({ length: size }, (_, r) => matrix[r][c]);
+            const sum = col.reduce((a, b) => a + b, 0);
+            if (sum === 0) continue;
+            const res = analyzeLine(col, sum);
+            if (res.ways >= 2) ambiguousLines++;
+            if (res.isTrivialSingle) trivialSingleLines++;
+          }
+
+          return { ambiguousLines, trivialSingleLines };
+        }
+
+        for (let salt = 0; salt < 1500; salt++) {
+          const rng = createSeededRng(`${baseSeed}:v6:${salt}`);
 
           // 1. 지울 칸(mask) 배치: 모든 가로·세로줄에 최소 2칸 이상 남도록 보장
           const mask = Array.from({ length: size }, () => Array(size).fill(false));
           let placed = 0;
           let guard = 0;
-          while (placed < targetRemoveCount && guard < 1500) {
+          while (placed < targetRemoveCount && guard < 1800) {
             guard++;
             const r = seededInt(rng, 0, size - 1);
             const c = seededInt(rng, 0, size - 1);
@@ -1843,7 +1898,7 @@
 
           // 2. 합이 0인 빈 보드에서 시작해 2x2 상쇄(+d, -d, -d, +d)만 누적
           const grid = Array.from({ length: size }, () => Array(size).fill(0));
-          const steps = size * size * 60;
+          const steps = size * size * 70;
 
           for (let s = 0; s < steps; s++) {
             const zeroCells = [];
@@ -1930,6 +1985,11 @@
           // 5. 시작 시 이미 0인 줄(완료 줄) 개수 제한
           const initialSolved = countSolvedLines(grid, emptyMask);
           if (initialSolved > maxInitialSolved) continue;
+
+          // 6. 미끼 조합(헷갈리는 줄) 품질 검사
+          const { ambiguousLines, trivialSingleLines } = evaluateDecoyQuality(grid);
+          if (ambiguousLines < minAmbiguousLines) continue;
+          if (trivialSingleLines > maxTrivialSingleLines) continue;
 
           const sig = boardSignature(grid, mask);
           if (seen.has(sig)) continue;
