@@ -230,6 +230,35 @@ function notifyAuthError(message) {
     }
 }
 
+function isInAppBrowser() {
+    const ua = navigator.userAgent || '';
+    return /KAKAOTALK|Instagram|FBAN|FBAV|Line\/|NAVER\(inapp/i.test(ua);
+}
+
+function blockIfInAppBrowser() {
+    if (!isInAppBrowser()) return false;
+
+    const ua = navigator.userAgent || '';
+    const targetUrl = window.location.href;
+
+    // 1) 카카오톡 (안드로이드·아이폰 모두 외부 브라우저 자동 실행)
+    if (/KAKAOTALK/i.test(ua)) {
+        window.location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(targetUrl);
+        return true;
+    }
+
+    // 2) 안드로이드 기타 인앱 브라우저 (크롬 자동 실행)
+    if (/Android/i.test(ua)) {
+        const cleanUrl = targetUrl.replace(/^https?:\/\//i, '');
+        window.location.href = `intent://${cleanUrl}#Intent;scheme=https;package=com.android.chrome;end`;
+        return true;
+    }
+
+    // 3) 아이폰 기타 인앱 브라우저 (자동 이동 불가 → 안내 표시)
+    notifyAuthError('인앱 브라우저에서는 구글 로그인이 차단됩니다. 우측 상단 메뉴에서 Safari로 열어 주세요.');
+    return true;
+}
+
 // 6) 구글 계정 연동 상태 확인 / 최초 연동 / 기존 계정 불러오기
 async function getGoogleLinkStatus() {
     if (!_sb || !_currentUser) await initBrainArgosRecords();
@@ -266,6 +295,7 @@ async function linkGoogleAccount() {
 }
 
 async function signInWithGoogle(forceSelect = true) {
+    if (blockIfInAppBrowser()) return { ok: false, reason: 'IN_APP_BROWSER' };
     if (!_sb) await initBrainArgosRecords();
     const options = {
         redirectTo: window.location.origin + window.location.pathname
@@ -286,6 +316,7 @@ async function signInWithGoogle(forceSelect = true) {
 
 // 익명 기록(닉네임 또는 클리어 기록)이 있는지 확인 후 스마트 로그인/연동
 async function loginOrLinkGoogle() {
+    if (blockIfInAppBrowser()) return { ok: false, reason: 'IN_APP_BROWSER' };
     if (!_sb || !_currentUser) await initBrainArgosRecords();
 
     if (typeof window.baBackupLocalBeforeAuth === 'function') {

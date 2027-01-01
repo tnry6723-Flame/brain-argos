@@ -1,8 +1,9 @@
-// js/ba-puzzle-core.js — 브레인 아르고스 퍼즐 공용 코어 (토큰 · 저장소 · 100스테이지 · 유틸)
+// js/ba-puzzle-core.js — 브레인 아르고스 퍼즐 공용 코어 (토큰 · 저장소 · 100스테이지 · BGM · 타이머 · 사이드바)
 (() => {
   const TOKEN_KEY = 'brain_argos_tokens';
   let toastTimer = null;
 
+  // ====== 1) 저장소 & 기본 유틸 ======
   function saveJson(key, data) {
     try {
       localStorage.setItem(key, JSON.stringify({ ...data, updatedAt: Date.now() }));
@@ -78,6 +79,7 @@
     return true;
   }
 
+  // ====== 2) 100스테이지 순차 해금 시스템 ======
   function createStageSystem({ gameId, storageKey, fallbackDiffs }) {
     function getMeta() {
       const h = window.BrainArgosHelpers;
@@ -201,6 +203,174 @@
     };
   }
 
+  // ====== 3) 공용 BGM 컨트롤러 ======
+  function initBgm({
+    audioId = 'bgmAudio',
+    btnId = 'bgmBtn',
+    volume = 0.35,
+    errorMsg = '같은 폴더에 bgm.mp3 음원 파일을 넣으면 배경음악이 재생됩니다.'
+  } = {}) {
+    const audio = document.getElementById(audioId);
+    const btn = document.getElementById(btnId);
+    let playing = false;
+
+    function syncUi(isOn) {
+      playing = Boolean(isOn);
+      if (btn) {
+        btn.classList.toggle('bgm-on', playing);
+        btn.textContent = playing ? '♫' : '♪';
+      }
+    }
+
+    function stop() {
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+      syncUi(false);
+    }
+
+    function startAuto() {
+      if (!audio) return;
+      audio.volume = volume;
+      audio.play().then(() => syncUi(true)).catch(() => { });
+    }
+
+    function toggle() {
+      if (!audio) return;
+      if (!audio.paused || playing) {
+        stop();
+      } else {
+        audio.volume = volume;
+        audio.play().then(() => syncUi(true)).catch(() => showToast(errorMsg));
+      }
+    }
+
+    if (btn && !btn.dataset.baBgmBound) {
+      btn.dataset.baBgmBound = '1';
+      btn.addEventListener('click', toggle);
+    }
+
+    window.addEventListener('pagehide', stop);
+
+    return {
+      toggle,
+      stop,
+      startAuto,
+      isPlaying: () => playing
+    };
+  }
+
+  // ====== 4) 공용 타이머 모듈 ======
+  function createTimer({ displayId = 'timerEl', intervalMs = 250 } = {}) {
+    let startTime = 0;
+    let timerId = null;
+
+    function getElapsedMs() {
+      return startTime ? Math.max(0, performance.now() - startTime) : 0;
+    }
+
+    function render() {
+      const el = document.getElementById(displayId);
+      if (el) el.textContent = formatTime(getElapsedMs());
+    }
+
+    function start(initialElapsedMs = 0) {
+      stop();
+      startTime = performance.now() - Math.max(0, Number(initialElapsedMs) || 0);
+      render();
+      timerId = setInterval(render, intervalMs);
+    }
+
+    function stop() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    return {
+      start,
+      stop,
+      render,
+      getElapsedMs,
+      getFormatted: () => formatTime(getElapsedMs())
+    };
+  }
+
+  // ====== 5) 공용 우측 사이드바 & 스테이지별 유저 평균 렌더러 ======
+  function createSidebarController({
+    gameId,
+    diffNameMap = { easy: '입문 완주', normal: '보통 완주', hard: '도전 완주' }
+  }) {
+    let avgSeq = 0;
+
+    async function refreshAvg(diffKey, stageNum, forceRefresh = false) {
+      const avgEl = document.getElementById('sideAvgTime');
+      if (!avgEl) return;
+      if (!window.BrainArgosRecords || typeof window.BrainArgosRecords.getDiffAvgCached !== 'function') {
+        avgEl.textContent = '집계 중';
+        avgEl.classList.add('is-pending');
+        return;
+      }
+
+      const stageKey = `${diffKey}_${stageNum}`;
+      const seq = ++avgSeq;
+      const res = await window.BrainArgosRecords.getDiffAvgCached(gameId, stageKey, forceRefresh);
+      if (seq !== avgSeq) return;
+
+      if (res && typeof res.avgMs === 'number' && res.avgMs > 0) {
+        avgEl.textContent = formatTime(res.avgMs);
+        avgEl.classList.remove('is-pending');
+      } else {
+        avgEl.textContent = '집계 중';
+        avgEl.classList.add('is-pending');
+      }
+    }
+
+    function render({ isPlaying, diffKey, stageNum, totalStages, clearedCount, maxUnlocked, stats }) {
+      const appEl = document.querySelector('.app');
+      if (appEl) appEl.classList.toggle('is-playing', Boolean(isPlaying));
+
+      const stageHashEl = document.getElementById('stageHash');
+      if (stageHashEl) stageHashEl.textContent = `#${stageNum}`;
+
+      const sideDiffLabel = document.getElementById('sideDiffLabel');
+      if (sideDiffLabel) sideDiffLabel.textContent = diffNameMap[diffKey] || '완주 현황';
+
+      const sideProgressText = document.getElementById('sideProgressText');
+      const sideProgressBar = document.getElementById('sideProgressBar');
+      if (sideProgressText) sideProgressText.textContent = `${clearedCount} / ${totalStages}`;
+      if (sideProgressBar) {
+        const pct = totalStages > 0 ? Math.round((clearedCount / totalStages) * 100) : 0;
+        sideProgressBar.style.width = `${pct}%`;
+      }
+
+      const prevBtn = document.getElementById('prevStageBtn');
+      const nextBtn = document.getElementById('nextStageBtn');
+      if (prevBtn) prevBtn.disabled = stageNum <= 1;
+      if (nextBtn) nextBtn.disabled = stageNum >= maxUnlocked || stageNum >= totalStages;
+
+      const bestMs = stats && stats.bestMsByDiff && stats.bestMsByDiff[diffKey];
+      const bestText = typeof bestMs === 'number' && Number.isFinite(bestMs) ? formatTime(bestMs) : '-';
+      const bestTimeEl = document.getElementById('bestTimeEl');
+      const sideBestTime = document.getElementById('sideBestTime');
+      const sideNoHintCount = document.getElementById('sideNoHintCount');
+      if (bestTimeEl) bestTimeEl.textContent = `최고 ${bestText}`;
+      if (sideBestTime) sideBestTime.textContent = bestText;
+      if (sideNoHintCount) sideNoHintCount.textContent = `${(stats && stats.noHintClears) || 0}개`;
+
+      if (isPlaying) {
+        void refreshAvg(diffKey, stageNum, false);
+      }
+    }
+
+    return {
+      render,
+      refreshAvg
+    };
+  }
+
   window.BrainArgosCore = {
     TOKEN_KEY,
     saveJson,
@@ -213,6 +383,9 @@
     showToast,
     formatTime,
     grantDailyReward,
-    createStageSystem
+    createStageSystem,
+    initBgm,
+    createTimer,
+    createSidebarController
   };
 })();
