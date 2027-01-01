@@ -529,6 +529,98 @@ async function syncLocalAndCloudState(localSnapshot) {
     return { ok: true, state: saved };
 }
 
+// 12) 퍼즐 게임 공용 통계(난이도별 최고 기록 · 무힌트 완주) 구글 계정 동기화
+function mergePuzzleStats(localStats = {}, remoteStats = {}) {
+    const lBest = (localStats && localStats.bestMsByDiff) || {};
+    const rBest = (remoteStats && remoteStats.bestMsByDiff) || {};
+    const mergedBest = {};
+    const allDiffs = new Set([...Object.keys(lBest), ...Object.keys(rBest)]);
+
+    allDiffs.forEach((diff) => {
+        const lv = Number(lBest[diff]);
+        const rv = Number(rBest[diff]);
+        const lOk = Number.isFinite(lv) && lv > 0;
+        const rOk = Number.isFinite(rv) && rv > 0;
+        if (lOk && rOk) mergedBest[diff] = Math.min(lv, rv);
+        else if (lOk) mergedBest[diff] = lv;
+        else if (rOk) mergedBest[diff] = rv;
+    });
+
+    const lNoHint = Math.max(0, Number(localStats?.noHintClears || 0));
+    const rNoHint = Math.max(0, Number(remoteStats?.noHintClears || 0));
+
+    return {
+        bestMsByDiff: mergedBest,
+        noHintClears: Math.max(lNoHint, rNoHint)
+    };
+}
+
+async function syncPuzzleStats(gameId, localStats) {
+    if (!_sb || !_currentUser) await initBrainArgosRecords();
+    if (!_sb || !_currentUser || _currentUser.is_anonymous) {
+        return { ok: false, reason: 'NOT_LINKED', stats: localStats };
+    }
+
+    const storageKey = `puzzle_stats_${gameId}`;
+    const { data: existing, error: selErr } = await _sb
+        .from('user_sync_state')
+        .select('sense_records, tokens, last_checkin')
+        .eq('user_id', _currentUser.id)
+        .maybeSingle();
+
+    if (selErr) {
+        console.error('퍼즐 통계 조회 실패:', selErr.message);
+        return { ok: false, stats: localStats };
+    }
+
+    const remoteBag = (existing && existing.sense_records && typeof existing.sense_records === 'object')
+        ? { ...existing.sense_records }
+        : {};
+    const mergedStats = mergePuzzleStats(localStats, remoteBag[storageKey] || {});
+    remoteBag[storageKey] = mergedStats;
+
+    const { error: upErr } = await _sb
+        .from('user_sync_state')
+        .upsert(
+            {
+                user_id: _currentUser.id,
+                sense_records: remoteBag,
+                tokens: Math.max(0, Number(existing?.tokens || 0)),
+                last_checkin: existing?.last_checkin || null,
+                updated_at: new Date().toISOString()
+            },
+            { onConflict: 'user_id' }
+        );
+
+    if (upErr) {
+        console.error('퍼즐 통계 저장 실패:', upErr.message);
+        return { ok: false, stats: mergedStats };
+    }
+
+    return { ok: true, stats: mergedStats };
+}
+
+// 13) 난이도별 유저 평균 조회 (간단 캐시 포함) & 제출
+const _diffAvgCache = {};
+
+async function getDiffAvgCached(gameId, diffKey, forceRefresh = false) {
+    const cacheKey = `${gameId}:${diffKey}`;
+    if (!forceRefresh && _diffAvgCache[cacheKey] !== undefined) {
+        return _diffAvgCache[cacheKey];
+    }
+    const res = await getStageAvg(gameId, diffKey);
+    _diffAvgCache[cacheKey] = res;
+    return res;
+}
+
+async function submitDiffAvg(gameId, diffKey, clearMs) {
+    const res = await submitStageAvg(gameId, diffKey, clearMs);
+    if (res) {
+        _diffAvgCache[`${gameId}:${diffKey}`] = res;
+    }
+    return res;
+}
+
 window.BrainArgosRecords = {
     init: initBrainArgosRecords,
     getClient: () => _sb,
@@ -547,5 +639,8 @@ window.BrainArgosRecords = {
     fetchGameChampions,
     getStageAvg,
     submitStageAvg,
-    syncLocalAndCloudState
+    syncLocalAndCloudState,
+    syncPuzzleStats,
+    getDiffAvgCached,
+    submitDiffAvg
 };

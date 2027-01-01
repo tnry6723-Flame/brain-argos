@@ -5,7 +5,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>제로 섬 (Zero Sum) | Brain Argos</title>
-  <script src="../../js/records.js?v=20261231"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../js/records.js?v=20270101"></script>
   <script src="../../js/ba-games-meta.js?v=20261231"></script>
   <script src="../../js/ba-common-helpers.js?v=20261231"></script>
   <script src="../../js/ba-resume-sync.js?v=20261231"></script>
@@ -769,6 +770,31 @@
       } catch { }
     }
 
+    let avgRequestSeq = 0;
+
+    async function refreshZeroSumAvgUI(diffKey, stageNum, forceRefresh = false) {
+      const sideAvgTime = document.getElementById('sideAvgTime');
+      if (!sideAvgTime) return;
+      if (!window.BrainArgosRecords || typeof window.BrainArgosRecords.getDiffAvgCached !== 'function') {
+        sideAvgTime.textContent = '집계 중';
+        sideAvgTime.classList.add('is-pending');
+        return;
+      }
+
+      const stageKey = `${diffKey}_${stageNum}`;
+      const seq = ++avgRequestSeq;
+      const res = await window.BrainArgosRecords.getDiffAvgCached('zero_sum', stageKey, forceRefresh);
+      if (seq !== avgRequestSeq || diffKey !== currentDiff || stageNum !== stage) return;
+
+      if (res && typeof res.avgMs === 'number' && res.avgMs > 0) {
+        sideAvgTime.textContent = formatTime(res.avgMs);
+        sideAvgTime.classList.remove('is-pending');
+      } else {
+        sideAvgTime.textContent = '집계 중';
+        sideAvgTime.classList.add('is-pending');
+      }
+    }
+
     function syncZeroSumSidebar() {
       const appEl = document.querySelector('.app');
       const isPlaying = gameView && !gameView.classList.contains('hidden');
@@ -815,6 +841,10 @@
       if (bestTimeEl) bestTimeEl.textContent = `최고 ${bestText}`;
       if (sideBestTime) sideBestTime.textContent = bestText;
       if (sideNoHintCount) sideNoHintCount.textContent = `${stats.noHintClears || 0}개`;
+
+      if (isPlaying) {
+        void refreshZeroSumAvgUI(currentDiff, stage, false);
+      }
     }
 
     // ====== 게임 상태 & DOM ======
@@ -1278,6 +1308,19 @@
         }
         saveZeroSumStats(stats);
         syncZeroSumSidebar();
+        if (window.BrainArgosRecords) {
+          const clearedStageKey = `${currentDiff}_${stage}`;
+          const clearedStageNum = stage;
+          void window.BrainArgosRecords.submitDiffAvg('zero_sum', clearedStageKey, elapsedMs)
+            .then(() => refreshZeroSumAvgUI(currentDiff, clearedStageNum, true));
+          void window.BrainArgosRecords.syncPuzzleStats('zero_sum', stats)
+            .then((syncRes) => {
+              if (syncRes && syncRes.ok && syncRes.stats) {
+                saveZeroSumStats(syncRes.stats);
+                syncZeroSumSidebar();
+              }
+            });
+        }
         const elapsed = formatTime(performance.now() - startTime);
         timerEl.textContent = elapsed;
         updateTokenUI();
@@ -1409,6 +1452,18 @@
     if (toMenuBtnEl) {
       toMenuBtnEl.addEventListener('click', stopBgm);
     }
+
+    // 5) 페이지 진입 시 구글 계정 최고 기록 자동 병합
+    (async () => {
+      if (!window.BrainArgosRecords || typeof window.BrainArgosRecords.init !== 'function') return;
+      await window.BrainArgosRecords.init();
+      const localStats = loadZeroSumStats();
+      const syncRes = await window.BrainArgosRecords.syncPuzzleStats('zero_sum', localStats);
+      if (syncRes && syncRes.ok && syncRes.stats) {
+        saveZeroSumStats(syncRes.stats);
+        syncZeroSumSidebar();
+      }
+    })();
   </script>
 </body>
 
