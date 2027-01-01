@@ -2188,7 +2188,6 @@
         }
       }
 
-      // 👉 여기에 붙여넣기!
       async function updateArgosStageUI() {
         const progress = await window.BrainArgosRecords.getMyArgosProgress();
         if (!progress) return;
@@ -2220,14 +2219,11 @@
         const linkedView = document.getElementById('google-linked-view');
         const linkedText = document.getElementById('google-linked-text');
         const btnLink = document.getElementById('btn-link-google');
-        const btnSignIn = document.getElementById('btn-signin-google');
         const btnSignOut = document.getElementById('btn-signout-google');
-
-        // 헤더 버튼 요소
         const headerBtn = document.getElementById('header-google-btn');
         const headerText = document.getElementById('header-google-text');
 
-        if (!window.BrainArgosRecords) return;
+        if (!window.BrainArgosRecords) return { linked: false, email: null };
 
         await window.BrainArgosRecords.init();
         const status = await window.BrainArgosRecords.getGoogleLinkStatus();
@@ -2287,17 +2283,17 @@
             }
           });
         }
+
+        return status;
       }
 
-      // 페이지 진입 시 익명 로그인 & 프로필 로드
-      // 페이지 진입 시 익명 로그인 & 프로필 로드
+      // 페이지 진입 시 익명 로그인 & 프로필 로드 (중복 호출 제거)
       window.addEventListener('DOMContentLoaded', async () => {
         if (!window.BrainArgosRecords) return;
         await window.BrainArgosRecords.init();
         refreshNickButton(window.BrainArgosRecords.getProfile());
-        setupGoogleAuthUI();
+        const status = await setupGoogleAuthUI();
 
-        const status = await window.BrainArgosRecords.getGoogleLinkStatus();
         if (status?.linked) {
           await baSyncAfterGoogleLogin();
         }

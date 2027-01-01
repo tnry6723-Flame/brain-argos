@@ -7,49 +7,66 @@ let _sb = null;
 let _currentUser = null;
 let _currentProfile = null;
 
-// 1) Supabase 초기화 + 익명 자동 로그인
-async function initBrainArgosRecords() {
+let _initPromise = null;
+
+// 1) Supabase 초기화 + 익명 자동 로그인 (중복 호출 방지)
+async function initBrainArgosRecords(force = false) {
     if (!window.supabase) {
         console.warn('Supabase CDN 스크립트가 먼저 로드되어야 합니다.');
         return null;
     }
-    if (!_sb) {
-        _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    if (!force && _sb && _currentUser) {
+        return _currentUser;
+    }
+    if (!force && _initPromise) {
+        return _initPromise;
     }
 
-    const hash = window.location.hash || '';
-    const search = window.location.search || '';
-    if (hash.includes('identity_already_exists') || search.includes('identity_already_exists')) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-        return await signInWithGoogle(false);
-    }
-
-    if (!_sb.__baAuthBound) {
-        _sb.__baAuthBound = true;
-        _sb.auth.onAuthStateChange(async (_event, session) => {
-            _currentUser = session?.user || null;
-            if (_currentUser) {
-                await fetchMyProfile();
-            } else {
-                _currentProfile = null;
-            }
-        });
-    }
-
-    const { data: sessionData } = await _sb.auth.getSession();
-    if (sessionData && sessionData.session) {
-        _currentUser = sessionData.session.user;
-    } else {
-        const { data: anonData, error } = await _sb.auth.signInAnonymously();
-        if (error) {
-            console.error('익명 로그인 실패:', error.message);
-            return null;
+    _initPromise = (async () => {
+        if (!_sb) {
+            _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         }
-        _currentUser = anonData.user;
-    }
 
-    await fetchMyProfile();
-    return _currentUser;
+        const hash = window.location.hash || '';
+        const search = window.location.search || '';
+        if (hash.includes('identity_already_exists') || search.includes('identity_already_exists')) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+            return await signInWithGoogle(false);
+        }
+
+        if (!_sb.__baAuthBound) {
+            _sb.__baAuthBound = true;
+            _sb.auth.onAuthStateChange(async (_event, session) => {
+                _currentUser = session?.user || null;
+                if (_currentUser) {
+                    await fetchMyProfile();
+                } else {
+                    _currentProfile = null;
+                }
+            });
+        }
+
+        const { data: sessionData } = await _sb.auth.getSession();
+        if (sessionData && sessionData.session) {
+            _currentUser = sessionData.session.user;
+        } else {
+            const { data: anonData, error } = await _sb.auth.signInAnonymously();
+            if (error) {
+                console.error('익명 로그인 실패:', error.message);
+                return null;
+            }
+            _currentUser = anonData.user;
+        }
+
+        await fetchMyProfile();
+        return _currentUser;
+    })();
+
+    try {
+        return await _initPromise;
+    } finally {
+        _initPromise = null;
+    }
 }
 
 // 2) 내 프로필(닉네임, 칭호 등) 조회
@@ -215,9 +232,9 @@ function notifyAuthError(message) {
 
 // 6) 구글 계정 연동 상태 확인 / 최초 연동 / 기존 계정 불러오기
 async function getGoogleLinkStatus() {
-    if (!_sb) await initBrainArgosRecords();
-    const { data: { user }, error } = await _sb.auth.getUser();
-    if (error || !user) return { linked: false, email: null };
+    if (!_sb || !_currentUser) await initBrainArgosRecords();
+    const user = _currentUser;
+    if (!user) return { linked: false, email: null };
 
     const googleIdentity = user.identities?.find(id => id.provider === 'google');
     return {
