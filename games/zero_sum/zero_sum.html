@@ -11,6 +11,7 @@
   <script src="../../js/ba-common-helpers.js?v=20261231"></script>
   <script src="../../js/ba-resume-sync.js?v=20261231"></script>
   <script src="../../js/share.js?v=20261231"></script>
+  <script src="../../js/ba-puzzle-core.js?v=20270101"></script>
   <link rel="stylesheet" href="../../css/ba-game-ui.css?v=20270101" />
   <style>
     /* 제로 섬 전용 배경 & 보드 스타일 */
@@ -323,26 +324,9 @@
     const SAVE_KEY = 'brain_argos_zs_save';
     const ZS_PROGRESS_KEY = 'brain_argos_zs_progress_v1';
 
-    function saveGameState(key, data) {
-      try {
-        localStorage.setItem(key, JSON.stringify({ ...data, updatedAt: Date.now() }));
-      } catch { }
-    }
-
-    function loadGameState(key) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : null;
-      } catch {
-        return null;
-      }
-    }
-
-    function clearGameState(key) {
-      try {
-        localStorage.removeItem(key);
-      } catch { }
-    }
+    const saveGameState = (key, data) => window.BrainArgosCore.saveJson(key, data);
+    const loadGameState = (key) => window.BrainArgosCore.loadJson(key);
+    const clearGameState = (key) => window.BrainArgosCore.removeJson(key);
 
     const bgmAudio = document.getElementById('bgmAudio');
     const bgmBtn = document.getElementById('bgmBtn');
@@ -529,41 +513,12 @@
       syncZeroSumSidebar();
     }
 
-    function getTodayStr() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-
-    function getTokens() {
-      const raw = localStorage.getItem(TOKEN_KEY);
-      return raw === null ? 0 : Math.max(0, Number(raw));
-    }
-
-    function setTokens(n) {
-      localStorage.setItem(TOKEN_KEY, String(Math.max(0, n)));
-      updateTokenUI();
-    }
-
-    let toastTimer = null;
-    function showToast(msg) {
-      if (typeof window.baShareToast === 'function') {
-        window.baShareToast(msg);
-        return;
-      }
-      const toast = document.getElementById('toast');
-      if (!toast) return;
-      toast.textContent = msg;
-      toast.classList.add('show');
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.remove('show');
-        toastTimer = null;
-      }, 2800);
-    }
-
-    function checkDailyToken() {
-      updateTokenUI();
-    }
+    const getTodayStr = () => window.BrainArgosCore.getTodayStr();
+    const getTokens = () => window.BrainArgosCore.getTokens();
+    const setTokens = (n) => window.BrainArgosCore.setTokens(n);
+    const showToast = (msg) => window.BrainArgosCore.showToast(msg);
+    const updateTokenUI = () => window.BrainArgosCore.updateTokenUI();
+    const checkDailyToken = () => window.BrainArgosCore.updateTokenUI();
 
     const zsMeta = window.BrainArgosGamesMeta && window.BrainArgosGamesMeta.zero_sum;
     const zsSync = (window.BrainArgosResumeSync && zsMeta)
@@ -589,126 +544,39 @@
       })
       : null;
 
-    // ====== 메타 기반 100스테이지 순차 해금 시스템 ======
+    // ====== 메타 기반 100스테이지 순차 해금 시스템 (공용 코어 연결) ======
     (() => {
-      const GAME_ID = "zero_sum";
-
-      function getZeroSumMeta() {
-        const h = window.BrainArgosHelpers;
-        if (h && typeof h.getGameMeta === "function") return h.getGameMeta(GAME_ID);
-        return (window.BrainArgosGamesMeta && window.BrainArgosGamesMeta[GAME_ID]) || null;
-      }
-
-      function getZeroSumDiffConfig() {
-        const meta = getZeroSumMeta();
-        const fallback = {
+      const coreStage = window.BrainArgosCore.createStageSystem({
+        gameId: "zero_sum",
+        storageKey: ZS_PROGRESS_KEY,
+        fallbackDiffs: {
           easy: { label: "4×4 입문", size: 4, removeCount: 4, maxAbs: 3, maxInitialSolved: 8, totalStages: 100, rewardOnNoHint: false },
           normal: { label: "5×5 보통", size: 5, removeCount: 7, maxAbs: 4, maxInitialSolved: 1, totalStages: 100, rewardOnNoHint: false },
           hard: { label: "6×6 도전", size: 6, removeCount: 13, maxAbs: 6, maxInitialSolved: 0, totalStages: 100, rewardOnNoHint: true }
-        };
-        if (!meta || !meta.diffs) return fallback;
-
-        const out = {};
-        for (const [key, base] of Object.entries(fallback)) {
-          const m = meta.diffs[key] || {};
-          out[key] = {
-            label: m.label || base.label,
-            size: Number(m.size) || base.size,
-            removeCount: base.removeCount,
-            maxAbs: base.maxAbs,
-            maxInitialSolved: base.maxInitialSolved,
-            totalStages: Number(m.totalStages) || base.totalStages,
-            rewardOnNoHint: typeof m.rewardOnNoHint === "boolean" ? m.rewardOnNoHint : base.rewardOnNoHint
-          };
         }
-        return out;
-      }
-
-      function createDefaultProgress(diffConfig) {
-        const diffs = {};
-        for (const key of Object.keys(diffConfig)) {
-          diffs[key] = { maxUnlocked: 1, cleared: [] };
-        }
-        return { version: 1, diffs };
-      }
-
-      function loadZeroSumProgress() {
-        const diffConfig = getZeroSumDiffConfig();
-        const base = createDefaultProgress(diffConfig);
-        const h = window.BrainArgosHelpers;
-        const saved = h && typeof h.readJson === "function"
-          ? h.readJson(ZS_PROGRESS_KEY)
-          : loadGameState(ZS_PROGRESS_KEY);
-
-        if (!saved || typeof saved !== "object" || !saved.diffs) return base;
-
-        const diffs = {};
-        for (const [key, cfg] of Object.entries(diffConfig)) {
-          const entry = saved.diffs[key] || {};
-          const cleared = Array.isArray(entry.cleared)
-            ? [...new Set(entry.cleared.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= cfg.totalStages))].sort((a, b) => a - b)
-            : [];
-          const maxCleared = cleared.length ? cleared[cleared.length - 1] : 0;
-          const rawUnlocked = Number(entry.maxUnlocked) || 1;
-          const maxUnlocked = Math.min(cfg.totalStages, Math.max(1, rawUnlocked, maxCleared + 1));
-          diffs[key] = { maxUnlocked, cleared };
-        }
-        return { version: 1, diffs };
-      }
-
-      function saveZeroSumProgress(progress) {
-        const h = window.BrainArgosHelpers;
-        if (h && typeof h.writeJson === "function") {
-          h.writeJson(ZS_PROGRESS_KEY, progress);
-        } else {
-          saveGameState(ZS_PROGRESS_KEY, progress);
-        }
-      }
-
-      function normalizeLegacyStage(saveObj, diffKey) {
-        const cfg = getZeroSumDiffConfig()[diffKey] || { totalStages: 100 };
-        const num = Number(saveObj && (saveObj.stage ?? saveObj.currentStage ?? 1));
-        if (!Number.isFinite(num) || num < 1) return 1;
-        return Math.min(cfg.totalStages, Math.floor(num));
-      }
-
-      function recordStageClear(diffKey, stageNum) {
-        const cfg = getZeroSumDiffConfig()[diffKey];
-        if (!cfg) return loadZeroSumProgress();
-        const progress = loadZeroSumProgress();
-        const entry = progress.diffs[diffKey] || { maxUnlocked: 1, cleared: [] };
-        const safeStage = Math.min(cfg.totalStages, Math.max(1, Number(stageNum) || 1));
-        if (!entry.cleared.includes(safeStage)) {
-          entry.cleared.push(safeStage);
-          entry.cleared.sort((a, b) => a - b);
-        }
-        entry.maxUnlocked = Math.min(cfg.totalStages, Math.max(entry.maxUnlocked, safeStage + 1));
-        progress.diffs[diffKey] = entry;
-        saveZeroSumProgress(progress);
-        return progress;
-      }
-
-      function formatResumeLabel(saveObj) {
-        const cfgMap = getZeroSumDiffConfig();
-        const rawDiff = saveObj?.currentDiff || saveObj?.diff || (saveObj?.size === 6 ? "hard" : saveObj?.size === 5 ? "normal" : "easy");
-        const diffKey = cfgMap[rawDiff] ? rawDiff : "easy";
-        const cfg = cfgMap[diffKey];
-        const stageNum = normalizeLegacyStage(saveObj, diffKey);
-        return `이어하기 · ${saveObj?.modeLabel || cfg.label} (${stageNum}/${cfg.totalStages})`;
-      }
+      });
 
       window.ZeroSumStageSystem = {
-        getZeroSumDiffConfig,
-        loadZeroSumProgress,
-        saveZeroSumProgress,
-        normalizeLegacyStage,
-        recordStageClear,
-        formatResumeLabel
+        getZeroSumDiffConfig: coreStage.getDiffConfig,
+        loadZeroSumProgress: coreStage.loadProgress,
+        saveZeroSumProgress: coreStage.saveProgress,
+        normalizeLegacyStage: coreStage.normalizeStage,
+        recordStageClear: coreStage.recordStageClear,
+        getTotalStages: coreStage.getTotalStages,
+        updateDifficultyStageUI: coreStage.updateDifficultyStageUI,
+        formatResumeLabel(saveObj) {
+          const cfgMap = coreStage.getDiffConfig();
+          const rawDiff = saveObj?.currentDiff || saveObj?.diff || (saveObj?.size === 6 ? "hard" : saveObj?.size === 5 ? "normal" : "easy");
+          const diffKey = cfgMap[rawDiff] ? rawDiff : "easy";
+          const cfg = cfgMap[diffKey];
+          const stageNum = coreStage.normalizeStage(saveObj, diffKey);
+          return `이어하기 · ${saveObj?.modeLabel || cfg.label} (${stageNum}/${cfg.totalStages})`;
+        }
       };
     })();
 
     function sanitizeZeroSumLabel(rawLabel, diffKey, stageNum) {
-      const total = window.ZeroSumStageSystem?.getZeroSumDiffConfig?.()?.[diffKey]?.totalStages ?? 100;
+      const total = window.ZeroSumStageSystem?.getTotalStages?.(diffKey) ?? 100;
       const cleaned = String(rawLabel || "")
         .replace(/\s*·?\s*\d+\s*\/\s*\d+\s*/g, " ")
         .trim();
@@ -716,42 +584,8 @@
       return stageNum ? `${baseLabel} (${stageNum}/${total})` : baseLabel;
     }
 
-    function getZeroSumTotalStages(diffKey) {
-      const meta = window.BrainArgosHelpers?.getGameMeta?.('zero_sum')
-        || window.BrainArgosGamesMeta?.zero_sum;
-      const n = Number(meta?.diffs?.[diffKey]?.totalStages);
-      return Number.isFinite(n) && n > 0 ? n : 100;
-    }
-
-    function updateDifficultyStageUI() {
-      const sys = window.ZeroSumStageSystem;
-      const progress = sys ? sys.loadZeroSumProgress() : null;
-
-      document.querySelectorAll('[data-diff-stage]').forEach((el) => {
-        const diffKey = el.dataset.diffStage;
-        const total = getZeroSumTotalStages(diffKey);
-        const clearedCount = Array.isArray(progress?.diffs?.[diffKey]?.cleared)
-          ? progress.diffs[diffKey].cleared.length
-          : 0;
-        const safeCount = Math.min(total, Math.max(0, clearedCount));
-        el.textContent = `${safeCount} / ${total}`;
-
-        const bar = document.querySelector(`[data-diff-bar="${diffKey}"]`);
-        if (bar) {
-          const pct = total > 0 ? Math.round((safeCount / total) * 100) : 0;
-          bar.style.width = `${pct}%`;
-        }
-      });
-    }
-
-    if (typeof window.updateTokenUI !== 'function') {
-      window.updateTokenUI = function updateTokenUI() {
-        const val = String(getTokens());
-        document.querySelectorAll('.token-value').forEach((el) => {
-          el.textContent = val;
-        });
-      };
-    }
+    const getZeroSumTotalStages = (diffKey) => window.ZeroSumStageSystem.getTotalStages(diffKey);
+    const updateDifficultyStageUI = () => window.ZeroSumStageSystem.updateDifficultyStageUI();
 
     const ZS_STATS_KEY = 'brain_argos_zs_stats_v1';
 
