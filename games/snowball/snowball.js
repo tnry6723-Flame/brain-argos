@@ -260,7 +260,13 @@ const curSizeEl = document.getElementById('curSizeEl');
 const rollBtn = document.getElementById('rollBtn');
 const hintBtn = document.getElementById('hintBtn');
 const clearModal = document.getElementById('clearModal');
+const appEl = document.querySelector('.app');
+const sideTargetSizeEl = document.getElementById('sideTargetSize');
+const sideMaxRampsEl = document.getElementById('sideMaxRamps');
 
+function setWideLayout(enabled) {
+  if (appEl) appEl.classList.toggle('wide', Boolean(enabled));
+}
 function formatTime(ms) {
   return core.formatTime(ms);
 }
@@ -339,6 +345,7 @@ function resumeSavedGame() {
   modePill.textContent = puzzle.label;
   introView.classList.add('hidden');
   gameView.classList.remove('hidden');
+  setWideLayout(true);
   updateRollButton();
   updateTokenUI();
 
@@ -662,6 +669,8 @@ function render() {
   targetSizeEl.textContent = puzzle.targetSize;
   curSizeEl.textContent = ballSize;
   curSizeEl.className = ballSize === puzzle.targetSize ? 'match' : '';
+  if (sideTargetSizeEl) sideTargetSizeEl.textContent = String(puzzle.targetSize);
+  if (sideMaxRampsEl) sideMaxRampsEl.textContent = `${puzzle.maxRamps}개`;
 }
 
 function showIntro() {
@@ -671,6 +680,7 @@ function showIntro() {
   clearModal.classList.remove('show');
   if (!cleared && puzzle && !gameView.classList.contains('hidden')) saveCurrentGame();
   gameView.classList.add('hidden');
+  setWideLayout(false);
   introView.classList.remove('hidden');
   updateTokenUI();
   updateResumeUI();
