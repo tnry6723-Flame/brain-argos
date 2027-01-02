@@ -45,7 +45,9 @@ async function submitStageClear(diff, stageNum, clearMs) {
     }
 
     let res = null;
-    if (typeof rec.submitStageAvg === 'function') {
+    if (typeof rec.submitDiffAvg === 'function') {
+      res = await rec.submitDiffAvg(GAME_ID, stageAvgKey, clearMs);
+    } else if (typeof rec.submitStageAvg === 'function') {
       res = await rec.submitStageAvg(GAME_ID, stageAvgKey, clearMs);
     }
     if (res && res.avgMs > 0) {
@@ -59,22 +61,11 @@ async function submitStageClear(diff, stageNum, clearMs) {
   }
 }
 
-// ===== 시드 기반 난수 생성기 (Mulberry32) =====
-function createSeededRandom(seedStr) {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < seedStr.length; i++) {
-    h ^= seedStr.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  let a = h >>> 0;
-  return function () {
-    a |= 0;
-    a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const gameTimer = core.createTimer({ displayId: 'timer', intervalMs: 100 });
+const puzzleStats = core.createPuzzleStats({
+  gameId: GAME_ID,
+  storageKey: 'brain_argos_cm_stats_v1'
+});
 
 const saveGameState = (key, data) => core.saveJson(key, data);
 const loadGameState = (key) => core.loadJson(key);
@@ -244,10 +235,6 @@ let targetCounts = [0, 0, 0, 0];
 let fixed = [];
 let playerBoard = [];
 let history = [];
-let elapsedMs = 0;
-let timerStartPerf = 0;
-let timerBaseMs = 0;
-let timerInterval = null;
 let isCleared = false;
 let hintMode = false;
 let hintUsedCount = 0;
@@ -269,7 +256,7 @@ function saveCurrentGame() {
     fixed,
     playerBoard,
     history,
-    elapsedMs,
+    elapsedMs: gameTimer.getElapsedMs(),
     hintUsedCount
   });
 }
@@ -295,7 +282,7 @@ function resumeSavedGame() {
     updateResumeUI();
     return;
   }
-  stopTimer();
+  gameTimer.stop();
   isCleared = false;
   setHintMode(false);
   document.getElementById('clearModal').classList.remove('show');
@@ -312,7 +299,6 @@ function resumeSavedGame() {
   fixed = saved.fixed;
   playerBoard = saved.playerBoard;
   history = saved.history || [];
-  elapsedMs = typeof saved.elapsedMs === 'number' ? saved.elapsedMs : 0;
   hintUsedCount = saved.hintUsedCount || 0;
 
   document.getElementById('diffChip').textContent = DIFF_CONFIG[currentDiff].label;
@@ -329,7 +315,7 @@ function resumeSavedGame() {
   updateBestDisplay();
   renderOverviewCard();
   fetchStageAvg(currentDiff, currentStageNum);
-  startTimer(elapsedMs);
+  gameTimer.start(saved.elapsedMs || 0);
   startBgmAuto();
 }
 
@@ -573,7 +559,7 @@ function applyHintToCell(idx) {
 
 // ===== 화면 전환 =====
 function showSelectScreen() {
-  stopTimer();
+  gameTimer.stop();
   stopBgm();
   setHintMode(false);
   if (!isCleared && polygons.length && document.getElementById('gameScreen').classList.contains('active')) {
@@ -600,7 +586,7 @@ function startGame(diff) {
 
 // ===== 시드 기반 스테이지 생성 =====
 function loadStage(stageNum) {
-  stopTimer();
+  gameTimer.stop();
   isCleared = false;
   hintUsedCount = 0;
   currentStageNum = stageNum;
@@ -610,7 +596,7 @@ function loadStage(stageNum) {
   setToast('');
 
   const { regions, maxClues } = DIFF_CONFIG[currentDiff];
-  const rand = createSeededRandom(`coloring-map-v1:${currentDiff}:${stageNum}`);
+  const rand = core.createSeededRng(`coloring-map-v1:${currentDiff}:${stageNum}`);
   let bestResult = null;
 
   for (let attempt = 0; attempt < 30; attempt++) {
@@ -675,7 +661,7 @@ function loadStage(stageNum) {
   updateBestDisplay();
   renderOverviewCard();
   fetchStageAvg(currentDiff, currentStageNum);
-  startTimer(0);
+  gameTimer.start(0);
   saveCurrentGame();
 }
 
@@ -813,8 +799,8 @@ function checkClear() {
   if (!used.every((u, i) => u === targetCounts[i])) return;
 
   isCleared = true;
-  elapsedMs = timerBaseMs + (performance.now() - timerStartPerf);
-  stopTimer();
+  const elapsedMs = gameTimer.getElapsedMs();
+  gameTimer.stop();
   clearGameState(SAVE_KEY);
   updateResumeUI();
   setHintMode(false);
@@ -834,6 +820,8 @@ function checkClear() {
 
   const clearMs = Math.floor(elapsedMs / 100) * 100;
   const bestMs = saveBestTime(currentDiff, currentStageNum, clearMs);
+  const updatedStats = puzzleStats.recordClear(currentDiff, clearMs, hintUsedCount);
+  void puzzleStats.syncCloud(updatedStats);
   submitStageClear(currentDiff, currentStageNum, clearMs);
   updateBestDisplay();
   renderOverviewCard();
@@ -844,28 +832,6 @@ function checkClear() {
   document.getElementById('clearHintText').textContent = `${hintUsedCount}회`;
   document.getElementById('clearBestText').textContent = formatTime(bestMs);
   document.getElementById('clearModal').classList.add('show');
-}
-
-// ===== 0.1초 타이머 =====
-function startTimer(baseMs = 0) {
-  stopTimer();
-  elapsedMs = baseMs;
-  timerBaseMs = baseMs;
-  timerStartPerf = performance.now();
-  document.getElementById('timer').textContent = formatTime(elapsedMs);
-
-  timerInterval = setInterval(() => {
-    if (isCleared) { stopTimer(); return; }
-    elapsedMs = timerBaseMs + (performance.now() - timerStartPerf);
-    document.getElementById('timer').textContent = formatTime(elapsedMs);
-  }, 100);
-}
-
-function stopTimer() {
-  if (timerInterval !== null) {
-    clearInterval(timerInterval);
-    timerInterval = null;
-  }
 }
 
 function setToast(msg, isHint = false) {
@@ -915,3 +881,4 @@ updateTokenDisplays();
 updateResumeUI();
 updateDiffProgress();
 renderOverviewCard();
+void puzzleStats.syncCloud();

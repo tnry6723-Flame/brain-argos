@@ -46,7 +46,9 @@ async function submitStageClear(diff, stageNum, clearMs) {
     }
 
     let res = null;
-    if (typeof rec.submitStageAvg === 'function') {
+    if (typeof rec.submitDiffAvg === 'function') {
+      res = await rec.submitDiffAvg(GAME_ID, stageAvgKey, clearMs);
+    } else if (typeof rec.submitStageAvg === 'function') {
       res = await rec.submitStageAvg(GAME_ID, stageAvgKey, clearMs);
     }
     if (res && res.avgMs > 0) {
@@ -60,22 +62,11 @@ async function submitStageClear(diff, stageNum, clearMs) {
   }
 }
 
-// ===== 시드 기반 난수 생성기 (Mulberry32) =====
-function createSeededRandom(seedStr) {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < seedStr.length; i++) {
-    h ^= seedStr.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  let a = h >>> 0;
-  return function () {
-    a |= 0;
-    a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const gameTimer = core.createTimer({ displayId: 'timer', intervalMs: 100 });
+const puzzleStats = core.createPuzzleStats({
+  gameId: GAME_ID,
+  storageKey: 'brain_argos_sw_stats_v1'
+});
 
 const saveGameState = (key, data) => core.saveJson(key, data);
 const loadGameState = (key) => core.loadJson(key);
@@ -347,7 +338,7 @@ function generateStage(diff, stageNum) {
   const tpl = list[chosenIdx];
   const cells = tpl.cells;
   const cellSet = new Set(cells.map(([a, b]) => cellKey(a, b)));
-  const rand = createSeededRandom(`sumaksae-v2:${diff}:${stageNum}`);
+  const rand = core.createSeededRng(`sumaksae-v2:${diff}:${stageNum}`);
 
   let assigned, groups;
   for (let attempt = 0; attempt < 200; attempt++) {
@@ -470,10 +461,6 @@ let currentMapName = '';
 let boardCells = new Set();
 let pieces = [];
 let selectedPieceId = null;
-let elapsedMs = 0;
-let timerStartPerf = 0;
-let timerBaseMs = 0;
-let timerInterval = null;
 let isCleared = false;
 let hintUsedCount = 0;
 let dragState = null;
@@ -489,9 +476,10 @@ function saveCurrentGame() {
     seedVersion: 'sumaksae-v2',
     currentDiff, currentShape, currentStageNum, currentMapName,
     boardCells: Array.from(boardCells),
-    pieces, elapsedMs, hintUsedCount
+    pieces, elapsedMs: gameTimer.getElapsedMs(), hintUsedCount
   });
 }
+
 function updateResumeUI() {
   const btn = document.getElementById('resumeBtn');
   const saved = loadGameState(SAVE_KEY);
@@ -579,7 +567,7 @@ function applyDiffRuleUI() {
 }
 
 function loadPuzzle(diff, stageNum = null, saved = null) {
-  stopTimer();
+  gameTimer.stop();
   isCleared = false;
   selectedPieceId = null;
   document.getElementById('clearModal').classList.remove('show');
@@ -591,12 +579,13 @@ function loadPuzzle(diff, stageNum = null, saved = null) {
   if (currentShape === 'hex') HEX_R = cfg.unit;
   else CELL_SIZE = cfg.unit;
 
+  let initialElapsedMs = 0;
   if (saved && saved.pieces && saved.boardCells) {
     boardCells = new Set(saved.boardCells);
     pieces = saved.pieces;
     currentStageNum = saved.currentStageNum || 1;
     currentMapName = saved.currentMapName || '';
-    elapsedMs = typeof saved.elapsedMs === 'number' ? saved.elapsedMs : 0;
+    initialElapsedMs = typeof saved.elapsedMs === 'number' ? saved.elapsedMs : 0;
     hintUsedCount = saved.hintUsedCount || 0;
   } else {
     const targetStage = stageNum !== null ? stageNum : getNextUnclearedStage(diff, 1);
@@ -605,7 +594,7 @@ function loadPuzzle(diff, stageNum = null, saved = null) {
     currentMapName = generated.mapName;
     boardCells = generated.cellSet;
     pieces = generated.genPieces;
-    elapsedMs = 0;
+    initialElapsedMs = 0;
     hintUsedCount = 0;
   }
 
@@ -620,14 +609,7 @@ function loadPuzzle(diff, stageNum = null, saved = null) {
   renderTray();
   updateStatusBadges();
 
-  timerBaseMs = elapsedMs;
-  timerStartPerf = performance.now();
-  document.getElementById('timer').textContent = formatTime(elapsedMs);
-  timerInterval = setInterval(() => {
-    if (isCleared) { stopTimer(); return; }
-    elapsedMs = timerBaseMs + (performance.now() - timerStartPerf);
-    document.getElementById('timer').textContent = formatTime(elapsedMs);
-  }, 100);
+  gameTimer.start(initialElapsedMs);
 }
 
 function computeViewBox() {
@@ -1141,8 +1123,8 @@ function checkClear() {
     return;
   }
   isCleared = true;
-  elapsedMs = timerBaseMs + (performance.now() - timerStartPerf);
-  stopTimer();
+  const elapsedMs = gameTimer.getElapsedMs();
+  gameTimer.stop();
   clearGameState(SAVE_KEY);
   updateResumeUI();
   playTone(523, 0.12); setTimeout(() => playTone(659, 0.12), 110); setTimeout(() => playTone(784, 0.2), 220);
@@ -1161,6 +1143,8 @@ function checkClear() {
 
   const clearMs = Math.floor(elapsedMs / 100) * 100;
   const bestMs = saveBestTime(currentDiff, currentStageNum, clearMs);
+  const updatedStats = puzzleStats.recordClear(currentDiff, clearMs, hintUsedCount);
+  void puzzleStats.syncCloud(updatedStats);
   submitStageClear(currentDiff, currentStageNum, clearMs);
   updateBestDisplay();
   renderOverviewCard();
@@ -1171,8 +1155,6 @@ function checkClear() {
   document.getElementById('clearBestText').textContent = formatTime(bestMs);
   document.getElementById('clearModal').classList.add('show');
 }
-
-function stopTimer() { if (timerInterval !== null) { clearInterval(timerInterval); timerInterval = null; } }
 
 function setToast(msg, isHint = false) {
   if (typeof window.baShareToast === 'function' && msg) {
@@ -1185,7 +1167,7 @@ function setToast(msg, isHint = false) {
 }
 
 function showSelectScreen() {
-  stopTimer();
+  gameTimer.stop();
   stopBgm();
   if (!isCleared && pieces.length && document.getElementById('gameScreen').classList.contains('active')) saveCurrentGame();
   document.getElementById('clearModal').classList.remove('show');
@@ -1264,3 +1246,4 @@ updateTokenDisplays();
 updateResumeUI();
 updateDiffProgress();
 renderOverviewCard();
+void puzzleStats.syncCloud();

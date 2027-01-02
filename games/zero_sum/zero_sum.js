@@ -10,6 +10,7 @@
     const clearGameState = (key) => window.BrainArgosCore.removeJson(key);
 
     const bgmController = window.BrainArgosCore.initBgm();
+    const zeroSumTimer = window.BrainArgosCore.createTimer({ displayId: 'timerEl', intervalMs: 250 });
     function toggleBgm() { bgmController.toggle(); }
     function stopBgm() { bgmController.stop(); }
     function startBgmAuto() { bgmController.startAuto(); }
@@ -27,7 +28,7 @@
         removed,
         locked,
         solutionRemove,
-        elapsedMs: Math.max(0, performance.now() - startTime)
+        elapsedMs: zeroSumTimer.getElapsedMs()
       });
     }
 
@@ -61,7 +62,7 @@
         updateResumeUI();
         return;
       }
-      clearInterval(timerInterval);
+      zeroSumTimer.stop();
       cleared = false;
       lastHintCell = null;
       clearModal.classList.remove('show');
@@ -90,7 +91,6 @@
         solutionRemove = saved.solutionRemove;
       }
       hintsUsed = saved.hintsUsed || 0;
-      startTime = performance.now() - (saved.elapsedMs || 0);
 
       if (modePill) {
         modePill.textContent = sanitizeZeroSumLabel(modeLabel, currentDiff, null);
@@ -105,8 +105,7 @@
         gameView.classList.remove('hidden');
       }
 
-      updateTimer();
-      timerInterval = setInterval(updateTimer, 250);
+      zeroSumTimer.start(saved.elapsedMs || 0);
 
       render();
       updateTokenUI();
@@ -166,6 +165,7 @@
         normalizeLegacyStage: coreStage.normalizeStage,
         recordStageClear: coreStage.recordStageClear,
         getTotalStages: coreStage.getTotalStages,
+        getNextUnclearedStage: coreStage.getNextUnclearedStage,
         updateDifficultyStageUI: coreStage.updateDifficultyStageUI,
         formatResumeLabel(saveObj) {
           const cfgMap = coreStage.getDiffConfig();
@@ -191,30 +191,15 @@
     const updateDifficultyStageUI = () => window.ZeroSumStageSystem.updateDifficultyStageUI();
 
     const ZS_STATS_KEY = 'brain_argos_zs_stats_v1';
-
-    function loadZeroSumStats() {
-      try {
-        const raw = localStorage.getItem(ZS_STATS_KEY);
-        return raw ? JSON.parse(raw) : { bestMsByDiff: {}, noHintClears: 0 };
-      } catch {
-        return { bestMsByDiff: {}, noHintClears: 0 };
-      }
-    }
-
-    function saveZeroSumStats(stats) {
-      try {
-        localStorage.setItem(ZS_STATS_KEY, JSON.stringify(stats));
-      } catch {}
-    }
+    const zeroSumStats = window.BrainArgosCore.createPuzzleStats({
+      gameId: 'zero_sum',
+      storageKey: ZS_STATS_KEY
+    });
 
     const zeroSumSidebar = window.BrainArgosCore.createSidebarController({
       gameId: 'zero_sum',
       diffNameMap: { easy: '입문 완주', normal: '보통 완주', hard: '도전 완주' }
     });
-
-    function refreshZeroSumAvgUI(diffKey, stageNum, forceRefresh = false) {
-      return zeroSumSidebar.refreshAvg(diffKey, stageNum, forceRefresh);
-    }
 
     function syncZeroSumSidebar() {
       const isPlaying = Boolean(gameView && !gameView.classList.contains('hidden'));
@@ -236,7 +221,7 @@
         totalStages: total,
         clearedCount,
         maxUnlocked,
-        stats: loadZeroSumStats()
+        stats: zeroSumStats.load()
       });
 
       const nextStageBtnEl = document.getElementById('nextStageBtn');
@@ -256,8 +241,6 @@
     let locked = []; // 힌트로 고정된 칸
     let solutionRemove = [];
     let cleared = false;
-    let startTime = 0;
-    let timerInterval = null;
     let lastHintCell = null;
 
     const introView = document.getElementById('introView');
@@ -291,13 +274,8 @@
       return window.BrainArgosCore.formatTime(ms);
     }
 
-    function updateTimer() {
-      if (cleared) return;
-      timerEl.textContent = formatTime(performance.now() - startTime);
-    }
-
     function showIntro() {
-      clearInterval(timerInterval);
+      zeroSumTimer.stop();
       clearModal.classList.remove('show');
       stopBgm();
       if (!cleared && board.length && !gameView.classList.contains('hidden')) {
@@ -335,7 +313,7 @@
     }
 
     function startNewGame() {
-      clearInterval(timerInterval);
+      zeroSumTimer.stop();
       cleared = false;
       hintsUsed = 0;
       lastHintCell = null;
@@ -343,21 +321,6 @@
 
       if (modePill) {
         modePill.textContent = sanitizeZeroSumLabel(modeLabel, currentDiff, null);
-      }
-
-      function createSeededRng(seedStr) {
-        let h = 2166136261 >>> 0;
-        for (let i = 0; i < seedStr.length; i++) {
-          h ^= seedStr.charCodeAt(i);
-          h = Math.imul(h, 16777619);
-        }
-        let state = h >>> 0;
-        return function nextRand() {
-          state = (state + 0x6d2b79f5) >>> 0;
-          let t = Math.imul(state ^ (state >>> 15), 1 | state);
-          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
       }
 
       function seededInt(rng, min, max) {
@@ -453,7 +416,7 @@
         }
 
         for (let salt = 0; salt < 1500; salt++) {
-          const rng = createSeededRng(`${baseSeed}:v6:${salt}`);
+          const rng = window.BrainArgosCore.createSeededRng(`${baseSeed}:v6:${salt}`);
 
           // 1. 지울 칸(mask) 배치: 모든 가로·세로줄에 최소 2칸 이상 남도록 보장
           const mask = Array.from({ length: size }, () => Array(size).fill(false));
@@ -602,9 +565,7 @@
       totalLinesEl.textContent = size * 2;
       updateTokenUI();
 
-      timerEl.textContent = '0분 00초';
-      startTime = performance.now();
-      timerInterval = setInterval(updateTimer, 250);
+      zeroSumTimer.start(0);
       render();
       saveCurrentGame();
 
@@ -680,6 +641,7 @@
         !cleared
       ) {
         cleared = true;
+        zeroSumTimer.stop();
         if (window.ZeroSumStageSystem) {
           window.ZeroSumStageSystem.recordStageClear(currentDiff, stage);
         }
@@ -689,43 +651,29 @@
           zsSync.clearResume();
           void zsSync.pushCloudSave(null);
         }
-        clearInterval(timerInterval);
-        const elapsedMs = Math.max(0, performance.now() - startTime);
-        const stats = loadZeroSumStats();
-        stats.bestMsByDiff = stats.bestMsByDiff || {};
-        if (typeof stats.bestMsByDiff[currentDiff] !== 'number' || elapsedMs < stats.bestMsByDiff[currentDiff]) {
-          stats.bestMsByDiff[currentDiff] = elapsedMs;
-        }
-        if (hintsUsed === 0) {
-          stats.noHintClears = (stats.noHintClears || 0) + 1;
-        }
-        saveZeroSumStats(stats);
+
+        const elapsedMs = zeroSumTimer.getElapsedMs();
+        const stats = zeroSumStats.recordClear(currentDiff, elapsedMs, hintsUsed);
         syncZeroSumSidebar();
-        if (window.BrainArgosRecords) {
-          const clearedStageKey = `${currentDiff}_${stage}`;
-          const clearedStageNum = stage;
-          void window.BrainArgosRecords.submitDiffAvg('zero_sum', clearedStageKey, elapsedMs)
-            .then(() => refreshZeroSumAvgUI(currentDiff, clearedStageNum, true));
-          void window.BrainArgosRecords.syncPuzzleStats('zero_sum', stats)
-            .then((syncRes) => {
-              if (syncRes && syncRes.ok && syncRes.stats) {
-                saveZeroSumStats(syncRes.stats);
-                syncZeroSumSidebar();
-              }
-            });
-        }
-        const elapsed = formatTime(performance.now() - startTime);
+
+        void zeroSumStats.submitAvg(currentDiff, stage, elapsedMs, zeroSumSidebar);
+        void zeroSumStats.syncCloud(stats).then((syncRes) => {
+          if (syncRes && syncRes.ok) syncZeroSumSidebar();
+        });
+
+        const elapsed = formatTime(elapsedMs);
         timerEl.textContent = elapsed;
         updateTokenUI();
 
         let rewardMsg = '';
         if (size === 6 && hintsUsed === 0) {
-          const today = getTodayStr();
-          if (localStorage.getItem(DAILY_CHALLENGE_KEY) !== today) {
-            setTokens(getTokens() + 1);
-            localStorage.setItem(DAILY_CHALLENGE_KEY, today);
+          const gotReward = window.BrainArgosCore.grantDailyReward(
+            DAILY_CHALLENGE_KEY,
+            1,
+            '6×6 무힌트 클리어 보상! 토큰 ◈1개가 지급되었습니다.'
+          );
+          if (gotReward) {
             rewardMsg = ' (+토큰 ◈1 획득!)';
-            showToast('6×6 무힌트 클리어 보상! 토큰 ◈1개가 지급되었습니다.');
           }
         }
         modalSub.textContent = `${modeLabel} ${stage}단계 완료!${rewardMsg}`;
@@ -748,24 +696,8 @@
       startNewGame();
     });
 
-    function getNextUnclearedZeroSumStage(diff, fromStage) {
-      const total = getZeroSumTotalStages(diff);
-      const progress = window.ZeroSumStageSystem ? window.ZeroSumStageSystem.loadZeroSumProgress() : null;
-      const clearedRaw = progress?.diffs?.[diff]?.cleared;
-      const clearedSet = new Set(
-        Array.isArray(clearedRaw)
-          ? clearedRaw.map(Number)
-          : (clearedRaw && typeof clearedRaw === 'object' ? Object.keys(clearedRaw).map(Number) : [])
-      );
-      for (let i = 0; i < total; i++) {
-        const s = ((fromStage - 1 + i) % total) + 1;
-        if (!clearedSet.has(s)) return s;
-      }
-      return ((fromStage - 1) % total) + 1;
-    }
-
     document.getElementById('nextStageBtn').addEventListener('click', () => {
-      stage = getNextUnclearedZeroSumStage(currentDiff, stage + 1);
+      stage = window.ZeroSumStageSystem.getNextUnclearedStage(currentDiff, stage + 1);
       startNewGame();
     });
 
@@ -855,13 +787,8 @@
     }
 
     // 4) 페이지 진입 시 구글 계정 최고 기록 자동 병합
-    (async () => {
-      if (!window.BrainArgosRecords || typeof window.BrainArgosRecords.init !== 'function') return;
-      await window.BrainArgosRecords.init();
-      const localStats = loadZeroSumStats();
-      const syncRes = await window.BrainArgosRecords.syncPuzzleStats('zero_sum', localStats);
-      if (syncRes && syncRes.ok && syncRes.stats) {
-        saveZeroSumStats(syncRes.stats);
+    void zeroSumStats.syncCloud().then((syncRes) => {
+      if (syncRes && syncRes.ok) {
         syncZeroSumSidebar();
       }
-    })();
+    });

@@ -30,6 +30,11 @@ const bgmController = core.initBgm({
   volume: 0.35,
   errorMsg: "같은 폴더에 bgm.mp3 음원 파일을 넣으면 배경음악이 재생됩니다."
 });
+const gameTimer = core.createTimer({ displayId: "timerDisplay", intervalMs: 100 });
+const puzzleStats = core.createPuzzleStats({
+  gameId: GAME_ID,
+  storageKey: "brain_argos_ro_stats_v1"
+});
 function stopBgm() { bgmController.stop(); }
 function startBgmAuto() { bgmController.startAuto(); }
 
@@ -40,10 +45,6 @@ let targetDays = 2;
 let hintsUsedCount = 0;
 let hintMode = false;
 let solvedInRound = false;
-let elapsedMs = 0;
-let timerBaseMs = 0;
-let timerStartPerf = 0;
-let timerInterval = null;
 
 let solutionDay0 = [];
 let targetBoard = [];
@@ -297,21 +298,6 @@ async function pullAndMergeCloudState() {
   }
 }
 
-function createSeededRandom(seedStr) {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < seedStr.length; i++) {
-    h ^= seedStr.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  let a = h >>> 0;
-  return () => {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 function getBestRecords() { return loadJson(BEST_KEY, {}); }
 function getNoHintSet() { return new Set(loadJson(NO_HINT_KEY, { items: [] }).items || []); }
 function getNextUnclearedStage(diff, fromStage = 1) {
@@ -387,7 +373,9 @@ async function submitStageClear(diff, stageNum, clearMs) {
   const stageAvgKey = `${diff}_${stageNum}`;
   try {
     let res = null;
-    if (typeof rec.submitStageAvg === "function") {
+    if (typeof rec.submitDiffAvg === "function") {
+      res = await rec.submitDiffAvg(GAME_ID, stageAvgKey, clearMs);
+    } else if (typeof rec.submitStageAvg === "function") {
       res = await rec.submitStageAvg(GAME_ID, stageAvgKey, clearMs);
     }
     if (res && res.avgMs > 0) {
@@ -477,7 +465,7 @@ function findSolutionsCount(size, target, targetCnt, lockedMask, lockedValues, d
 }
 
 function tryGenerate(size, days, minLocked, maxLocked, minBlack, maxBlack, minRedBlack, maxAttempts, timeLimitMs, seedBase) {
-  const rand = createSeededRandom(seedBase);
+  const rand = core.createSeededRng(seedBase);
   for (let attempts = 0; attempts < maxAttempts; attempts++) {
     const candSol = Array.from({ length: size }, () =>
       Array.from({ length: size }, () => {
@@ -511,19 +499,6 @@ function tryGenerate(size, days, minLocked, maxLocked, minBlack, maxBlack, minRe
   return null;
 }
 
-function stopTimer() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } }
-function startTimer() {
-  stopTimer();
-  timerBaseMs = elapsedMs;
-  timerStartPerf = performance.now();
-  timerDisplay.textContent = formatTimeMs(elapsedMs);
-  timerInterval = setInterval(() => {
-    if (solvedInRound) { stopTimer(); return; }
-    elapsedMs = timerBaseMs + (performance.now() - timerStartPerf);
-    timerDisplay.textContent = formatTimeMs(elapsedMs);
-  }, 100);
-}
-
 function setHintMode(active) {
   hintMode = active;
   playerGridEl.classList.toggle("hint-mode", active);
@@ -540,9 +515,6 @@ function updateTokenUI() {
 
 function saveCurrentGame(syncCloud = false) {
   if (solvedInRound || !solutionDay0.length) return;
-  const nowElapsed = timerInterval
-    ? timerBaseMs + (performance.now() - timerStartPerf)
-    : elapsedMs;
   const payload = {
     seedVersion: SEED_VERSION,
     currentDiff,
@@ -558,7 +530,7 @@ function saveCurrentGame(syncCloud = false) {
     lockedCount,
     hintsUsedCount,
     undoStack,
-    elapsedMs: Math.max(0, nowElapsed),
+    elapsedMs: gameTimer.getElapsedMs(),
     updatedAt: Date.now()
   };
   saveJson(SAVE_KEY, payload);
@@ -603,6 +575,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function generatePuzzle(stageNum = null, saved = null) {
+  gameTimer.stop();
   clearOverlay.classList.add("hidden");
   setHintMode(false);
   const cfg = DIFF_CONFIG[currentDiff];
@@ -612,13 +585,14 @@ function generatePuzzle(stageNum = null, saved = null) {
   modeBadge.className = `diff-badge ${cfg.badgeClass}`;
   targetTitleEl.textContent = `목표: ${targetDays}일차 보드`;
 
+  let initialElapsedMs = 0;
   if (saved) {
     currentStageNum = saved.currentStageNum || 1;
     solutionDay0 = saved.solutionDay0; targetBoard = saved.targetBoard;
     playerDay0 = saved.playerDay0; lockedCells = saved.lockedCells;
     hintedCells = saved.hintedCells; targetCounts = saved.targetCounts;
     lockedCount = saved.lockedCount; hintsUsedCount = saved.hintsUsedCount || 0;
-    elapsedMs = saved.elapsedMs || 0; undoStack = saved.undoStack || [];
+    initialElapsedMs = saved.elapsedMs || 0; undoStack = saved.undoStack || [];
   } else {
     currentStageNum = stageNum || getNextUnclearedStage(currentDiff, 1);
     const seedBase = `${SEED_VERSION}:${currentDiff}:${currentStageNum}`;
@@ -634,7 +608,7 @@ function generatePuzzle(stageNum = null, saved = null) {
     playerDay0 = Array.from({ length: gridSize }, (_, r) =>
       Array.from({ length: gridSize }, (_, c) => lockedCells[r][c] ? solutionDay0[r][c] : 0)
     );
-    hintsUsedCount = 0; elapsedMs = 0; undoStack = [];
+    hintsUsedCount = 0; initialElapsedMs = 0; undoStack = [];
   }
 
   solvedInRound = false;
@@ -645,7 +619,7 @@ function generatePuzzle(stageNum = null, saved = null) {
   render();
   renderOverviewCard();
   fetchStageAvg(currentDiff, currentStageNum);
-  startTimer();
+  gameTimer.start(initialElapsedMs);
   saveCurrentGame(true);
 }
 
@@ -721,8 +695,8 @@ async function checkAnswer() {
 
   if (boardMatch && countMatch) {
     solvedInRound = true;
-    elapsedMs = timerBaseMs + (performance.now() - timerStartPerf);
-    stopTimer();
+    const elapsedMs = gameTimer.getElapsedMs();
+    gameTimer.stop();
     core.removeJson(SAVE_KEY);
     updateResumeUI();
 
@@ -743,6 +717,8 @@ async function checkAnswer() {
       gotBonus = core.grantDailyReward(DAILY_BONUS_KEY, 1, "도전 무힌트 클리어! 토큰 ❖1개가 지급되었습니다.");
     }
 
+    const updatedStats = puzzleStats.recordClear(currentDiff, clearMs, hintsUsedCount);
+    void puzzleStats.syncCloud(updatedStats);
     void recordClearedStageToCloud(currentDiff, currentStageNum, clearMs);
     void syncProgressToUserSyncState(null);
     void submitStageClear(currentDiff, currentStageNum, clearMs);
@@ -764,7 +740,7 @@ async function checkAnswer() {
 
 function goToMenu() {
   stopBgm();
-  stopTimer(); setHintMode(false); clearOverlay.classList.add("hidden");
+  gameTimer.stop(); setHintMode(false); clearOverlay.classList.add("hidden");
   if (!solvedInRound && solutionDay0.length && !gameScreen.classList.contains("hidden")) saveCurrentGame(true);
   gameScreen.classList.add("hidden"); introScreen.classList.remove("hidden");
   updateTokenUI(); updateResumeUI(); updateDiffProgress();
@@ -829,3 +805,4 @@ updateTokenUI();
 updateResumeUI();
 updateDiffProgress();
 pullAndMergeCloudState();
+void puzzleStats.syncCloud();

@@ -24,6 +24,10 @@ const sidebar = core.createSidebarController({
   gameId: GAME_ID,
   diffNameMap: { easy: '입문 완주', normal: '보통 완주', hard: '도전 완주' }
 });
+const puzzleStats = core.createPuzzleStats({
+  gameId: GAME_ID,
+  storageKey: STATS_KEY
+});
 const bgmController = core.initBgm({
   audioId: 'bgmAudio',
   btnId: 'bgmBtn',
@@ -42,34 +46,6 @@ function loadGameState() { return core.loadJson(SAVE_KEY); }
 function clearGameState() { core.removeJson(SAVE_KEY); }
 function stopBgm() { bgmController.stop(); }
 function startBgmAuto() { bgmController.startAuto(); }
-
-function getNextUnclearedStage(diff, fromStage = 1) {
-  const total = stageSystem.getTotalStages(diff);
-  const prog = stageSystem.loadProgress();
-  const clearedSet = new Set(prog?.diffs?.[diff]?.cleared || []);
-  for (let i = 0; i < total; i++) {
-    const s = ((fromStage - 1 + i) % total) + 1;
-    if (!clearedSet.has(s)) return s;
-  }
-  return ((fromStage - 1) % total) + 1;
-}
-
-// ====== 시드 기반 결정적 난수 (스테이지 번호별 고정 맵) ======
-function createSeededRng(seedStr) {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < seedStr.length; i++) {
-    h ^= seedStr.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  let a = h >>> 0;
-  return function () {
-    a |= 0;
-    a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function randIntRng(rng, min, max) {
   return Math.floor(rng() * (max - min + 1)) + min;
@@ -141,7 +117,7 @@ document.getElementById('modalSnowman').innerHTML = SVG_SNOWMAN;
 function generatePuzzle(diff, stageNum) {
   const cfg = stageSystem.getDiffConfig()[diff] || FALLBACK_DIFFS[diff];
   const n = cfg.size;
-  const rng = createSeededRng(`snowball-v3-${diff}-${stageNum}`);
+  const rng = core.createSeededRng(`snowball-v3-${diff}-${stageNum}`);
 
   for (let attempt = 0; attempt < 3000; attempt++) {
     const targetTurns = randIntRng(rng, cfg.minTurns, cfg.maxTurns);
@@ -335,7 +311,7 @@ function syncSidebar(isPlaying) {
     totalStages: stageSystem.getTotalStages(currentDiff),
     clearedCount: entry.cleared.length,
     maxUnlocked: entry.maxUnlocked,
-    stats: loadStats()
+    stats: puzzleStats.load()
   });
 }
 
@@ -431,7 +407,7 @@ function startNewPuzzle(diff, stageNum = null) {
   stopRolling();
   timer.stop();
   currentDiff = diff;
-  currentStage = stageNum !== null ? stageNum : getNextUnclearedStage(diff, 1);
+  currentStage = stageNum !== null ? stageNum : stageSystem.getNextUnclearedStage(diff, 1);
   puzzle = generatePuzzle(diff, currentStage);
   size = puzzle.size;
   ramps = {};
@@ -577,29 +553,15 @@ function runSimulation() {
       clearGameState();
       stageSystem.recordStageClear(currentDiff, currentStage);
       stageSystem.updateDifficultyStageUI();
-      recordClearStat(currentDiff, elapsedMs, hintsUsed);
+      const updatedStats = puzzleStats.recordClear(currentDiff, elapsedMs, hintsUsed);
       syncSidebar(true);
       updateResumeUI();
       render();
 
-      if (window.BrainArgosRecords) {
-        const clearedStageKey = `${currentDiff}_${currentStage}`;
-        if (typeof window.BrainArgosRecords.submitDiffAvg === 'function') {
-          window.BrainArgosRecords.submitDiffAvg(GAME_ID, clearedStageKey, elapsedMs)
-            .then(() => sidebar.refreshAvg(currentDiff, currentStage, true))
-            .catch(() => { });
-        }
-        if (typeof window.BrainArgosRecords.syncPuzzleStats === 'function') {
-          window.BrainArgosRecords.syncPuzzleStats(GAME_ID, loadStats())
-            .then((syncRes) => {
-              if (syncRes && syncRes.ok && syncRes.stats) {
-                core.saveJson(STATS_KEY, syncRes.stats);
-                syncSidebar(true);
-              }
-            })
-            .catch(() => { });
-        }
-      }
+      void puzzleStats.submitAvg(currentDiff, currentStage, elapsedMs, sidebar);
+      void puzzleStats.syncCloud(updatedStats).then((res) => {
+        if (res && res.ok) syncSidebar(true);
+      });
 
       let rewardMsg = '';
       if (currentDiff === 'hard' && hintsUsed === 0) {
@@ -782,11 +744,11 @@ document.getElementById('resumeBtn').addEventListener('click', resumeSavedGame);
 document.getElementById('backBtn').addEventListener('click', showIntro);
 document.getElementById('modalBackBtn').addEventListener('click', showIntro);
 document.getElementById('newBtn').addEventListener('click', () => {
-  const nextStage = getNextUnclearedStage(currentDiff, currentStage + 1);
+  const nextStage = stageSystem.getNextUnclearedStage(currentDiff, currentStage + 1);
   startNewPuzzle(currentDiff, nextStage);
 });
 document.getElementById('nextBtn').addEventListener('click', () => {
-  const nextStage = getNextUnclearedStage(currentDiff, currentStage + 1);
+  const nextStage = stageSystem.getNextUnclearedStage(currentDiff, currentStage + 1);
   startNewPuzzle(currentDiff, nextStage);
 });
 document.getElementById('clearRampsBtn').addEventListener('click', () => {
@@ -814,3 +776,8 @@ window.addEventListener('beforeunload', () => {
 updateTokenUI();
 stageSystem.updateDifficultyStageUI();
 updateResumeUI();
+void puzzleStats.syncCloud().then((res) => {
+  if (res && res.ok && !gameView.classList.contains('hidden')) {
+    syncSidebar(true);
+  }
+});
