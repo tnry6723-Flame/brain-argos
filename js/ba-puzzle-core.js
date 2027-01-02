@@ -1,4 +1,4 @@
-// js/ba-puzzle-core.js — 브레인 아르고스 퍼즐 공용 코어 (토큰 · 저장소 · 100스테이지 · BGM · 타이머 · 사이드바)
+// js/ba-puzzle-core.js — 브레인 아르고스 퍼즐 공용 코어 (토큰 · 저장소 · 시드난수 · 100스테이지 · 통계 · BGM · 타이머 · 사이드바)
 (() => {
   const TOKEN_KEY = 'brain_argos_tokens';
   let toastTimer = null;
@@ -81,6 +81,24 @@
     setTokens(getTokens() + amount);
     if (toastMsg) showToast(toastMsg);
     return true;
+  }
+
+  // 공용 시드 기반 결정적 난수 생성기 (FNV-1a + Mulberry32)
+  function createSeededRng(seedStr) {
+    const str = String(seedStr ?? '');
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    let a = h >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
   }
 
   // ====== 2) 100스테이지 순차 해금 시스템 ======
@@ -185,6 +203,19 @@
       return (cfg && Number(cfg.totalStages)) || 100;
     }
 
+    function getNextUnclearedStage(diffKey, fromStage = 1) {
+      const total = getTotalStages(diffKey);
+      const progress = loadProgress();
+      const cleared = progress?.diffs?.[diffKey]?.cleared || [];
+      const clearedSet = new Set(cleared.map(Number));
+      const start = Math.max(1, Number(fromStage) || 1);
+      for (let i = 0; i < total; i++) {
+        const s = ((start - 1 + i) % total) + 1;
+        if (!clearedSet.has(s)) return s;
+      }
+      return ((start - 1) % total) + 1;
+    }
+
     function updateDifficultyStageUI() {
       const progress = loadProgress();
       document.querySelectorAll('[data-diff-stage]').forEach((el) => {
@@ -211,6 +242,7 @@
       normalizeStage,
       recordStageClear,
       getTotalStages,
+      getNextUnclearedStage,
       updateDifficultyStageUI
     };
   }
@@ -383,6 +415,87 @@
     };
   }
 
+  // ====== 6) 공용 퍼즐 통계(최고 기록 · 무힌트 · 클라우드 병합 · 평균 제출) ======
+  function createPuzzleStats({ gameId, storageKey }) {
+    function normalize(raw) {
+      const bestSrc = (raw && raw.bestMsByDiff && typeof raw.bestMsByDiff === 'object') ? raw.bestMsByDiff : {};
+      const bestMsByDiff = {};
+      Object.entries(bestSrc).forEach(([k, v]) => {
+        const n = Number(v);
+        if (Number.isFinite(n) && n > 0) bestMsByDiff[k] = Math.floor(n);
+      });
+      return {
+        bestMsByDiff,
+        noHintClears: Math.max(0, Number(raw && raw.noHintClears) || 0)
+      };
+    }
+
+    function load() {
+      return normalize(loadJson(storageKey));
+    }
+
+    function save(stats) {
+      const clean = normalize(stats);
+      saveJson(storageKey, clean);
+      return clean;
+    }
+
+    function recordClear(diffKey, elapsedMs, hintsUsed = 0) {
+      const stats = load();
+      const ms = Math.floor(Math.max(0, Number(elapsedMs) || 0));
+      const prev = stats.bestMsByDiff[diffKey];
+      if (ms > 0 && (typeof prev !== 'number' || ms < prev)) {
+        stats.bestMsByDiff[diffKey] = ms;
+      }
+      if (Number(hintsUsed) === 0) {
+        stats.noHintClears += 1;
+      }
+      return save(stats);
+    }
+
+    async function syncCloud(localStats = null) {
+      const base = localStats ? normalize(localStats) : load();
+      const rec = window.BrainArgosRecords;
+      if (!rec || typeof rec.syncPuzzleStats !== 'function') {
+        return { ok: false, stats: base };
+      }
+      try {
+        if (typeof rec.init === 'function') await rec.init();
+        const res = await rec.syncPuzzleStats(gameId, base);
+        if (res && res.ok && res.stats) {
+          return { ok: true, stats: save(res.stats) };
+        }
+        return { ok: false, stats: base };
+      } catch (err) {
+        console.warn(`[${gameId}] 퍼즐 통계 클라우드 동기화 실패:`, err);
+        return { ok: false, stats: base };
+      }
+    }
+
+    async function submitAvg(diffKey, stageNum, elapsedMs, sidebar = null) {
+      const rec = window.BrainArgosRecords;
+      if (!rec || typeof rec.submitDiffAvg !== 'function') return null;
+      try {
+        const res = await rec.submitDiffAvg(gameId, `${diffKey}_${stageNum}`, elapsedMs);
+        if (sidebar && typeof sidebar.refreshAvg === 'function') {
+          await sidebar.refreshAvg(diffKey, stageNum, true);
+        }
+        return res;
+      } catch (err) {
+        console.warn(`[${gameId}] 스테이지 평균 제출 실패:`, err);
+        return null;
+      }
+    }
+
+    return {
+      load,
+      save,
+      recordClear,
+      syncCloud,
+      submitAvg
+    };
+  }
+
   window.BrainArgosCore = {
     TOKEN_KEY,
     saveJson,
@@ -395,9 +508,11 @@
     showToast,
     formatTime,
     grantDailyReward,
+    createSeededRng,
     createStageSystem,
     initBgm,
     createTimer,
-    createSidebarController
+    createSidebarController,
+    createPuzzleStats
   };
 })();
