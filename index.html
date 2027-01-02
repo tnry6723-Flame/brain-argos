@@ -1268,6 +1268,63 @@
         display: none !important;
       }
     }
+
+    /* 7단계: 인앱 브라우저 외부 열기 안내 배너 */
+    .inapp-banner {
+      display: none;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.16), rgba(96, 165, 250, 0.14));
+      border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 10px 0;
+    }
+
+    .inapp-banner.show {
+      display: block;
+    }
+
+    .inapp-banner-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: #fde68a;
+    }
+
+    .inapp-open-btn {
+      background: var(--gold);
+      color: #0b0e14;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* 7단계: 모바일 전용 구글 로그인 버튼 (PC에서는 숨김) */
+    .mobile-google-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background-color: #ffffff;
+      color: #1f2937;
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    @media (max-width: 640px) {
+      .mobile-google-btn.show {
+        display: inline-flex;
+      }
+    }
   </style>
 </head>
 
@@ -1301,6 +1358,14 @@
       </nav>
     </div>
   </header>
+  
+  <!-- 인앱 브라우저 외부 열기 안내 배너 -->
+  <div id="inappBanner" class="inapp-banner" role="region" aria-label="외부 브라우저 안내">
+    <div class="container inapp-banner-inner">
+      <span>⚠️ 앱 내 브라우저에서는 구글 로그인이 차단될 수 있습니다.</span>
+      <button type="button" id="btnOpenExternalBrowser" class="inapp-open-btn">크롬 / 사파리로 열기</button>
+    </div>
+  </div>
 
   <main class="container">
     <section class="hero">
@@ -1314,6 +1379,19 @@
         <button class="player-btn accent" id="btnOpenNick">👤 닉네임 설정</button>
         <button class="player-btn" id="btnOpenMyRecords">📋 내 기록 보기</button>
         <button class="player-btn" id="btnOpenHallOfFame">🏆 명예의 전당</button>
+        <button type="button" id="mobile-google-btn" class="mobile-google-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4"
+              d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z" />
+            <path fill="#34A853"
+              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z" />
+            <path fill="#FBBC05"
+              d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z" />
+            <path fill="#EA4335"
+              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
+          </svg>
+          <span>구글 로그인</span>
+        </button>
       </div>
     </section>
 
@@ -2007,7 +2085,7 @@
     }
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/records.js?v=20270102"></script>
+  <script src="js/records.js?v=20270102_2"></script>
   <!-- 닉네임 설정 모달 -->
   <div class="ba-modal-backdrop" id="nickModal">
     <div class="ba-modal">
@@ -2214,6 +2292,22 @@
         refreshNickButton(window.BrainArgosRecords.getProfile());
       }
 
+      function initInAppBanner() {
+        const banner = document.getElementById('inappBanner');
+        const openBtn = document.getElementById('btnOpenExternalBrowser');
+        if (!banner || !window.BrainArgosRecords?.isInAppBrowser) return;
+
+        if (window.BrainArgosRecords.isInAppBrowser()) {
+          banner.classList.add('show');
+        }
+        if (openBtn && !openBtn.dataset.bound) {
+          openBtn.dataset.bound = '1';
+          openBtn.addEventListener('click', () => {
+            window.BrainArgosRecords.blockIfInAppBrowser();
+          });
+        }
+      }
+
       async function setupGoogleAuthUI() {
         const unlinkedView = document.getElementById('google-unlinked-view');
         const linkedView = document.getElementById('google-linked-view');
@@ -2222,8 +2316,11 @@
         const btnSignOut = document.getElementById('btn-signout-google');
         const headerBtn = document.getElementById('header-google-btn');
         const headerText = document.getElementById('header-google-text');
+        const mobileBtn = document.getElementById('mobile-google-btn');
 
         if (!window.BrainArgosRecords) return { linked: false, email: null };
+
+        initInAppBanner();
 
         await window.BrainArgosRecords.init();
         const status = await window.BrainArgosRecords.getGoogleLinkStatus();
@@ -2261,7 +2358,20 @@
           }
         }
 
-        // 3) 모달 안 버튼 이벤트 연결
+        // 3) 모바일 전용 구글 로그인 버튼 UI 갱신 (미연동 시에만 노출)
+        if (mobileBtn) {
+          mobileBtn.classList.toggle('show', !status.linked);
+          if (!mobileBtn.dataset.bound) {
+            mobileBtn.dataset.bound = '1';
+            mobileBtn.addEventListener('click', async () => {
+              mobileBtn.disabled = true;
+              const res = await window.BrainArgosRecords.loginOrLinkGoogle();
+              if (res && !res.ok) mobileBtn.disabled = false;
+            });
+          }
+        }
+
+        // 4) 모달 안 구글 로그인 / 심플 로그아웃 이벤트 연결
         if (btnLink && !btnLink.dataset.bound) {
           btnLink.dataset.bound = '1';
           btnLink.addEventListener('click', async () => {
@@ -2274,9 +2384,9 @@
         if (btnSignOut && !btnSignOut.dataset.bound) {
           btnSignOut.dataset.bound = '1';
           btnSignOut.addEventListener('click', async () => {
-            if (!confirm('현재 구글 계정에서 로그아웃할까요?\n저장된 기록은 안전하게 유지되며, 언제든 다시 불러올 수 있습니다.')) return;
+            if (!confirm('로그아웃할까요?\n클라우드 기록은 안전하게 보관되며, 다시 로그인하면 불러올 수 있습니다.')) return;
             btnSignOut.disabled = true;
-            const res = await window.BrainArgosRecords.signOutGoogle();
+            const res = await window.BrainArgosRecords.signOutGoogle({ clearLocalData: true });
             if (res && !res.ok) {
               alert('로그아웃 실패: ' + (res.message || '오류가 발생했습니다.'));
               btnSignOut.disabled = false;
