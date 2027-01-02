@@ -57,7 +57,8 @@
       transition: max-width 0.2s ease;
     }
 
-    .app.wide {
+    .app.wide,
+    .app.is-playing {
       max-width: 1020px;
     }
 
@@ -108,6 +109,23 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .side-progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .side-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 100%);
+      transition: width 0.25s ease;
+    }
+
     .side-grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -131,6 +149,24 @@
     .side-mini-val {
       font-size: 14px;
       font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .side-stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .side-stat-row strong {
+      font-size: 14px;
       color: var(--text);
       font-variant-numeric: tabular-nums;
     }
@@ -221,6 +257,38 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+    }
+
+    .home-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      text-decoration: none;
+      background: rgba(17, 26, 46, 0.85);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .home-link-btn:hover {
+      background: var(--surface-2);
+      border-color: #60a5fa;
+      color: #bfdbfe;
+    }
+
+    .stage-pill {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.01em;
+      margin-right: 2px;
+      white-space: nowrap;
     }
 
     .brand {
@@ -344,6 +412,52 @@
       color: var(--muted);
     }
 
+    .diff-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .diff-progress {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .diff-prog-track {
+      flex: 1;
+      max-width: 160px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(11, 18, 32, 0.78);
+      border: 1px solid rgba(37, 51, 82, 0.75);
+      overflow: hidden;
+    }
+
+    .diff-prog-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6, #60a5fa);
+      transition: width 0.25s ease;
+    }
+
+    .diff-prog-fill.normal {
+      background: linear-gradient(90deg, #10b981, #34d399);
+    }
+
+    .diff-prog-fill.hard {
+      background: linear-gradient(90deg, #eab308, #facc15);
+    }
+
+    .diff-prog-text {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
     .diff-badge {
       font-size: 12px;
       font-weight: 700;
@@ -400,8 +514,28 @@
     }
 
     .mode-pill {
-      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 12.5px;
       font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      white-space: nowrap;
+    }
+
+    .mode-pill.normal {
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .mode-pill.hard {
+      background: var(--gold-bg);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
     }
 
     .timer-box {
@@ -438,31 +572,48 @@
       vertical-align: -2px;
     }
 
-    .stats {
+    .status-strip {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px 14px;
       margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .status-metrics {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
       font-size: 13px;
       color: var(--muted);
-      gap: 8px;
-      flex-wrap: wrap;
       font-variant-numeric: tabular-nums;
     }
 
-    .stats strong {
+    .metric-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    .status-metrics strong {
       color: var(--text);
     }
 
-    .stats strong.match {
+    .status-metrics strong.match {
       color: var(--ok);
     }
 
-    .stats strong.warn {
+    .status-metrics strong.warn {
       color: #fcd34d;
     }
 
@@ -924,7 +1075,7 @@
     <section id="introView" class="panel">
       <div class="intro-top">
         <div class="brand-row">
-          <div class="brand">Brain Argos · Deduction</div>
+          <a href="../../index.html" class="home-link-btn" title="브레인 아르고스 홈으로">← 브레인 아르고스</a>
           <span class="original-badge">ORIGINAL</span>
         </div>
         <div class="token-pill">◈ <span class="token-value">0</span></div>
@@ -945,27 +1096,44 @@
 
       <div class="diff-list">
         <button class="diff-card easy" data-diff="easy">
-          <div>
+          <div class="diff-info">
             <div class="diff-name">5×5 입문</div>
-            <div class="diff-sub">경사판 2~3개 · 눈(+1) 기본 반사 설계</div>
+            <div class="diff-sub">100스테이지 · 경사판 2~3개 · 눈(+1) 기본 반사 설계</div>
+            <div class="diff-progress">
+              <div class="diff-prog-track">
+                <div class="diff-prog-fill easy" data-diff-bar="easy"></div>
+              </div>
+              <span class="diff-prog-text" data-diff-stage="easy">0 / 100</span>
+            </div>
           </div>
           <span class="diff-badge">입문</span>
         </button>
         <button class="diff-card normal" data-diff="normal">
-          <div>
+          <div class="diff-info">
             <div class="diff-name">6×6 보통</div>
-            <div class="diff-sub">경사판 4~5개 · 화덕(-1)·바위 등장</div>
+            <div class="diff-sub">100스테이지 · 경사판 4~5개 · 화덕(-1)·바위 등장</div>
+            <div class="diff-progress">
+              <div class="diff-prog-track">
+                <div class="diff-prog-fill normal" data-diff-bar="normal"></div>
+              </div>
+              <span class="diff-prog-text" data-diff-stage="normal">0 / 100</span>
+            </div>
           </div>
           <span class="diff-badge">보통</span>
         </button>
         <button class="diff-card hard" data-diff="hard">
-          <div>
+          <div class="diff-info">
             <div class="diff-name">7×7 도전</div>
-            <div class="diff-sub">경사판 6~8개 · 바위·화덕·문 · 무힌트 시 토큰 +1 (일 1회)</div>
+            <div class="diff-sub">100스테이지 · 경사판 6~8개 · 무힌트 시 토큰 +1 (일 1회)</div>
+            <div class="diff-progress">
+              <div class="diff-prog-track">
+                <div class="diff-prog-fill hard" data-diff-bar="hard"></div>
+              </div>
+              <span class="diff-prog-text" data-diff-stage="hard">0 / 100</span>
+            </div>
           </div>
           <span class="diff-badge">도전</span>
         </button>
-      </div>
     </section>
 
     <!-- 2. 게임 화면 -->
@@ -978,18 +1146,21 @@
         <div class="header-right">
           <button id="bgmBtn" class="btn icon-only" type="button" title="배경음악 켜기/끄기" aria-label="배경음악 켜기/끄기">♪</button>
           <div class="token-pill">◈ <span class="token-value">0</span></div>
-          <div id="timerEl" class="timer-box">00:00</div>
         </div>
+      </div>
+
+      <div class="status-strip">
+        <div class="status-metrics">
+          <strong id="stageHash" class="stage-pill">#1</strong>
+          <span class="metric-pill">배치한 판 <strong id="rampsUsedEl">0</strong> / <strong id="rampsMaxEl">3</strong></span>
+          <span class="metric-pill">목표 크기 <strong id="targetSizeEl" class="warn">3</strong></span>
+          <span class="metric-pill">현재 크기 <strong id="curSizeEl">1</strong></span>
+        </div>
+        <div id="timerEl" class="timer-box">00:00</div>
       </div>
 
       <div class="game-layout">
         <div class="game-main">
-          <div class="stats">
-            <span>배치한 판: <strong id="rampsUsedEl">0</strong> / <strong id="rampsMaxEl">3</strong></span>
-            <span>목표 크기: <strong id="targetSizeEl" class="warn">3</strong></span>
-            <span>현재 크기: <strong id="curSizeEl">1</strong></span>
-          </div>
-
           <div class="board-wrap">
             <div id="grid" class="grid"></div>
           </div>
@@ -1006,18 +1177,25 @@
           <div class="side-card">
             <div class="side-card-title">설원 현황</div>
             <div class="side-kpi-row">
-              <span>보유 토큰</span>
-              <strong>◈ <span class="token-value">0</span></strong>
+              <span id="sideDiffLabel">입문 완주</span>
+              <strong id="sideProgressText">0 / 100</strong>
+            </div>
+            <div class="side-progress-track">
+              <div id="sideProgressBar" class="side-progress-fill"></div>
             </div>
             <div class="side-grid-2">
               <div class="side-mini-box">
-                <div class="side-mini-label">목표 크기</div>
-                <div id="sideTargetSize" class="side-mini-val">3</div>
+                <div class="side-mini-label">내 최고 기록</div>
+                <div id="sideBestTime" class="side-mini-val">-</div>
               </div>
               <div class="side-mini-box">
-                <div class="side-mini-label">경사판 한도</div>
-                <div id="sideMaxRamps" class="side-mini-val">3개</div>
+                <div class="side-mini-label">유저 평균</div>
+                <div id="sideAvgTime" class="side-mini-val">집계 중</div>
               </div>
+            </div>
+            <div class="side-stat-row">
+              <span>무힌트 완주</span>
+              <strong id="sideNoHintCount">0개</strong>
             </div>
           </div>
 

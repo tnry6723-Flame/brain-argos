@@ -1,35 +1,87 @@
-// snowball.js — 스노우볼 (공용 코어 연동)
+// snowball.js — 스노우볼 (ba-puzzle-core.js 100% 연동)
 const core = window.BrainArgosCore;
 
+const GAME_ID = 'snowball';
 const DAILY_REWARD_KEY = 'brain_argos_sb2_hard_reward_date';
 const SAVE_KEY = 'brain_argos_sb2_save';
+const STATS_KEY = 'brain_argos_sb2_stats';
+const STAGE_STORAGE_KEY = 'brain_argos_sb2_stage_progress_v1';
 
-const getTokens = () => core.getTokens();
-function setTokens(n) {
-  core.setTokens(n);
-  updateTokenUI();
-}
-function showToast(msg) {
-  core.showToast(msg);
-}
-function saveGameState(data) {
-  core.saveJson(SAVE_KEY, data);
-}
-function loadGameState() {
-  return core.loadJson(SAVE_KEY, null);
-}
-function clearGameState() {
-  core.removeJson(SAVE_KEY);
-}
+const FALLBACK_DIFFS = {
+  easy: { label: '5×5 입문', size: 5, totalStages: 100, rewardOnNoHint: false, minTurns: 2, maxTurns: 3, fireCount: 0, extraSnow: 4, rockCount: 0 },
+  normal: { label: '6×6 보통', size: 6, totalStages: 100, rewardOnNoHint: false, minTurns: 4, maxTurns: 5, fireCount: 2, extraSnow: 7, rockCount: 3 },
+  hard: { label: '7×7 도전', size: 7, totalStages: 100, rewardOnNoHint: true, minTurns: 6, maxTurns: 8, fireCount: 4, extraSnow: 11, rockCount: 6 }
+};
 
+// 공동주방 모듈 연결
+const stageSystem = core.createStageSystem({
+  gameId: GAME_ID,
+  storageKey: STAGE_STORAGE_KEY,
+  fallbackDiffs: FALLBACK_DIFFS
+});
+const timer = core.createTimer({ displayId: 'timerEl', intervalMs: 250 });
+const sidebar = core.createSidebarController({
+  gameId: GAME_ID,
+  diffNameMap: { easy: '입문 완주', normal: '보통 완주', hard: '도전 완주' }
+});
 const bgmController = core.initBgm({
   audioId: 'bgmAudio',
   btnId: 'bgmBtn',
   volume: 0.35,
   errorMsg: '같은 폴더에 bgm.mp3 음원 파일을 넣으면 배경음악이 재생됩니다.'
 });
+
+const getTokens = () => core.getTokens();
+function setTokens(n) {
+  core.setTokens(n);
+  updateTokenUI();
+}
+function showToast(msg) { core.showToast(msg); }
+function saveGameState(data) { core.saveJson(SAVE_KEY, data); }
+function loadGameState() { return core.loadJson(SAVE_KEY); }
+function clearGameState() { core.removeJson(SAVE_KEY); }
 function stopBgm() { bgmController.stop(); }
 function startBgmAuto() { bgmController.startAuto(); }
+
+function getNextUnclearedStage(diff, fromStage = 1) {
+  const total = stageSystem.getTotalStages(diff);
+  const prog = stageSystem.loadProgress();
+  const clearedSet = new Set(prog?.diffs?.[diff]?.cleared || []);
+  for (let i = 0; i < total; i++) {
+    const s = ((fromStage - 1 + i) % total) + 1;
+    if (!clearedSet.has(s)) return s;
+  }
+  return ((fromStage - 1) % total) + 1;
+}
+
+// ====== 시드 기반 결정적 난수 (스테이지 번호별 고정 맵) ======
+function createSeededRng(seedStr) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  let a = h >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function randIntRng(rng, min, max) {
+  return Math.floor(rng() * (max - min + 1)) + min;
+}
+
+function shuffleWithRng(arr, rng) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
 // 방향 상수: 0=위, 1=오른쪽, 2=아래, 3=왼쪽
 const DR = [-1, 0, 1, 0];
@@ -86,24 +138,15 @@ const SVG_SNOWMAN = `
 
 document.getElementById('modalSnowman').innerHTML = SVG_SNOWMAN;
 
-const DIFF_CONFIG = {
-  easy: { label: '5×5 입문', size: 5, minTurns: 2, maxTurns: 3, fireCount: 0, gateCount: 0, extraSnow: 4, rockCount: 0 },
-  normal: { label: '6×6 보통', size: 6, minTurns: 4, maxTurns: 5, fireCount: 2, gateCount: 1, extraSnow: 7, rockCount: 3 },
-  hard: { label: '7×7 도전', size: 7, minTurns: 6, maxTurns: 8, fireCount: 4, gateCount: 2, extraSnow: 12, rockCount: 6 }
-};
-
-function randInt(min, max) {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
-function generatePuzzle(diff) {
-  const cfg = DIFF_CONFIG[diff];
+function generatePuzzle(diff, stageNum) {
+  const cfg = stageSystem.getDiffConfig()[diff] || FALLBACK_DIFFS[diff];
   const n = cfg.size;
+  const rng = createSeededRng(`snowball-v3-${diff}-${stageNum}`);
 
   for (let attempt = 0; attempt < 3000; attempt++) {
-    const targetTurns = randInt(cfg.minTurns, cfg.maxTurns);
-    const startDir = randInt(0, 3);
-    const start = [randInt(0, n - 1), randInt(0, n - 1)];
+    const targetTurns = randIntRng(rng, cfg.minTurns, cfg.maxTurns);
+    const startDir = randIntRng(rng, 0, 3);
+    const start = [randIntRng(rng, 0, n - 1), randIntRng(rng, 0, n - 1)];
 
     const visited = Array.from({ length: n }, () => Array(n).fill(false));
     const solutionRamps = {};
@@ -126,7 +169,7 @@ function generatePuzzle(diff) {
       }
       if (!validSteps.length) { ok = false; break; }
 
-      const stepLen = validSteps[randInt(0, validSteps.length - 1)];
+      const stepLen = validSteps[randIntRng(rng, 0, validSteps.length - 1)];
       for (let s = 1; s <= stepLen; s++) {
         curR += DR[curDir];
         curC += DC[curDir];
@@ -142,7 +185,7 @@ function generatePuzzle(diff) {
           return nr >= 0 && nr < n && nc >= 0 && nc < n && !visited[nr][nc];
         });
         if (!usable.length) { ok = false; break; }
-        const nextDir = usable[randInt(0, usable.length - 1)];
+        const nextDir = usable[randIntRng(rng, 0, usable.length - 1)];
         solutionRamps[`${curR},${curC}`] = getRampType(curDir, nextDir);
         curDir = nextDir;
         turns++;
@@ -153,22 +196,16 @@ function generatePuzzle(diff) {
 
     const goal = [curR, curC];
     const tiles = Array.from({ length: n }, () => Array(n).fill('empty'));
-    const gateLimits = Array.from({ length: n }, () => Array(n).fill(0));
-
     const straightCells = pathCells.slice(1, -1).filter(([r, c]) => !solutionRamps[`${r},${c}`]);
+
     let ballSizeSim = 1;
     let firesPlaced = 0;
-    let gatesPlaced = 0;
 
     for (const [r, c] of straightCells) {
-      if (firesPlaced < cfg.fireCount && ballSizeSim >= 2 && Math.random() < 0.32) {
+      if (firesPlaced < cfg.fireCount && ballSizeSim >= 2 && rng() < 0.32) {
         tiles[r][c] = 'fire';
         ballSizeSim--;
         firesPlaced++;
-      } else if (gatesPlaced < cfg.gateCount && Math.random() < 0.25) {
-        tiles[r][c] = 'gate';
-        gateLimits[r][c] = Math.max(1, ballSizeSim);
-        gatesPlaced++;
       } else {
         tiles[r][c] = 'snow';
         ballSizeSim++;
@@ -178,24 +215,31 @@ function generatePuzzle(diff) {
     if (ballSizeSim < 1) continue;
     const targetSize = ballSizeSim;
 
-    let extra = 0;
-    let rocks = 0;
+    const unvisited = [];
     for (let r = 0; r < n; r++) {
       for (let c = 0; c < n; c++) {
-        if (visited[r][c]) continue;
-        const roll = Math.random();
-        if (rocks < cfg.rockCount && roll < 0.22) {
-          tiles[r][c] = 'rock';
-          rocks++;
-        } else if (extra < cfg.extraSnow && roll < 0.62) {
-          tiles[r][c] = Math.random() < 0.65 ? 'snow' : 'fire';
-          extra++;
-        }
+        if (!visited[r][c]) unvisited.push([r, c]);
+      }
+    }
+    shuffleWithRng(unvisited, rng);
+
+    let rocks = 0;
+    let extra = 0;
+    for (const [r, c] of unvisited) {
+      if (rocks < cfg.rockCount) {
+        tiles[r][c] = 'rock';
+        rocks++;
+      } else if (extra < cfg.extraSnow) {
+        tiles[r][c] = (cfg.fireCount > 0 && rng() < 0.35) ? 'fire' : 'snow';
+        extra++;
+      } else {
+        break;
       }
     }
 
     return {
       diff,
+      stageNum,
       label: cfg.label,
       size: n,
       start,
@@ -203,35 +247,31 @@ function generatePuzzle(diff) {
       goal,
       targetSize,
       tiles,
-      gateLimits,
       solutionRamps,
       maxRamps: Object.keys(solutionRamps).length
     };
   }
 
   return {
-    diff: 'easy',
-    label: '5×5 입문',
-    size: 5,
+    diff,
+    stageNum,
+    label: cfg.label,
+    size: n,
     start: [0, 0],
     startDir: 1,
-    goal: [4, 4],
+    goal: [n - 1, n - 1],
     targetSize: 3,
-    tiles: [
-      ['empty', 'snow', 'empty', 'empty', 'empty'],
-      ['empty', 'empty', 'empty', 'empty', 'empty'],
-      ['empty', 'empty', 'empty', 'snow', 'empty'],
-      ['empty', 'empty', 'empty', 'empty', 'empty'],
-      ['empty', 'empty', 'empty', 'empty', 'empty']
-    ],
-    gateLimits: Array.from({ length: 5 }, () => Array(5).fill(0)),
-    solutionRamps: { '0,4': '\\', '2,4': '/', '2,2': '\\', '4,2': '/' },
+    tiles: Array.from({ length: n }, (_, r) =>
+      Array.from({ length: n }, (_, c) => ((r === 0 && c === 1) || (r === 2 && c === n - 2) ? 'snow' : 'empty'))
+    ),
+    solutionRamps: { [`0,${n - 1}`]: '\\', [`2,${n - 1}`]: '/', [`2,2`]: '\\', [`${n - 1},2`]: '/' },
     maxRamps: 4
   };
 }
 
 // ====== 게임 상태 ======
 let currentDiff = 'easy';
+let currentStage = 1;
 let puzzle = null;
 let size = 5;
 let ramps = {};
@@ -245,14 +285,11 @@ let trailSet = new Set();
 let meltedSet = new Set();
 let hintsUsed = 0;
 let cleared = false;
-let startTime = 0;
-let timerInterval = null;
 
 const introView = document.getElementById('introView');
 const gameView = document.getElementById('gameView');
 const gridEl = document.getElementById('grid');
 const modePill = document.getElementById('modePill');
-const timerEl = document.getElementById('timerEl');
 const rampsUsedEl = document.getElementById('rampsUsedEl');
 const rampsMaxEl = document.getElementById('rampsMaxEl');
 const targetSizeEl = document.getElementById('targetSizeEl');
@@ -260,24 +297,51 @@ const curSizeEl = document.getElementById('curSizeEl');
 const rollBtn = document.getElementById('rollBtn');
 const hintBtn = document.getElementById('hintBtn');
 const clearModal = document.getElementById('clearModal');
-const appEl = document.querySelector('.app');
-const sideTargetSizeEl = document.getElementById('sideTargetSize');
-const sideMaxRampsEl = document.getElementById('sideMaxRamps');
 
-function setWideLayout(enabled) {
-  if (appEl) appEl.classList.toggle('wide', Boolean(enabled));
+function loadStats() {
+  const saved = core.loadJson(STATS_KEY);
+  const bestMsByDiff = (saved && saved.bestMsByDiff && typeof saved.bestMsByDiff === 'object')
+    ? saved.bestMsByDiff
+    : { easy: null, normal: null, hard: null };
+  return {
+    bestMsByDiff: {
+      easy: typeof bestMsByDiff.easy === 'number' ? bestMsByDiff.easy : null,
+      normal: typeof bestMsByDiff.normal === 'number' ? bestMsByDiff.normal : null,
+      hard: typeof bestMsByDiff.hard === 'number' ? bestMsByDiff.hard : null
+    },
+    noHintClears: Number(saved && saved.noHintClears) || 0
+  };
 }
-function formatTime(ms) {
-  return core.formatTime(ms);
+
+function recordClearStat(diff, elapsedMs, usedHints) {
+  const stats = loadStats();
+  const prevBest = stats.bestMsByDiff[diff];
+  if (prevBest === null || elapsedMs < prevBest) {
+    stats.bestMsByDiff[diff] = Math.floor(elapsedMs);
+  }
+  if (usedHints === 0) {
+    stats.noHintClears += 1;
+  }
+  core.saveJson(STATS_KEY, stats);
 }
-function updateTimer() {
-  if (!cleared) timerEl.textContent = formatTime(performance.now() - startTime);
+
+function syncSidebar(isPlaying) {
+  const prog = stageSystem.loadProgress();
+  const entry = prog?.diffs?.[currentDiff] || { maxUnlocked: 1, cleared: [] };
+  sidebar.render({
+    isPlaying,
+    diffKey: currentDiff,
+    stageNum: currentStage,
+    totalStages: stageSystem.getTotalStages(currentDiff),
+    clearedCount: entry.cleared.length,
+    maxUnlocked: entry.maxUnlocked,
+    stats: loadStats()
+  });
 }
+
 function updateTokenUI() {
-  const count = getTokens();
-  document.querySelectorAll('.token-value').forEach(el => { el.textContent = count; });
   core.updateTokenUI();
-  if (hintBtn) hintBtn.disabled = cleared || isRolling || count <= 0;
+  if (hintBtn) hintBtn.disabled = cleared || isRolling || getTokens() <= 0;
 }
 
 function updateRollButton() {
@@ -306,32 +370,40 @@ function resetBallPosition() {
 function saveCurrentGame() {
   if (cleared || !puzzle) return;
   saveGameState({
-    seedVersion: 'snowball-v2',
-    currentDiff, puzzle, size, ramps, lockedHints, hintsUsed,
-    elapsedMs: Math.max(0, performance.now() - startTime)
+    seedVersion: 'snowball-v3',
+    currentDiff, currentStage, puzzle, size, ramps, lockedHints, hintsUsed,
+    elapsedMs: timer.getElapsedMs()
   });
 }
 
 function updateResumeUI() {
   const btn = document.getElementById('resumeBtn');
   const saved = loadGameState();
-  if (!saved || !saved.puzzle) { btn.classList.add('hidden'); return; }
-  document.getElementById('resumeTitle').textContent = `이어하기 · ${saved.puzzle.label}`;
+  if (!saved || !saved.puzzle || saved.seedVersion !== 'snowball-v3') {
+    btn.classList.add('hidden');
+    return;
+  }
+  const st = stageSystem.normalizeStage(saved, saved.currentDiff);
+  document.getElementById('resumeTitle').textContent = `이어하기 · ${saved.puzzle.label} #${st}`;
   document.getElementById('resumeSub').textContent =
-    `경과 ${formatTime(saved.elapsedMs || 0)} · 배치 ${Object.keys(saved.ramps || {}).length}/${saved.puzzle.maxRamps}`;
+    `경과 ${core.formatTime(saved.elapsedMs || 0)} · 배치 ${Object.keys(saved.ramps || {}).length}/${saved.puzzle.maxRamps}`;
   btn.classList.remove('hidden');
 }
 
 function resumeSavedGame() {
   const saved = loadGameState();
-  if (!saved || !saved.puzzle) { updateResumeUI(); return; }
+  if (!saved || !saved.puzzle || saved.seedVersion !== 'snowball-v3') {
+    updateResumeUI();
+    return;
+  }
   stopRolling();
-  clearInterval(timerInterval);
+  timer.stop();
   cleared = false;
   hasFailed = false;
   clearModal.classList.remove('show');
 
   currentDiff = saved.currentDiff;
+  currentStage = stageSystem.normalizeStage(saved, currentDiff);
   puzzle = saved.puzzle;
   size = saved.size;
   ramps = saved.ramps || {};
@@ -343,24 +415,24 @@ function resumeSavedGame() {
   meltedSet.clear();
 
   modePill.textContent = puzzle.label;
+  modePill.className = `mode-pill ${currentDiff}`;
   introView.classList.add('hidden');
   gameView.classList.remove('hidden');
-  setWideLayout(true);
+  syncSidebar(true);
   updateRollButton();
   updateTokenUI();
 
-  startTime = performance.now() - (saved.elapsedMs || 0);
-  timerEl.textContent = formatTime(saved.elapsedMs || 0);
-  timerInterval = setInterval(updateTimer, 250);
+  timer.start(saved.elapsedMs || 0);
   render();
   startBgmAuto();
 }
 
-function startNewPuzzle(diff) {
+function startNewPuzzle(diff, stageNum = null) {
   stopRolling();
-  clearInterval(timerInterval);
+  timer.stop();
   currentDiff = diff;
-  puzzle = generatePuzzle(diff);
+  currentStage = stageNum !== null ? stageNum : getNextUnclearedStage(diff, 1);
+  puzzle = generatePuzzle(diff, currentStage);
   size = puzzle.size;
   ramps = {};
   lockedHints = {};
@@ -374,14 +446,14 @@ function startNewPuzzle(diff) {
   clearModal.classList.remove('show');
 
   modePill.textContent = puzzle.label;
+  modePill.className = `mode-pill ${currentDiff}`;
   introView.classList.add('hidden');
   gameView.classList.remove('hidden');
+  syncSidebar(true);
   updateRollButton();
   updateTokenUI();
 
-  timerEl.textContent = '00:00';
-  startTime = performance.now();
-  timerInterval = setInterval(updateTimer, 250);
+  timer.start(0);
   render();
   saveCurrentGame();
   startBgmAuto();
@@ -498,13 +570,27 @@ function runSimulation() {
       cleared = true;
       hasFailed = false;
       stopRolling();
+      timer.stop();
+      const elapsedMs = timer.getElapsedMs();
+      const elapsed = core.formatTime(elapsedMs);
+
       clearGameState();
+      stageSystem.recordStageClear(currentDiff, currentStage);
+      stageSystem.updateDifficultyStageUI();
+      recordClearStat(currentDiff, elapsedMs, hintsUsed);
+      syncSidebar(true);
       updateResumeUI();
-      clearInterval(timerInterval);
       render();
 
-      const elapsed = formatTime(performance.now() - startTime);
-      timerEl.textContent = elapsed;
+      if (window.BrainArgosRecords && typeof window.BrainArgosRecords.submitClear === 'function') {
+        window.BrainArgosRecords.submitClear({
+          gameId: GAME_ID,
+          diffKey: `${currentDiff}_${currentStage}`,
+          elapsedMs,
+          hintsUsed
+        }).then(() => sidebar.refreshAvg(currentDiff, currentStage, true)).catch(() => { });
+      }
+
       let rewardMsg = '';
       if (currentDiff === 'hard' && hintsUsed === 0) {
         const gotReward = core.grantDailyReward(
@@ -517,7 +603,7 @@ function runSimulation() {
           rewardMsg = ' (+토큰 ◈1 획득!)';
         }
       }
-      document.getElementById('modalSub').textContent = `정확한 크기(${puzzle.targetSize})로 눈사람이 완성되었습니다.${rewardMsg}`;
+      document.getElementById('modalSub').textContent = `#${currentStage} · 정확한 크기(${puzzle.targetSize})로 눈사람이 완성되었습니다.${rewardMsg}`;
       document.getElementById('modalTime').textContent = elapsed;
       document.getElementById('modalHints').textContent = `${hintsUsed}회`;
       setTimeout(() => clearModal.classList.add('show'), 450);
@@ -536,9 +622,6 @@ function runSimulation() {
       }
     } else if (tile === 'rock') {
       failRun('바위에 부딪혔습니다! 다시하기를 눌러 경사판을 조정해 보세요.');
-      return;
-    } else if (tile === 'gate' && ballSize > puzzle.gateLimits[r][c]) {
-      failRun(`좁은 문 통과 실패! (현재 ${ballSize} > 제한 ${puzzle.gateLimits[r][c]})`);
       return;
     }
 
@@ -636,9 +719,6 @@ function render() {
       } else if (tile === 'rock') {
         cell.classList.add('rock');
         cell.innerHTML = SVG_ROCK;
-      } else if (tile === 'gate') {
-        cell.classList.add('gate');
-        cell.innerHTML = `<span class="gate-label">≤${puzzle.gateLimits[r][c]}</span>`;
       } else {
         cell.classList.add('placeable');
         if (lockedHints[key]) cell.classList.add('locked-hint');
@@ -669,20 +749,19 @@ function render() {
   targetSizeEl.textContent = puzzle.targetSize;
   curSizeEl.textContent = ballSize;
   curSizeEl.className = ballSize === puzzle.targetSize ? 'match' : '';
-  if (sideTargetSizeEl) sideTargetSizeEl.textContent = String(puzzle.targetSize);
-  if (sideMaxRampsEl) sideMaxRampsEl.textContent = `${puzzle.maxRamps}개`;
 }
 
 function showIntro() {
   stopRolling();
   stopBgm();
-  clearInterval(timerInterval);
+  timer.stop();
   clearModal.classList.remove('show');
   if (!cleared && puzzle && !gameView.classList.contains('hidden')) saveCurrentGame();
   gameView.classList.add('hidden');
-  setWideLayout(false);
   introView.classList.remove('hidden');
+  syncSidebar(false);
   updateTokenUI();
+  stageSystem.updateDifficultyStageUI();
   updateResumeUI();
 }
 
@@ -692,8 +771,14 @@ document.querySelectorAll('.diff-card').forEach(card => {
 document.getElementById('resumeBtn').addEventListener('click', resumeSavedGame);
 document.getElementById('backBtn').addEventListener('click', showIntro);
 document.getElementById('modalBackBtn').addEventListener('click', showIntro);
-document.getElementById('newBtn').addEventListener('click', () => startNewPuzzle(currentDiff));
-document.getElementById('nextBtn').addEventListener('click', () => startNewPuzzle(currentDiff));
+document.getElementById('newBtn').addEventListener('click', () => {
+  const nextStage = getNextUnclearedStage(currentDiff, currentStage + 1);
+  startNewPuzzle(currentDiff, nextStage);
+});
+document.getElementById('nextBtn').addEventListener('click', () => {
+  const nextStage = getNextUnclearedStage(currentDiff, currentStage + 1);
+  startNewPuzzle(currentDiff, nextStage);
+});
 document.getElementById('clearRampsBtn').addEventListener('click', () => {
   if (cleared || isRolling) return;
   ramps = Object.fromEntries(Object.entries(ramps).filter(([k]) => lockedHints[k]));
@@ -706,7 +791,7 @@ document.getElementById('shareResultBtn').addEventListener('click', () => {
   if (typeof baShare === 'function') {
     baShare({
       title: '스노우볼 클리어!',
-      text: `난이도: ${puzzle.label} · 기록: ${document.getElementById('modalTime').textContent} · 힌트: ${hintsUsed}회`
+      text: `난이도: ${puzzle.label} #${currentStage} · 기록: ${document.getElementById('modalTime').textContent} · 힌트: ${hintsUsed}회`
     });
   }
 });
@@ -717,4 +802,5 @@ window.addEventListener('beforeunload', () => {
 });
 
 updateTokenUI();
+stageSystem.updateDifficultyStageUI();
 updateResumeUI();
