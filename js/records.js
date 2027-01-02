@@ -347,7 +347,7 @@ async function loginOrLinkGoogle() {
     return await signInWithGoogle(true);
 }
 
-async function signOutGoogle() {
+async function signOutGoogle({ clearLocalData = false } = {}) {
     if (!_sb) await initBrainArgosRecords();
     try {
         const { error } = await _sb.auth.signOut();
@@ -355,7 +355,9 @@ async function signOutGoogle() {
         saveProfileCache(null);
         const helpers = window.BrainArgosHelpers;
         Object.keys(localStorage).forEach((key) => {
-            if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
+            const isAuthToken = key.startsWith('sb-') && key.endsWith('-auth-token');
+            const isLocalGameData = clearLocalData && (key.startsWith('brain_argos_') || key.startsWith('ba_'));
+            if (isAuthToken || isLocalGameData) {
                 if (helpers && typeof helpers.safeRemove === 'function') {
                     helpers.safeRemove(key);
                 } else {
@@ -363,6 +365,9 @@ async function signOutGoogle() {
                 }
             }
         });
+        try {
+            sessionStorage.removeItem('ba_pre_auth_snapshot');
+        } catch (_) { }
         window.location.reload();
         return { ok: true };
     } catch (err) {
@@ -657,6 +662,90 @@ async function submitDiffAvg(gameId, diffKey, clearMs) {
     return res;
 }
 
+// 14) 랭킹모드 기록 제출 · 순위표 · 왕좌 · 영구 훈장 API (8단계)
+async function submitRankingRecord(gameId, scoreValue, scoreType = 'time_asc', detailJson = {}) {
+    if (!_sb || !_currentUser) await initBrainArgosRecords();
+    if (!_currentProfile) {
+        return { ok: false, status: 'NO_NICKNAME' };
+    }
+    const { data, error } = await _sb.rpc('submit_ranking_record', {
+        p_game_id: gameId,
+        p_score_value: Number(scoreValue),
+        p_score_type: scoreType,
+        p_detail_json: detailJson || {}
+    });
+    if (error) {
+        console.error('랭킹 기록 제출 오류:', error.message);
+        return { ok: false, status: 'ERROR', message: error.message };
+    }
+    return data || { ok: false, status: 'EMPTY_RESPONSE' };
+}
+
+async function getGameRanking(gameId, scoreType = 'time_asc', limit = 20) {
+    if (!_sb) await initBrainArgosRecords();
+    const ascending = scoreType !== 'score_desc';
+    const { data, error } = await _sb
+        .from('ranking_entries')
+        .select('user_id, nickname, avatar_icon, score_value, detail_json, updated_at')
+        .eq('game_id', gameId)
+        .order('score_value', { ascending })
+        .limit(limit);
+
+    if (error) {
+        console.error('랭킹 순위 조회 오류:', error.message);
+        return [];
+    }
+    return data || [];
+}
+
+async function getGameThrone(gameId) {
+    if (!_sb) await initBrainArgosRecords();
+    const { data, error } = await _sb
+        .from('game_thrones')
+        .select('*')
+        .eq('game_id', gameId)
+        .maybeSingle();
+
+    if (error) {
+        console.error('왕좌 조회 오류:', error.message);
+        return null;
+    }
+    return data || null;
+}
+
+async function getAllThrones() {
+    if (!_sb) await initBrainArgosRecords();
+    const { data, error } = await _sb
+        .from('game_thrones')
+        .select('*');
+
+    if (error) {
+        console.error('전체 왕좌 조회 오류:', error.message);
+        return {};
+    }
+    const map = {};
+    (data || []).forEach((row) => {
+        map[row.game_id] = row;
+    });
+    return map;
+}
+
+async function getMyThroneMedals() {
+    if (!_sb || !_currentUser) await initBrainArgosRecords();
+    if (!_currentUser) return [];
+    const { data, error } = await _sb
+        .from('user_throne_medals')
+        .select('*')
+        .eq('user_id', _currentUser.id)
+        .order('first_crowned_at', { ascending: false });
+
+    if (error) {
+        console.error('영구 훈장 조회 오류:', error.message);
+        return [];
+    }
+    return data || [];
+}
+
 window.BrainArgosRecords = {
     init: initBrainArgosRecords,
     getClient: () => _sb,
@@ -665,6 +754,8 @@ window.BrainArgosRecords = {
     saveNickname,
     getStageRecord,
     submitStageRecord,
+    isInAppBrowser,
+    blockIfInAppBrowser,
     getGoogleLinkStatus,
     linkGoogleAccount,
     signInWithGoogle,
@@ -679,5 +770,10 @@ window.BrainArgosRecords = {
     syncLocalAndCloudState,
     syncPuzzleStats,
     getDiffAvgCached,
-    submitDiffAvg
+    submitDiffAvg,
+    submitRankingRecord,
+    getGameRanking,
+    getGameThrone,
+    getAllThrones,
+    getMyThroneMedals
 };

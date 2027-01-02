@@ -15,8 +15,36 @@
     function stopBgm() { bgmController.stop(); }
     function startBgmAuto() { bgmController.startAuto(); }
 
+    let rankingCustomSeed = null;
+    const zeroSumRanking = window.BrainArgosRankingMode
+      ? window.BrainArgosRankingMode.createRankingCourse({
+          gameId: 'zero_sum',
+          onStartStage: (stepNum, seedStr) => {
+            currentDiff = 'hard';
+            const cfg = window.ZeroSumStageSystem ? window.ZeroSumStageSystem.getZeroSumDiffConfig().hard : null;
+            size = (cfg && cfg.size) || 6;
+            targetRemoveCount = (cfg && cfg.removeCount) || 13;
+            modeLabel = `🏆 랭킹모드 #${stepNum}/10`;
+            stage = stepNum;
+            rankingCustomSeed = seedStr;
+
+            introView.classList.add('hidden');
+            gameView.classList.remove('hidden');
+            startBgmAuto();
+            startNewGame(seedStr);
+          },
+          onExitRanking: () => {
+            rankingCustomSeed = null;
+          }
+        })
+      : null;
+
+    function isRankingActive() {
+      return Boolean(zeroSumRanking && zeroSumRanking.isActive());
+    }
+
     function saveCurrentGame() {
-      if (cleared || !board.length) return;
+      if (cleared || !board.length || isRankingActive()) return;
       saveGameState(SAVE_KEY, {
         currentDiff,
         stage,
@@ -278,7 +306,9 @@
       zeroSumTimer.stop();
       clearModal.classList.remove('show');
       stopBgm();
-      if (!cleared && board.length && !gameView.classList.contains('hidden')) {
+      if (isRankingActive()) {
+        zeroSumRanking.exitMode();
+      } else if (!cleared && board.length && !gameView.classList.contains('hidden')) {
         saveCurrentGame();
       }
       gameView.classList.add('hidden');
@@ -292,6 +322,8 @@
     }
 
     function selectDifficulty(card) {
+      if (isRankingActive()) zeroSumRanking.exitMode();
+      rankingCustomSeed = null;
       const rawSize = Number(card.dataset.size);
       currentDiff = card.dataset.diff || (rawSize === 6 ? 'hard' : rawSize === 5 ? 'normal' : 'easy');
       const cfg = window.ZeroSumStageSystem ? window.ZeroSumStageSystem.getZeroSumDiffConfig()[currentDiff] : null;
@@ -312,16 +344,27 @@
       syncZeroSumSidebar();
     }
 
-    function startNewGame() {
+    function startNewGame(customSeed = null) {
       zeroSumTimer.stop();
       cleared = false;
       hintsUsed = 0;
       lastHintCell = null;
       clearModal.classList.remove('show');
 
+      const inRanking = isRankingActive();
       if (modePill) {
-        modePill.textContent = sanitizeZeroSumLabel(modeLabel, currentDiff, null);
+        modePill.textContent = inRanking
+          ? modeLabel
+          : sanitizeZeroSumLabel(modeLabel, currentDiff, null);
       }
+      if (hintBtn) {
+        hintBtn.disabled = inRanking;
+        hintBtn.style.opacity = inRanking ? '0.4' : '';
+      }
+      const prevBtnEl = document.getElementById('prevStageBtn');
+      const nextBtnEl = document.getElementById('nextStageBtn');
+      if (prevBtnEl) prevBtnEl.disabled = inRanking;
+      if (nextBtnEl) nextBtnEl.disabled = inRanking;
 
       function seededInt(rng, min, max) {
         return Math.floor(rng() * (max - min + 1)) + min;
@@ -361,7 +404,7 @@
 
         const emptyMask = Array.from({ length: size }, () => Array(size).fill(false));
         const seen = new Set();
-        const baseSeed = `brain-argos:zero_sum:${diffKey}:${size}:${targetRemoveCount}:${maxAbs}:stage:${stageNum}`;
+        const baseSeed = customSeed || `brain-argos:zero_sum:${diffKey}:${size}:${targetRemoveCount}:${maxAbs}:stage:${stageNum}`;
 
         // 한 줄(배열)에서 1~3칸을 골라 target 합을 만드는 경우의 수와 단독 1칸 매칭 여부 계산
         function analyzeLine(nums, target) {
@@ -642,6 +685,16 @@
       ) {
         cleared = true;
         zeroSumTimer.stop();
+        const elapsedMs = zeroSumTimer.getElapsedMs();
+        const elapsed = formatTime(elapsedMs);
+        timerEl.textContent = elapsed;
+
+        // 랭킹모드 클리어 처리: 10판 지도 모달로 자동 보고
+        if (isRankingActive()) {
+          void zeroSumRanking.completeStage(elapsedMs);
+          return;
+        }
+
         if (window.ZeroSumStageSystem) {
           window.ZeroSumStageSystem.recordStageClear(currentDiff, stage);
         }
@@ -652,7 +705,6 @@
           void zsSync.pushCloudSave(null);
         }
 
-        const elapsedMs = zeroSumTimer.getElapsedMs();
         const stats = zeroSumStats.recordClear(currentDiff, elapsedMs, hintsUsed);
         syncZeroSumSidebar();
 
@@ -661,8 +713,6 @@
           if (syncRes && syncRes.ok) syncZeroSumSidebar();
         });
 
-        const elapsed = formatTime(elapsedMs);
-        timerEl.textContent = elapsed;
         updateTokenUI();
 
         let rewardMsg = '';
@@ -720,6 +770,10 @@
 
     hintBtn.addEventListener('click', () => {
       if (cleared) return;
+      if (isRankingActive()) {
+        showToast('랭킹모드에서는 힌트를 사용할 수 없습니다.');
+        return;
+      }
       const currentTokens = getTokens();
       if (currentTokens <= 0) {
         showToast('토큰이 부족합니다. 매일 출석하면 ◈1개가 지급됩니다.');
@@ -792,3 +846,11 @@
         syncZeroSumSidebar();
       }
     });
+    
+    // 5) 랭킹모드 버튼 연결
+    const rankingModeBtnEl = document.getElementById('rankingModeBtn');
+    if (rankingModeBtnEl && zeroSumRanking) {
+      rankingModeBtnEl.addEventListener('click', () => {
+        zeroSumRanking.openModal();
+      });
+    }

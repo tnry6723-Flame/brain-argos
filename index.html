@@ -2308,6 +2308,23 @@
         }
       }
 
+      function hasCachedGoogleSession() {
+        try {
+          const tokenKey = Object.keys(localStorage).find(
+            (key) => key.startsWith('sb-') && key.endsWith('-auth-token')
+          );
+          if (!tokenKey) return false;
+          const parsed = JSON.parse(localStorage.getItem(tokenKey) || '{}');
+          const user = parsed?.user || parsed?.currentSession?.user;
+          if (!user || user.is_anonymous) return false;
+          const hasGoogleIdentity = Array.isArray(user.identities)
+            && user.identities.some((id) => id.provider === 'google');
+          return Boolean(hasGoogleIdentity || user.app_metadata?.provider === 'google');
+        } catch (_) {
+          return false;
+        }
+      }
+
       async function setupGoogleAuthUI() {
         const unlinkedView = document.getElementById('google-unlinked-view');
         const linkedView = document.getElementById('google-linked-view');
@@ -2321,6 +2338,18 @@
         if (!window.BrainArgosRecords) return { linked: false, email: null };
 
         initInAppBanner();
+
+        // 0) 서버 응답 대기 전 로컬 캐시로 버튼 즉시 선노출 (깜빡임·지연 방지)
+        if (!hasCachedGoogleSession()) {
+          if (headerBtn && headerText) {
+            headerBtn.style.display = 'inline-flex';
+            headerBtn.classList.remove('linked');
+            headerText.textContent = '구글 계정으로 로그인';
+          }
+          if (mobileBtn) {
+            mobileBtn.classList.add('show');
+          }
+        }
 
         await window.BrainArgosRecords.init();
         const status = await window.BrainArgosRecords.getGoogleLinkStatus();
