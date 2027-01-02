@@ -6,8 +6,28 @@ const SUPABASE_ANON_KEY = 'sb_publishable_zt8lJgShKQtF3pmUo5flXQ_c0nT49Y8';
 let _sb = null;
 let _currentUser = null;
 let _currentProfile = null;
-
 let _initPromise = null;
+
+const PROFILE_CACHE_KEY = 'ba_cached_profile';
+
+function saveProfileCache(profile) {
+    try {
+        if (profile && profile.nickname) {
+            localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(profile));
+        } else {
+            localStorage.removeItem(PROFILE_CACHE_KEY);
+        }
+    } catch (_) { }
+}
+
+function getCachedProfile() {
+    try {
+        const raw = localStorage.getItem(PROFILE_CACHE_KEY);
+        return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+        return null;
+    }
+}
 
 // 1) Supabase 초기화 + 익명 자동 로그인 (중복 호출 방지)
 async function initBrainArgosRecords(force = false) {
@@ -79,6 +99,7 @@ async function fetchMyProfile() {
         .maybeSingle();
 
     _currentProfile = data || null;
+    saveProfileCache(_currentProfile);
     return _currentProfile;
 }
 
@@ -132,7 +153,7 @@ const RESERVED_NICK_CONFIG = Object.freeze({
     ownerUserId: 'a7c634f0-bcd2-4d72-adf0-26198064651d'
 });
 
-async function saveNickname(nickname, icon = 'argos_1') {
+async function saveNickname(nickname, icon = null) {
     const check = validateNickname(nickname);
     if (!check.ok) {
         return check;
@@ -149,17 +170,20 @@ async function saveNickname(nickname, icon = 'argos_1') {
         return { ok: false, message: '사용할 수 없는 닉네임입니다.' };
     }
 
+    const payload = {
+        user_id: _currentUser.id,
+        nickname: clean,
+        updated_at: new Date().toISOString()
+    };
+    if (icon) {
+        payload.avatar_icon = icon;
+    } else if (!_currentProfile?.avatar_icon) {
+        payload.avatar_icon = 'argos_1';
+    }
+
     const { data, error } = await _sb
         .from('user_profiles')
-        .upsert(
-            {
-                user_id: _currentUser.id,
-                nickname: clean,
-                avatar_icon: icon,
-                updated_at: new Date().toISOString()
-            },
-            { onConflict: 'user_id' }
-        )
+        .upsert(payload, { onConflict: 'user_id' })
         .select()
         .single();
 
@@ -173,6 +197,7 @@ async function saveNickname(nickname, icon = 'argos_1') {
     await _sb.rpc('sync_my_nickname_to_records', { p_new_nick: clean });
 
     _currentProfile = data;
+    saveProfileCache(_currentProfile);
     return { ok: true, profile: data };
 }
 
@@ -241,20 +266,17 @@ function blockIfInAppBrowser() {
     const ua = navigator.userAgent || '';
     const targetUrl = window.location.href;
 
-    // 1) 카카오톡 (안드로이드·아이폰 모두 외부 브라우저 자동 실행)
     if (/KAKAOTALK/i.test(ua)) {
         window.location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(targetUrl);
         return true;
     }
 
-    // 2) 안드로이드 기타 인앱 브라우저 (크롬 자동 실행)
     if (/Android/i.test(ua)) {
         const cleanUrl = targetUrl.replace(/^https?:\/\//i, '');
         window.location.href = `intent://${cleanUrl}#Intent;scheme=https;package=com.android.chrome;end`;
         return true;
     }
 
-    // 3) 아이폰 기타 인앱 브라우저 (자동 이동 불가 → 안내 표시)
     notifyAuthError('인앱 브라우저에서는 구글 로그인이 차단됩니다. 우측 상단 메뉴에서 Safari로 열어 주세요.');
     return true;
 }
@@ -314,51 +336,12 @@ async function signInWithGoogle(forceSelect = true) {
     return { ok: true, data };
 }
 
-// 익명 기록(닉네임 또는 클리어 기록)이 있는지 확인 후 스마트 로그인/연동
 async function loginOrLinkGoogle() {
     if (blockIfInAppBrowser()) return { ok: false, reason: 'IN_APP_BROWSER' };
     if (!_sb || !_currentUser) await initBrainArgosRecords();
 
     if (typeof window.baBackupLocalBeforeAuth === 'function') {
         window.baBackupLocalBeforeAuth();
-    }
-
-    const isAnon = Boolean(_currentUser?.is_anonymous);
-    if (!isAnon) {
-        return await signInWithGoogle(true);
-    }
-
-    let hasAnonData = Boolean(_currentProfile && _currentProfile.nickname);
-
-    if (!hasAnonData && _currentUser?.id) {
-        const { count } = await _sb
-            .from('user_cleared_stages')
-            .select('*', { count: 'exact', head: true })
-            .eq('user_id', _currentUser.id);
-        if (count && count > 0) {
-            hasAnonData = true;
-        }
-    }
-
-    if (hasAnonData) {
-        const { data, error } = await _sb.auth.linkIdentity({
-            provider: 'google',
-            options: {
-                redirectTo: window.location.origin + window.location.pathname,
-                queryParams: {
-                    prompt: 'select_account'
-                }
-            }
-        });
-
-        if (error) {
-            if (error.message?.includes('already linked') || error.message?.includes('identity_already_exists')) {
-                return await signInWithGoogle(false);
-            }
-            notifyAuthError(`구글 로그인 중 오류가 발생했습니다: ${error.message}`);
-            return { ok: false, error };
-        }
-        return { ok: true, data };
     }
 
     return await signInWithGoogle(true);
@@ -369,6 +352,7 @@ async function signOutGoogle() {
     try {
         const { error } = await _sb.auth.signOut();
         if (error) return { ok: false, message: error.message };
+        saveProfileCache(null);
         const helpers = window.BrainArgosHelpers;
         Object.keys(localStorage).forEach((key) => {
             if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
@@ -397,6 +381,7 @@ async function getMyArgosProgress() {
     if (_currentProfile && data) {
         _currentProfile.avatar_icon = data.avatar_icon;
         _currentProfile.equipped_frame = data.equipped_frame;
+        saveProfileCache(_currentProfile);
     }
     return data && typeof data === 'object' ? data : null;
 }
@@ -418,7 +403,7 @@ async function getClearedStages(gameId, difficulty) {
     return (data || []).map(row => row.stage_no);
 }
 
-// 9) 맵 클리어 기록 (중복 제외 + 자동 승급 판정)
+// 9) 맵 클리어 기록 (중복 제외 + 자동 승급 판정 + 오류 로깅)
 async function recordStageClear(gameId, difficulty, stageNo) {
     if (!_sb || !_currentUser) await initBrainArgosRecords();
     const { data, error } = await _sb.rpc('record_stage_clear', {
@@ -427,10 +412,16 @@ async function recordStageClear(gameId, difficulty, stageNo) {
         p_stage_no: stageNo
     });
 
+    if (error) {
+        console.error('맵 클리어 기록 실패:', error.message);
+        return { ok: false, message: error.message };
+    }
+
     const safeData = data && typeof data === 'object' ? data : {};
     if (_currentProfile && safeData.progress) {
         _currentProfile.avatar_icon = safeData.progress.avatar_icon;
         _currentProfile.equipped_frame = safeData.progress.equipped_frame;
+        saveProfileCache(_currentProfile);
     }
     return { ok: true, ...safeData };
 }
@@ -494,10 +485,8 @@ const SENSE_RECORD_META = Object.freeze({
 });
 
 function mergeSenseRecords(localObj = {}, remoteObj = {}) {
-    // 1) 원격에 이미 저장된 퍼즐 이어하기(*_progress) 및 기타 키 보존
     const merged = { ...(remoteObj && typeof remoteObj === 'object' ? remoteObj : {}) };
 
-    // 2) 로컬에만 존재하는 비-감각게임 키도 보존
     if (localObj && typeof localObj === 'object') {
         Object.keys(localObj).forEach((key) => {
             if (!(key in SENSE_RECORD_META) && !(key in merged)) {
@@ -506,7 +495,6 @@ function mergeSenseRecords(localObj = {}, remoteObj = {}) {
         });
     }
 
-    // 3) 감각게임 6종 최고기록만 min/max 규칙으로 병합
     Object.keys(SENSE_RECORD_META).forEach((key) => {
         const mode = SENSE_RECORD_META[key];
         const lRaw = localObj ? localObj[key] : undefined;
@@ -673,6 +661,7 @@ window.BrainArgosRecords = {
     init: initBrainArgosRecords,
     getClient: () => _sb,
     getProfile: () => _currentProfile,
+    getCachedProfile,
     saveNickname,
     getStageRecord,
     submitStageRecord,

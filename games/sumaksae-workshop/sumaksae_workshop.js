@@ -41,6 +41,10 @@ async function submitStageClear(diff, stageNum, clearMs) {
   const stageKey = getStageKey(diff, stageNum);
   const stageAvgKey = `${diff}_${stageNum}`;
   try {
+    if (typeof rec.recordStageClear === 'function') {
+      await rec.recordStageClear(GAME_ID, diff, Number(stageNum));
+    }
+
     let res = null;
     if (typeof rec.submitStageAvg === 'function') {
       res = await rec.submitStageAvg(GAME_ID, stageAvgKey, clearMs);

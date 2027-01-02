@@ -169,6 +169,14 @@
       entry.maxUnlocked = Math.min(cfg.totalStages, Math.max(entry.maxUnlocked, safeStage + 1));
       progress.diffs[diffKey] = entry;
       saveProgress(progress);
+
+      // 클라우드(Supabase) 스테이지 클리어 기록 및 아르고스 단계 자동 승급 연동
+      if (gameId && window.BrainArgosRecords && typeof window.BrainArgosRecords.recordStageClear === 'function') {
+        window.BrainArgosRecords.recordStageClear(gameId, diffKey, safeStage).catch((err) => {
+          console.warn(`[${gameId}] 클라우드 클리어 기록 실패:`, err);
+        });
+      }
+
       return progress;
     }
 

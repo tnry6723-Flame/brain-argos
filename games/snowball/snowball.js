@@ -582,13 +582,23 @@ function runSimulation() {
       updateResumeUI();
       render();
 
-      if (window.BrainArgosRecords && typeof window.BrainArgosRecords.submitClear === 'function') {
-        window.BrainArgosRecords.submitClear({
-          gameId: GAME_ID,
-          diffKey: `${currentDiff}_${currentStage}`,
-          elapsedMs,
-          hintsUsed
-        }).then(() => sidebar.refreshAvg(currentDiff, currentStage, true)).catch(() => { });
+      if (window.BrainArgosRecords) {
+        const clearedStageKey = `${currentDiff}_${currentStage}`;
+        if (typeof window.BrainArgosRecords.submitDiffAvg === 'function') {
+          window.BrainArgosRecords.submitDiffAvg(GAME_ID, clearedStageKey, elapsedMs)
+            .then(() => sidebar.refreshAvg(currentDiff, currentStage, true))
+            .catch(() => { });
+        }
+        if (typeof window.BrainArgosRecords.syncPuzzleStats === 'function') {
+          window.BrainArgosRecords.syncPuzzleStats(GAME_ID, loadStats())
+            .then((syncRes) => {
+              if (syncRes && syncRes.ok && syncRes.stats) {
+                core.saveJson(STATS_KEY, syncRes.stats);
+                syncSidebar(true);
+              }
+            })
+            .catch(() => { });
+        }
       }
 
       let rewardMsg = '';

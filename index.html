@@ -2007,7 +2007,7 @@
     }
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/records.js?v=4"></script>
+  <script src="js/records.js?v=5"></script>
   <!-- 닉네임 설정 모달 -->
   <div class="ba-modal-backdrop" id="nickModal">
     <div class="ba-modal">
@@ -2287,13 +2287,22 @@
         return status;
       }
 
-      // 페이지 진입 시 익명 로그인 & 프로필 로드 (중복 호출 제거)
+      // 페이지 진입 시 캐시된 닉네임 즉시 표시 후, 서버 동기화 및 아르고스 단계 갱신
       window.addEventListener('DOMContentLoaded', async () => {
         if (!window.BrainArgosRecords) return;
+
+        // 1) 0초 만에 캐시된 닉네임/아이콘 먼저 렌더링 (모바일 뒤로가기 깜빡임 제거)
+        const cached = window.BrainArgosRecords.getCachedProfile?.();
+        if (cached) {
+          refreshNickButton(cached);
+        }
+
+        // 2) 서버 세션 및 최신 프로필 동기화
         await window.BrainArgosRecords.init();
         refreshNickButton(window.BrainArgosRecords.getProfile());
-        const status = await setupGoogleAuthUI();
+        await updateArgosStageUI();
 
+        const status = await setupGoogleAuthUI();
         if (status?.linked) {
           await baSyncAfterGoogleLogin();
         }
